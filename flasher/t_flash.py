@@ -43,11 +43,13 @@ def main():
     def power_key(after):
         r.key("POWER", True); run(1.5); r.key("POWER", False); run(after)
 
-    def flasher(*args, drop_after=None):
-        """Run the CLI against the boot program now reachable; returns (exit code, output)."""
+    def flasher(*args, drop_after=None, via="--sim"):
+        """Run the CLI against the boot program now reachable; returns (exit code, output).
+        via="--sim-usb": through transport-usb.js (the browser page's USB code) and a fake
+        WebUSB device, instead of the plain TCP transport."""
         srv, _ = bootrom.serve(r.boot_device(), drop_after=drop_after)
         port = srv.getsockname()[1]
-        p = subprocess.run(["node", CLI, *args, "--sim", f"127.0.0.1:{port}"], capture_output=True, text=True, timeout=300)
+        p = subprocess.run(["node", CLI, *args, via, f"127.0.0.1:{port}"], capture_output=True, text=True, timeout=300)
         srv.close()
         out = (p.stdout + p.stderr).strip()
         print("     | " + out.replace("\r", "\n").replace("\n", "\n     | "), flush=True)
@@ -105,8 +107,8 @@ def main():
     print("== and back: Yaesu's image written with the flasher", flush=True)
     r.program_switch("MAIN"); r.power(True); run(1.0)
     boot = r.boot_device()
-    rc, out = flasher("write", "--main", STOCK, "--yes")
-    check("written, sum check ok (0x0aa9e123, the value Yaesu's updater expects for v1.21)", rc == 0 and "0xaa9e123" in out, rc)
+    rc, out = flasher("write", "--main", STOCK, "--yes", via="--sim-usb")
+    check("written through the browser page's USB code (64-byte IN packets), sum check ok (0x0aa9e123, the value Yaesu's updater expects for v1.21)", rc == 0 and "0xaa9e123" in out, rc)
     r.program_switch("NORMAL"); r.power(True); run(1.0); power_key(4.0)
     check("the radio runs Yaesu's firmware again", r.status()["on"] and g.screen()[:2] == b"\xf1\x00" and sha(g.mem[0:0x100000]) == sha(stock))
     power_key(2.0)
@@ -138,8 +140,8 @@ def main():
         power_key(2.0)
     r.program_switch("SUB"); r.power(True); run(1.0)
     boot = r.boot_device()
-    rc, out = flasher("write", "--sub", SUB_FW, "--yes")
-    check("the SUB write repeated: success, sum check ok (0x174a9642, the value Yaesu's updater expects for v1.10)",
+    rc, out = flasher("write", "--sub", SUB_FW, "--yes", via="--sim-usb")
+    check("the SUB write repeated, through the browser page's USB code: success, sum check ok (0x174a9642, the value Yaesu's updater expects for v1.10)",
           rc == 0 and "0x174a9642" in out and sha(boot.flash) == sha(sub_fw) and boot.pages >= 4096, (rc, boot.pages))
     r.program_switch("NORMAL"); r.power(True); run(1.0); power_key(4.0)
     check("switch back to NORMAL: display and radio work again", r.status()["on"] and g.screen()[:2] == b"\xf1\x00"

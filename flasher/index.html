@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FT5DR firmware flasher</title>
+<style>
+:root { --bg: #f6f5f1; --card: #fff; --ink: #1d1f23; --muted: #62666e; --line: #d9d6cd; --accent: #0b5cad; --danger: #b3261e; --ok: #1a7f37; --warn-bg: #fff4d6; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #15171a; --card: #1e2125; --ink: #e8e6e1; --muted: #9aa0a8; --line: #33373d; --accent: #6db3ff; --danger: #ff8a80; --ok: #6fd08c; --warn-bg: #3a3118; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 26px; margin: 0 0 4px; }
+h2 { font-size: 18px; margin: 0 0 8px; }
+p { margin: 8px 0; }
+.sub { color: var(--muted); margin-bottom: 20px; }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin: 14px 0; }
+.warn { background: var(--warn-bg); }
+ol { margin: 8px 0; padding-left: 22px; }
+label.choice { display: inline-flex; align-items: center; gap: 6px; margin-right: 18px; }
+button { font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+input[type=text] { font: inherit; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); width: 9em; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+.facts { font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+.facts b { color: var(--ink); }
+.bad { color: var(--danger); } .good { color: var(--ok); }
+progress { width: 100%; height: 18px; margin-top: 10px; }
+#log { font: 13px/1.45 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 280px; overflow: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin-top: 10px; }
+#status { font-weight: 600; margin-top: 10px; }
+code { font: 14px ui-monospace, monospace; }
+</style>
+</head>
+<body>
+<main>
+  <h1>FT5DR firmware flasher</h1>
+  <p class="sub">Writes a firmware image to a Yaesu FT5DR over USB, from the browser. Unofficial; not made or endorsed by Yaesu.</p>
+
+  <section class="warn">
+    <h2>Read this first</h2>
+    <p><b>This tool has never been run against a real radio.</b> It was written from a reading of Yaesu's own updater and tested only against a simulated boot program. The first use on hardware is a real test.</p>
+    <p>Writing erases the chosen CPU's firmware first. If the write then fails, the radio will not work until a complete write succeeds, with this tool or with Yaesu's updater. The chip's boot mode, which the program switch selects, is not part of what gets erased.</p>
+    <p>Yaesu's manual says the radio does an All Reset after an update: <b>back up memories to a microSD card first.</b></p>
+  </section>
+
+  <section id="nousb" class="warn" hidden>
+    <h2>This browser cannot do it</h2>
+    <p>The page needs WebUSB, which Chrome, Edge and other Chromium browsers have and Safari and Firefox do not. It also needs to be served from <code>https://</code> or <code>http://localhost</code>. Use the command-line tool in this directory instead, or another browser.</p>
+  </section>
+
+  <section>
+    <h2>1. Which CPU, which image</h2>
+    <div>
+      <label class="choice"><input type="radio" name="cpu" value="MAIN" checked> MAIN (radio, 1 MiB image)</label>
+      <label class="choice"><input type="radio" name="cpu" value="SUB"> SUB (display, 4 MiB image)</label>
+    </div>
+    <div class="row"><input type="file" id="file" accept=".bin,application/octet-stream"></div>
+    <div class="facts" id="filefacts">A plain binary image: 1,048,576 bytes for MAIN, 4,194,304 for SUB. Not Yaesu's <code>.exe</code>; decrypt it first (<code>ft5dr-firmware/README.md</code>).</div>
+  </section>
+
+  <section>
+    <h2>2. Put the radio in update mode</h2>
+    <ol>
+      <li>Switch the radio off. Remove the battery pack and any external power.</li>
+      <li>Lift the microSD / DATA jack cover. With a pin, move the three-position program switch behind the DATA jack: <b id="swpos">up for MAIN</b>.</li>
+      <li>Connect the DATA jack to this computer with the USB cable, then connect external power.</li>
+    </ol>
+    <p class="facts">Linux: the device <code>045b:0025</code> must be accessible to you, for example a udev rule <code>SUBSYSTEM=="usb", ATTR{idVendor}=="045b", ATTR{idProduct}=="0025", MODE="0660", TAG+="uaccess"</code>. Windows: WebUSB needs the WinUSB driver on that device, not the Renesas driver Yaesu's updater installs.</p>
+  </section>
+
+  <section>
+    <h2>3. Connect and check</h2>
+    <p>Asks the boot program to identify itself. Nothing is erased or written by this step.</p>
+    <div class="row"><button id="probe" class="primary">Connect and check</button></div>
+    <div class="facts" id="devfacts"></div>
+  </section>
+
+  <section>
+    <h2>4. Erase and write</h2>
+    <p>Type <b>erase</b> to enable the button.</p>
+    <div class="row">
+      <input type="text" id="confirm" autocomplete="off" spellcheck="false" aria-label="Type erase to confirm">
+      <button id="write" class="danger" disabled>Erase and write</button>
+    </div>
+    <progress id="bar" value="0" max="1" hidden></progress>
+    <div id="status" role="status"></div>
+    <div id="log" hidden></div>
+  </section>
+
+  <section>
+    <h2>5. Afterwards</h2>
+    <ol>
+      <li>Disconnect power and the USB cable. Move the program switch back to the middle (normal) position.</li>
+      <li>Connect power and switch on. If the radio does not reset itself: hold F MENU, A/B and BAND while switching on, and confirm ALL RESET.</li>
+      <li>Enter the call sign when asked, and press PTT.</li>
+    </ol>
+  </section>
+</main>
+
+<script type="module">
+import { probeMain, flashMain, checkMainImage, byteSum } from "./h8boot.js";
+import { probeSub, flashSub, checkSubImage } from "./rxboot.js";
+import { openUsb, BOOT_FILTERS } from "./transport-usb.js";
+
+const KNOWN = {
+  "701c8394e7c293459f039370b193443ac0028013663dd6fc5740ce9eeebda3b6": "Yaesu MAIN v1.21 (USA), unmodified",
+  "56fcb452a8efce756f83ff73e1658015610b2fbd2e5ab7a3cb7f3c5c6c34e527": "Yaesu SUB v1.10, unmodified",
+};
+const $ = (id) => document.getElementById(id);
+const cpu = () => document.querySelector("input[name=cpu]:checked").value;
+const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+let image = null, imageOk = false, device = null, busy = false, probed = null;
+
+if (!navigator.usb) $("nousb").hidden = false;
+
+function log(text) { const l = $("log"); l.hidden = false; l.textContent += text + "\n"; l.scrollTop = l.scrollHeight; }
+function refresh() {
+  $("swpos").textContent = cpu() === "MAIN" ? "up for MAIN" : "down for SUB";
+  $("probe").disabled = busy || !navigator.usb;
+  $("write").disabled = busy || !navigator.usb || !imageOk || probed !== cpu() || $("confirm").value.trim() !== "erase";
+}
+
+async function describeImage() {
+  imageOk = false;
+  if (!image) { refresh(); return; }
+  const problems = (cpu() === "MAIN" ? checkMainImage : checkSubImage)(image);
+  const digest = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", image)), (b) => b.toString(16).padStart(2, "0")).join("");
+  let html = `<b>${image.length.toLocaleString()} bytes</b>, SHA-256 ${digest.slice(0, 16)}…, byte sum 0x${byteSum(image).toString(16)}. `;
+  html += KNOWN[digest] ? `<span class="good">${KNOWN[digest]}.</span>` : "Not one of Yaesu's images known to this page (a modified or other version).";
+  if (problems.length) html += `<br><span class="bad">Not usable as ${cpu()} firmware: ${esc(problems.join("; "))}.</span>`;
+  imageOk = !problems.length;
+  $("filefacts").innerHTML = html;
+  refresh();
+}
+
+$("file").addEventListener("change", async (ev) => {
+  const f = ev.target.files[0];
+  image = f ? new Uint8Array(await f.arrayBuffer()) : null;
+  await describeImage();
+});
+for (const r of document.querySelectorAll("input[name=cpu]")) r.addEventListener("change", () => { probed = null; $("devfacts").textContent = ""; describeImage(); });
+$("confirm").addEventListener("input", refresh);
+
+async function connect() {
+  if (!device) device = await navigator.usb.requestDevice({ filters: BOOT_FILTERS });
+  return openUsb(device);
+}
+
+async function run(what, fn) {
+  busy = true; refresh();
+  $("status").textContent = what; $("status").className = "";
+  let io;
+  try {
+    io = await connect();
+    log(`connected: ${io.description}`);
+    await fn(io);
+  } catch (e) {
+    $("status").textContent = "Failed: " + e.message; $("status").className = "bad";
+    log("FAILED: " + e.message);
+    if (e.name === "NotFoundError" || e.name === "SecurityError" || e.name === "NetworkError") device = null;
+  } finally {
+    if (io) await io.close();
+    busy = false; refresh();
+  }
+}
+
+$("probe").addEventListener("click", () => run("Asking the boot program …", async (io) => {
+  probed = null;
+  const which = cpu();
+  const { info } = await (which === "MAIN" ? probeMain : probeSub)(io, { log });
+  probed = which;
+  $("devfacts").innerHTML = which === "MAIN"
+    ? `<span class="good">MAIN boot program answered.</span> Device code <b>${esc(info.deviceCode)}</b>, product <b>${esc(info.product)}</b>, programming unit <b>${info.pageSize} bytes</b>.`
+    : `<span class="good">SUB boot program answered.</span> Device type <b>${esc(info.deviceType)}</b>.`;
+  $("status").textContent = "The boot program answered. Nothing was erased or written. Disconnect and reconnect power before writing if the write does not start.";
+  $("status").className = "good";
+}));
+
+$("write").addEventListener("click", () => run("Erasing …", async (io) => {
+  const which = cpu(), bar = $("bar");
+  bar.hidden = false; bar.removeAttribute("value");
+  $("confirm").value = "";
+  const r = await (which === "MAIN" ? flashMain : flashSub)(io, image, { log, progress: (done, total, phase) => {
+    if (phase === "erasing") { bar.removeAttribute("value"); $("status").textContent = "Erasing … (do not disconnect)"; }
+    else { bar.max = total; bar.value = done; $("status").textContent = `Writing ${Math.round(100 * done / total)} % (do not disconnect)`; }
+  } });
+  bar.max = 1; bar.value = 1;
+  $("status").textContent = `Done: ${r.pagesWritten} blocks written and the sum check passed. Continue with step 5.`;
+  $("status").className = "good";
+}));
+
+window.addEventListener("beforeunload", (ev) => { if (busy) { ev.preventDefault(); ev.returnValue = ""; } });
+refresh();
+</script>
+</body>
+</html>

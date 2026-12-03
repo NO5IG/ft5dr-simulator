@@ -101,11 +101,14 @@ export async function flashSub(io, image, options = {}) {
   if (problems.length && !(force && image.length === SUB_SIZE))
     throw new BootError("this does not look like FT5DR SUB firmware: " + problems.join("; "));
 
+  let erasing = false;
+  try {
   const { info, conversation: c } = await probeSub(io, { log });
   await c.request(packet(0x01, 0x36, [1]), 0x36, "endian selection (little)");
   await c.request(packet(0x01, 0x32, [...be32(info.osa), ...be32(info.cpa)]), 0x32, "frequency setting", { wantData: true });
   await c.request(packet(0x01, 0x00, []), 0x00, "synchronisation");
 
+  erasing = true;
   progress(0, 1, "erasing");
   if (log) log("erasing the code flash (this takes a while) ...");
   await c.request(packet(0x01, 0x50, [0]), 0x50, "erase", { timeout: eraseTimeout });
@@ -124,4 +127,10 @@ export async function flashSub(io, image, options = {}) {
       "The radio's SUB firmware is not valid; run the update again.");
   if (log) log(`sum check ok (0x${want.toString(16)}), ${total} packets of 1024 bytes written`);
   return { ...info, pagesWritten: total, sum: want };
+  } catch (e) {
+    e.message += erasing
+      ? " [The SUB flash HAS been erased: the radio needs a complete write before it will work.]"
+      : " [Nothing was erased or written.]";
+    throw e;
+  }
 }

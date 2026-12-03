@@ -129,6 +129,8 @@ export async function flashMain(io, image, options = {}) {
   if (problems.length && !(force && image.length === MAIN_SIZE))
     throw new BootError("this does not look like FT5DR MAIN firmware: " + problems.join("; "));
 
+  let erasing = false;
+  try {
   const { info, conversation: c } = await probeMain(io, { log });
   const page = info.pageSize;
   if (!(page === 128 || page === 256 || page === 512 || page === 1024) || MAIN_SIZE % page)
@@ -140,6 +142,7 @@ export async function flashMain(io, image, options = {}) {
   await new Promise((r) => setTimeout(r, 30));
   await c.expect(Uint8Array.of(0x06), 0x06, "bit rate confirmation");
 
+  erasing = true;
   progress(0, 1, "erasing");
   if (log) log("erasing the whole flash (the boot program does this before it answers) ...");
   await c.expect(Uint8Array.of(0x40), 0x06, "transition to programming state (erase)", { timeout: eraseTimeout });
@@ -169,4 +172,10 @@ export async function flashMain(io, image, options = {}) {
       "The radio's MAIN firmware is not valid; run the update again.");
   if (log) log(`sum check ok (0x${want.toString(16)}), ${pages.length} pages of ${page} bytes written`);
   return { ...info, pagesWritten: pages.length, sum: want };
+  } catch (e) {
+    e.message += erasing
+      ? " [The MAIN flash HAS been erased: the radio needs a complete write before it will work.]"
+      : " [Nothing was erased or written.]";
+    throw e;
+  }
 }

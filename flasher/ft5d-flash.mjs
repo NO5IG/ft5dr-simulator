@@ -17,6 +17,7 @@ import { probeSub, flashSub, checkSubImage } from "./rxboot.js";
 const args = process.argv.slice(2);
 const flag = (name) => { const i = args.indexOf(name); if (i < 0) return false; args.splice(i, 1); return true; };
 const value = (name) => { const i = args.indexOf(name); if (i < 0) return null; return args.splice(i, 2)[1]; };
+const simUsb = value("--sim-usb");
 const sim = value("--sim"), yes = flag("--yes"), force = flag("--force"), extended = flag("--extended");
 const main = flag("--main"), sub = flag("--sub"), verbose = flag("--verbose") || flag("-v");
 const [verb, file] = args;
@@ -37,6 +38,11 @@ async function open() {
     const io = await connectTcp(host, +port);
     io.description = `simulator at ${sim}`;
     return io;
+  }
+  if (simUsb) {                                  // tests: the browser's USB code path against the simulator
+    const [{ fakeDevice }, { openUsb }] = await Promise.all([import("./fake-webusb.mjs"), import("./transport-usb.js")]);
+    const [host, port] = simUsb.split(":");
+    return openUsb(fakeDevice(host, +port));
   }
   let usb;
   try { usb = await import("usb"); }
