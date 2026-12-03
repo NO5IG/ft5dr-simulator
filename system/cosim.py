@@ -189,6 +189,9 @@ class Radio:
         on = bool(on)
         if on and not self.battery:
             self.battery = True
+            if getattr(self, "_boot", None) is not None:
+                self._boot.__init__(self._boot.flash)        # the boot program starts; no firmware runs
+                return
             self.reset()
         elif not on and self.battery:
             self.battery = False
@@ -224,6 +227,36 @@ class Radio:
         self.power(False)
         self.main.cpu.load(0, image)
         self.firmware["main"] = label
+
+    def program_switch(self, position):
+        """The three-position program switch behind the DATA jack cover: "NORMAL", or "MAIN" /
+        "SUB" for a firmware update.  Moving it takes the battery out first, as the update
+        manual has it; power(True) afterwards starts the firmware (NORMAL) or the MCU's boot
+        program (MAIN), which `boot_device()` returns.
+
+        In the MAIN position neither firmware runs: MAIN's CPU is in its boot ROM, modelled
+        by bootrom.H8Boot working on a copy of the program flash; moving the switch back to
+        NORMAL leaves the flash as the boot program left it (flash_main).  What the SUB CPU
+        does meanwhile on a real radio is not known; here it is held.  "SUB" is not modelled."""
+        if position not in ("NORMAL", "MAIN"):
+            raise ValueError(f"program switch position {position!r} is not modelled")
+        self.power(False)
+        boot = getattr(self, "_boot", None)
+        if boot is not None and position != "MAIN":
+            image = bytes(boot.flash)
+            self._boot = None
+            if image != bytes(self.main.cpu.mem[0:0x100000]):
+                self.flash_main(image)
+                import hashlib
+                self.firmware["main"] = f"written in boot mode (sha256 {hashlib.sha256(image).hexdigest()[:16]})"
+        elif boot is None and position == "MAIN":
+            import bootrom
+            self._boot = bootrom.H8Boot(bytes(self.main.cpu.mem[0:0x100000]))
+        self.switch = position
+
+    def boot_device(self):
+        """The boot program the USB port reaches: with the switch in MAIN and power applied."""
+        return getattr(self, "_boot", None) if self.battery else None
 
     def reset(self):
         """Battery out and in again: both CPUs restart from their reset vectors with cleared RAM

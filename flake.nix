@@ -87,6 +87,7 @@
             pkgs.dosfstools
             pkgs.mtools
             pkgs.poppler-utils
+            pkgs.nodejs
             (pkgs.python3.withPackages (p: [ p.unicorn p.numpy p.pillow p.capstone ]))
           ] ++ builtins.attrValues (binutils pkgs);
         };
