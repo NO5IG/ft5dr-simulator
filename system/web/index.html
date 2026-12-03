@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FT5DR simulator</title>
+<style>
+:root {
+  --bg: #0e1013; --fg: #e6e8ec; --muted: #8b93a1; --rule: #262a31;
+  --panel-edge: #2c3037; --key-text: #e4e6ea; --accent: #6f8cff;
+  --led-off: #23262c; --red: #ff4b3e; --green: #4fe07a; --amber: #ffb53d;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1500px; margin: 0 auto; padding: 14px 16px 24px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; margin-bottom: 10px; }
+h1 { font-size: 18px; margin: 0; font-weight: 600; letter-spacing: .01em; }
+#status { color: var(--muted); font-family: var(--mono); font-size: 12px; }
+#status b { color: var(--fg); font-weight: 500; }
+.layout { display: grid; grid-template-columns: minmax(340px, 520px) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+.radio { position: sticky; top: 8px; }
+@media (max-width: 860px) { .radio { position: static; } }
+svg#panel { display: block; width: 100%; height: auto; max-height: calc(100vh - 70px); user-select: none; -webkit-user-select: none; touch-action: none; }
+.hint { color: var(--muted); font-size: 12px; margin: 6px 0 0; text-align: center; }
+.key { cursor: pointer; }
+.key .edge { fill: #050506; }
+.key .face { fill: url(#keyFace); stroke: #54595f; stroke-width: 1; }
+.key .side { fill: url(#sideKey); stroke: #050506; stroke-width: 1.5; }
+.key text { fill: var(--key-text); font: 700 15px system-ui, sans-serif; text-anchor: middle; pointer-events: none; letter-spacing: .03em; }
+.key text.sm { font-size: 11px; }
+.key:hover .face, .key:hover .side { stroke: var(--accent); }
+.key.down .face, .key.down .side { filter: brightness(.6); }
+.key.latched .face, .key.latched .side { stroke: var(--amber); stroke-width: 2.5; }
+.key .hit { fill: transparent; }
+.key text.sidelabel { fill: var(--muted); font: 600 11.5px system-ui, sans-serif; text-anchor: end; letter-spacing: .04em; }
+.jacklabel { fill: var(--muted); font: 600 11px system-ui, sans-serif; text-anchor: start; letter-spacing: .04em; }
+.label { fill: var(--muted); font: 600 11px system-ui, sans-serif; text-anchor: middle; letter-spacing: .06em; }
+.knob { cursor: ew-resize; }
+.knob .cap { fill: url(#knobSide); stroke: #050506; stroke-width: 1.5; }
+.knob:hover .cap { stroke: var(--accent); }
+.knob .ridge { stroke: rgba(255,255,255,.16); stroke-width: 2; pointer-events: none; }
+.nudge { cursor: pointer; }
+.nudge circle { fill: #181b20; stroke: #343944; }
+.nudge:hover circle { stroke: var(--accent); }
+.nudge path { fill: none; stroke: var(--fg); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+#lcd { cursor: crosshair; image-rendering: auto; }
+.bench { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.card { border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.card.wide { grid-column: 1 / -1; }
+.card h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); margin: 0; font-weight: 600; }
+.row { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+label { color: var(--muted); font-size: 12px; display: inline-flex; align-items: center; gap: 4px; }
+input, select, button { font: inherit; color: var(--fg); background: #181b20; border: 1px solid #343944; border-radius: 4px; padding: 4px 8px; }
+input[type=number] { width: 7.6em; } input.short { width: 5.8em; } input.path { flex: 1; min-width: 10em; }
+input[type=checkbox] { width: 15px; height: 15px; padding: 0; accent-color: var(--accent); }
+input[type=range] { padding: 0; }
+button { cursor: pointer; } button:hover { border-color: var(--accent); }
+button.on { background: #7a1f1a; border-color: var(--red); }
+button.live { background: #173d25; border-color: var(--green); }
+.readout { font-family: var(--mono); font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+.readout b { color: var(--fg); font-weight: 500; }
+.gen { border-top: 1px solid var(--rule); padding-top: 8px; }
+.gen:first-of-type { border-top: 0; padding-top: 0; }
+.txlamp { width: 14px; height: 14px; border-radius: 50%; background: var(--led-off); display: inline-block; flex: none; }
+.txlamp.on { background: var(--red); box-shadow: 0 0 8px var(--red); }
+.big { font-family: var(--mono); font-size: 20px; font-variant-numeric: tabular-nums; }
+dl.kv { display: grid; grid-template-columns: max-content 1fr; gap: 2px 14px; margin: 0; font-family: var(--mono); font-size: 12.5px; }
+dl.kv dt { color: var(--muted); } dl.kv dd { margin: 0; font-variant-numeric: tabular-nums; }
+#log { font-family: var(--mono); font-size: 11.5px; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; height: 13em; overflow-y: auto; margin: 0; background: #0a0b0d; border: 1px solid var(--rule); border-radius: 4px; padding: 6px 8px; }
+small { color: var(--muted); }
+kbd { font-family: var(--mono); font-size: 11px; background: #181b20; border: 1px solid #343944; border-bottom-width: 2px; border-radius: 3px; padding: 0 4px; color: var(--fg); }
+.keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 3px 12px; font-size: 12px; color: var(--muted); }
+meter { width: 110px; height: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>FT5DR simulator</h1>
+    <span id="status">connecting…</span>
+  </header>
+
+  <div class="layout">
+  <div class="radio">
+  <svg id="panel" viewBox="-30 0 730 1010" role="img" aria-label="Front of the simulated FT5DR">
+    <defs>
+      <linearGradient id="bodyFill" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#17191c"/><stop offset=".06" stop-color="#2b2e33"/><stop offset=".5" stop-color="#25282c"/>
+        <stop offset=".94" stop-color="#2b2e33"/><stop offset="1" stop-color="#141518"/>
+      </linearGradient>
+      <linearGradient id="bezelFill" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#0b0c0e"/><stop offset="1" stop-color="#101114"/>
+      </linearGradient>
+      <linearGradient id="keyFace" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#43474e"/><stop offset="1" stop-color="#26292e"/>
+      </linearGradient>
+      <linearGradient id="sideKey" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#16181b"/><stop offset=".5" stop-color="#3a3e45"/><stop offset="1" stop-color="#202327"/>
+      </linearGradient>
+      <linearGradient id="knobSide" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#0f1012"/><stop offset=".3" stop-color="#3d4148"/><stop offset=".55" stop-color="#4b5058"/>
+        <stop offset=".8" stop-color="#2a2d32"/><stop offset="1" stop-color="#0d0e10"/>
+      </linearGradient>
+      <linearGradient id="antenna" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#0c0d0f"/><stop offset=".45" stop-color="#2c2f34"/><stop offset="1" stop-color="#0a0b0c"/>
+      </linearGradient>
+      <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="rgba(255,255,255,.07)"/><stop offset=".35" stop-color="rgba(255,255,255,0)"/>
+      </linearGradient>
+      <filter id="glow" x="-80%" y="-200%" width="260%" height="500%"><feGaussianBlur stdDeviation="5"/></filter>
+      <clipPath id="clipDial"><rect x="430" y="52" width="92" height="74" rx="8"/></clipPath>
+      <clipPath id="clipVol"><rect x="412" y="126" width="128" height="52" rx="6"/></clipPath>
+    </defs>
+
+    <!-- antenna (cut off at the top of the picture) and its SMA base -->
+    <rect x="141" y="-10" width="50" height="150" rx="6" fill="url(#antenna)" stroke="#050506"/>
+    <rect x="134" y="132" width="64" height="30" rx="5" fill="url(#antenna)" stroke="#050506"/>
+    <rect x="128" y="158" width="76" height="26" rx="4" fill="#1b1d20" stroke="#050506"/>
+    <!-- GPS antenna bump -->
+    <path d="M232 184v-16q0-16 16-16h66q16 0 16 16v16z" fill="#202327" stroke="#050506" stroke-width="1.5"/>
+    <text class="label" x="281" y="174">GPS</text>
+    <!-- white LED -->
+    <rect x="352" y="170" width="34" height="12" rx="5" fill="#0b0c0e" stroke="#3a3e45"/>
+    <rect id="led_STROBE_glow" x="352" y="170" width="34" height="12" rx="5" fill="none" filter="url(#glow)"/>
+    <rect id="led_STROBE" x="355" y="172.5" width="28" height="7" rx="3.5" fill="var(--led-off)"/>
+
+    <!-- DIAL (upper, smaller) and VOL (lower ring) on one shaft -->
+    <rect x="462" y="176" width="28" height="12" fill="#0b0c0e"/>
+    <g class="knob" data-knob="DIAL">
+      <rect class="cap" x="430" y="52" width="92" height="74" rx="8"/>
+      <g clip-path="url(#clipDial)"><g class="ridges" data-pitch="11.5" data-x0="430" data-w="92" data-y0="58" data-y1="120"></g></g>
+      <rect x="430" y="52" width="92" height="10" rx="5" fill="rgba(255,255,255,.07)" pointer-events="none"/>
+    </g>
+    <g class="knob" data-knob="VOL">
+      <rect class="cap" x="412" y="126" width="128" height="52" rx="6"/>
+      <g clip-path="url(#clipVol)"><g class="ridges" data-pitch="12.8" data-x0="412" data-w="128" data-y0="132" data-y1="172"></g></g>
+    </g>
+    <text class="jacklabel" x="592" y="94">DIAL</text>
+    <text class="jacklabel" x="606" y="158">VOL</text>
+    <g class="nudge" data-knob="DIAL" data-clicks="-1"><circle cx="408" cy="89" r="13"/><path d="M412 82l-7 7 7 7"/></g>
+    <g class="nudge" data-knob="DIAL" data-clicks="1"><circle cx="560" cy="89" r="13"/><path d="M556 82l7 7-7 7"/></g>
+    <g class="nudge" data-knob="VOL" data-clicks="-1"><circle cx="390" cy="152" r="13"/><path d="M394 145l-7 7 7 7"/></g>
+    <g class="nudge" data-knob="VOL" data-clicks="1"><circle cx="578" cy="152" r="13"/><path d="M574 145l7 7-7 7"/></g>
+
+    <!-- side keys (left edge) are generated below, behind the body -->
+    <g id="sidekeys"></g>
+    <!-- jack covers on the right edge -->
+    <g fill="#1d1f23" stroke="#050506" stroke-width="1.5">
+      <rect x="596" y="262" width="12" height="88" rx="4"/><rect x="596" y="386" width="12" height="62" rx="4"/>
+      <rect x="596" y="474" width="12" height="74" rx="4"/><rect x="596" y="574" width="12" height="62" rx="4"/>
+    </g>
+    <text class="jacklabel" x="616" y="310">MIC/SP</text>
+    <text class="jacklabel" x="616" y="421">DATA</text>
+    <text class="jacklabel" x="616" y="508">micro</text><text class="jacklabel" x="616" y="522">SD</text>
+    <circle id="sdlamp" cx="641" cy="518" r="4" fill="var(--led-off)"/>
+    <text class="jacklabel" x="616" y="602">EXT</text><text class="jacklabel" x="616" y="616">DC IN</text>
+
+    <!-- body -->
+    <path d="M100 232q0-48 48-48h404q48 0 48 48v700q0 58-58 58H158q-58 0-58-58z" fill="url(#bodyFill)" stroke="#050506" stroke-width="2.5"/>
+    <path d="M108 236q0-44 44-44h396q44 0 44 44v694q0 52-52 52H160q-52 0-52-52z" fill="none" stroke="rgba(255,255,255,.05)"/>
+    <!-- top bar with the two TX/BUSY indicators -->
+    <path d="M132 250q0-34 34-34h368q34 0 34 34v0H132z" fill="#191b1e" stroke="#050506"/>
+    <text class="label" x="150" y="241" style="font-size:13px;fill:#c9ccd3">A</text>
+    <rect x="164" y="227" width="64" height="15" rx="7.5" fill="#0b0c0e" stroke="#3a3e45"/>
+    <rect id="led_BUSY_A_glow" x="164" y="227" width="64" height="15" rx="7.5" fill="none" filter="url(#glow)"/>
+    <rect id="led_BUSY_A" x="168" y="230" width="56" height="9" rx="4.5" fill="var(--led-off)"/>
+    <text class="label" x="462" y="241" style="font-size:13px;fill:#c9ccd3">B</text>
+    <rect x="476" y="227" width="64" height="15" rx="7.5" fill="#0b0c0e" stroke="#3a3e45"/>
+    <rect id="led_BUSY_B_glow" x="476" y="227" width="64" height="15" rx="7.5" fill="none" filter="url(#glow)"/>
+    <rect id="led_BUSY_B" x="480" y="230" width="56" height="9" rx="4.5" fill="var(--led-off)"/>
+    <text class="label" x="350" y="240" style="font-size:9px">TX / BUSY</text>
+
+    <!-- display window: bezel, the LCD itself (320x240 pixels, 4:3), name plate -->
+    <path d="M140 262h420v338l-14 46H154l-14-46z" fill="url(#bezelFill)" stroke="#050506" stroke-width="2"/>
+    <rect x="170" y="274" width="360" height="272" fill="#000" stroke="#1d2024"/>
+    <image id="lcd" x="174" y="278" width="352" height="264" preserveAspectRatio="none" href=""/>
+    <rect id="lcddim" x="174" y="278" width="352" height="264" fill="#000" opacity="0" pointer-events="none"/>
+    <rect x="174" y="278" width="352" height="264" fill="url(#glass)" pointer-events="none"/>
+    <text id="lcdnote" x="350" y="408" class="label" style="font-size:13px" pointer-events="none">waiting for the radio…</text>
+    <text x="350" y="578" text-anchor="middle" fill="#d8dade" style="font: italic 800 23px Georgia, 'Times New Roman', serif; letter-spacing: .14em">YAESU</text>
+    <path d="M196 587h308" stroke="#6b7078" stroke-width="1"/>
+    <text x="350" y="611" text-anchor="middle" fill="#d8dade" style="font: italic 800 18px system-ui, sans-serif; letter-spacing: .04em">FT5D</text>
+
+    <!-- operation keys -->
+    <path d="M150 652h400q18 0 18 18v92q0 18-18 18H150q-18 0-18-18v-92q0-18 18-18z" fill="#141518" stroke="#050506" stroke-width="1.5"/>
+    <g id="keys"></g>
+
+    <!-- speaker and microphone -->
+    <g fill="none" stroke="#08090a" stroke-width="9" stroke-linecap="round">
+      <path d="M188 812h324"/><path d="M178 838h344"/><path d="M178 864h344"/><path d="M188 890h324"/><path d="M206 916h288"/>
+    </g>
+    <g fill="none" stroke="rgba(255,255,255,.05)" stroke-width="1" stroke-linecap="round">
+      <path d="M188 818h324"/><path d="M178 844h344"/><path d="M178 870h344"/><path d="M188 896h324"/><path d="M206 922h288"/>
+    </g>
+    <circle cx="146" cy="812" r="3.5" fill="#050506"/><text class="label" x="146" y="800" style="font-size:9px">MIC</text>
+  </svg>
+  <p class="hint">Hold a key with the mouse for its press-and-hold function. Shift-click latches a key down. Scroll or drag on a knob to turn it.</p>
+  </div>
+
+  <section class="bench" aria-label="Test bench">
+    <div class="card">
+      <h2>Power</h2>
+      <div class="readout" id="readout">—</div>
+      <div class="row">
+        <button id="battery">Remove battery</button>
+        <button id="reset" title="Battery out and in again">Reset</button>
+      </div>
+      <div class="row">
+        <select id="combo" aria-label="Keys held while switching on">
+          <option value="">Power on (no keys)</option>
+          <option value="F_MENU,A_B,BAND">All Reset: F MENU + A/B + BAND</option>
+          <option value="F_MENU,A_B">Setup Menu Reset: F MENU + A/B</option>
+          <option value="F_MENU">Clone mode: F MENU</option>
+          <option value="V_M">Memory-only mode on/off: V/M</option>
+        </select>
+        <button id="boot" title="Reset the radio, then hold these keys and the Power switch">Restart holding keys</button>
+      </div>
+      <small>Hold the power key on the radio for over a second to switch on or off; a tap locks the keys.</small>
+    </div>
+
+    <div class="card">
+      <h2>Transmit monitor</h2>
+      <div class="row"><span class="txlamp" id="txlamp"></span><span class="big" id="txhz">receiving</span></div>
+      <dl class="kv">
+        <dt>band / mode</dt><dd id="txmode">—</dd>
+        <dt>power</dt><dd id="txpower">—</dd>
+        <dt>deviation</dt><dd id="txdev">—</dd>
+        <dt>tone</dt><dd id="txtone">—</dd>
+        <dt>last transmission</dt><dd id="txlast">none yet</dd>
+      </dl>
+    </div>
+
+    <div class="card wide">
+      <h2>RF signal generators (at the antenna jack)</h2>
+      <div id="gens"></div>
+      <div class="row">
+        <label>A-band receiver <select id="ant_A"></select></label>
+        <label>B-band receiver <select id="ant_B"></select></label>
+      </div>
+      <small>Both receivers share the one SMA antenna jack; the selectors put an attenuator or a dummy load in front of each. A signal is heard when it is on the receiver's frequency and above the squelch (about −120 dBm).</small>
+    </div>
+
+    <div class="card">
+      <h2>Microphone</h2>
+      <div class="row">
+        <label>source <select id="mic_source">
+          <option value="silence">silence</option><option value="tone">tone</option><option value="browser">browser microphone</option>
+        </select></label>
+        <label>tone <input id="mic_hz" class="short" type="number" min="50" max="7000" step="50" value="1000"> Hz</label>
+        <label>level <input id="mic_level" class="short" type="number" min="0" max="100" step="5" value="30"> %</label>
+      </div>
+      <div class="readout" id="mic_note">Hold PTT (or <kbd>Space</kbd>) to transmit.</div>
+    </div>
+
+    <div class="card">
+      <h2>Speaker</h2>
+      <div class="row">
+        <button id="listen">Listen</button>
+        <label>volume <input id="spk_vol" type="range" min="0" max="100" value="70"></label>
+        <meter id="spk_meter" min="0" max="1" low="0.5" high="0.9" optimum="0.3" value="0"></meter>
+      </div>
+      <div class="readout" id="spk_note">Audio is off until you press Listen.</div>
+    </div>
+
+    <div class="card">
+      <h2>microSD card</h2>
+      <div class="row">
+        <input id="sd_path" class="path" placeholder="directory on this machine" aria-label="Directory to use as the card">
+        <button id="sd_insert">Insert</button><button id="sd_eject">Eject</button>
+      </div>
+      <div class="readout" id="sd_note">no card</div>
+      <small>The radio keeps FT5D/BACKUP/BACKUP.dat, FT5D/GPSLOG/, FT5D_MEMORY-CH/MEMORY.dat, PHOTO/, QSOLOG/ and VOICE/yymmddhhmmss.wav on its card.</small>
+    </div>
+
+    <div class="card wide">
+      <h2>Log and DATA terminal</h2>
+      <pre id="log"></pre>
+      <div class="row">
+        <input id="serial" class="path" placeholder="text to send to the DATA terminal's serial line" aria-label="Serial input">
+        <button id="serial_send">Send</button>
+      </div>
+    </div>
+
+    <div class="card wide">
+      <h2>Keyboard</h2>
+      <div class="keys">
+        <span><kbd>Space</kbd> PTT</span><span><kbd>M</kbd> MONI/T-CALL</span><span><kbd>S</kbd> SQL</span><span><kbd>P</kbd> Power (Lock)</span>
+        <span><kbd>F</kbd> F MENU</span><span><kbd>A</kbd> A/B</span><span><kbd>B</kbd> BAND</span><span><kbd>G</kbd> GM/X</span>
+        <span><kbd>V</kbd> V/M</span><span><kbd>U</kbd> PMG</span><span><kbd>Esc</kbd> BACK</span>
+        <span><kbd>↑</kbd> <kbd>↓</kbd> DIAL</span><span><kbd>→</kbd> <kbd>←</kbd> VOL</span>
+      </div>
+    </div>
+  </section>
+  </div>
+</main>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const SVG = "http://www.w3.org/2000/svg";
+const send = (action) => fetch("/input", {method: "POST", body: JSON.stringify(action)}).catch(() => {});
+function el(tag, attrs, parent) {
+  const n = document.createElementNS(SVG, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(n);
+  return n;
+}
+
+// ---- keys ------------------------------------------------------------------
+// Front keys: [name, label, x, width, row]; the two rows sit at y 664 and 724.
+const FRONT = [
+  ["F_MENU", "F MENU", 150, 124, 0], ["A_B", "A / B", 288, 124, 0], ["BAND", "BAND", 426, 124, 0],
+  ["GM_X", "GM / X", 150, 91, 1], ["V_M", "V/M ●", 253, 91, 1], ["PMG", "PMG ●", 356, 91, 1], ["BACK", "BACK", 459, 91, 1],
+];
+// Side keys on the left edge: [name, label lines, y, height]
+const SIDE = [
+  ["PTT", ["PTT"], 300, 132], ["MONI", ["MONI/", "T-CALL"], 448, 62], ["SQL", ["SQL"], 524, 50], ["POWER", ["POWER", "(LOCK)"], 594, 56],
+];
+const keyNodes = {};
+const latched = new Set();
+const mine = new Set();          // keys this page is holding down
+
+function keyDown(name) { if (!mine.has(name)) { mine.add(name); send({type: "key", name, down: true}); } paintKeys(); }
+function keyUp(name) { if (mine.delete(name)) send({type: "key", name, down: false}); paintKeys(); }
+let serverKeys = [];
+function paintKeys() {
+  for (const name in keyNodes) {
+    keyNodes[name].classList.toggle("down", mine.has(name) || serverKeys.includes(name));
+    keyNodes[name].classList.toggle("latched", latched.has(name));
+  }
+}
+function bindKey(g, name) {
+  keyNodes[name] = g;
+  g.classList.add("key");
+  g.addEventListener("pointerdown", (ev) => {
+    ev.preventDefault();
+    if (latched.has(name)) { latched.delete(name); keyUp(name); return; }
+    if (ev.shiftKey) { latched.add(name); keyDown(name); return; }
+    g.setPointerCapture(ev.pointerId);
+    keyDown(name);
+  });
+  const up = () => { if (!latched.has(name)) keyUp(name); };
+  g.addEventListener("pointerup", up);
+  g.addEventListener("pointercancel", up);
+  g.addEventListener("lostpointercapture", up);
+  g.addEventListener("contextmenu", (ev) => ev.preventDefault());
+}
+for (const [name, text, x, w, row] of FRONT) {
+  const y = row ? 724 : 664, h = row ? 44 : 46;
+  const g = el("g", {}, $("keys"));
+  el("rect", {class: "edge", x: x - 3, y: y - 3, width: w + 6, height: h + 6, rx: 15}, g);
+  el("rect", {class: "face", x, y, width: w, height: h, rx: 12}, g);
+  el("path", {d: `M${x + 12} ${y + 4}h${w - 24}`, stroke: "rgba(255,255,255,.18)", "stroke-linecap": "round", "pointer-events": "none"}, g);
+  el("text", {x: x + w / 2, y: y + h / 2 + 5.5}, g).textContent = text;
+  bindKey(g, name);
+}
+for (const [name, lines, y, h] of SIDE) {
+  const g = el("g", {}, $("sidekeys"));
+  el("rect", {class: "hit", x: -30, y, width: 134, height: h}, g);
+  el("rect", {class: "side", x: 64, y, width: 46, height: h, rx: 10}, g);
+  if (name === "PTT") for (let i = 0; i < 5; i++) el("path", {d: `M72 ${y + 30 + i * 18}h20`, stroke: "rgba(255,255,255,.14)", "stroke-width": 2, "stroke-linecap": "round", "pointer-events": "none"}, g);
+  if (name === "POWER") el("path", {d: `M82 ${y + 18}v9M76.5 ${y + 21.5}a8 8 0 1 0 11 0`, fill: "none", stroke: "#ff6b5e", "stroke-width": 2, "stroke-linecap": "round", "pointer-events": "none"}, g);
+  lines.forEach((t, i) => { el("text", {class: "sidelabel", x: 56, y: y + h / 2 + 4 + (i - (lines.length - 1) / 2) * 14}, g).textContent = t; });
+  bindKey(g, name);
+}
+
+const SHORTCUT = {" ": "PTT", m: "MONI", s: "SQL", p: "POWER", f: "F_MENU", a: "A_B", b: "BAND", g: "GM_X", v: "V_M", u: "PMG", Escape: "BACK", Backspace: "BACK"};
+const TURNKEY = {ArrowUp: ["DIAL", 1], ArrowDown: ["DIAL", -1], ArrowRight: ["VOL", 1], ArrowLeft: ["VOL", -1]};
+const typing = (ev) => /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(ev.target.tagName);
+window.addEventListener("keydown", (ev) => {
+  if (typing(ev) || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  const k = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key;
+  if (TURNKEY[k]) { ev.preventDefault(); turn(...TURNKEY[k]); return; }
+  if (!SHORTCUT[k]) return;
+  ev.preventDefault();
+  if (!ev.repeat) keyDown(SHORTCUT[k]);
+});
+window.addEventListener("keyup", (ev) => {
+  const k = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key;
+  if (SHORTCUT[k] && !latched.has(SHORTCUT[k])) keyUp(SHORTCUT[k]);
+});
+window.addEventListener("blur", () => { for (const name of [...mine]) if (!latched.has(name)) keyUp(name); });
+
+// ---- knobs -----------------------------------------------------------------
+const turns = {};
+const knobPos = {DIAL: 0, VOL: 0};
+function turn(name, clicks) {
+  turns[name] = (turns[name] || 0) + clicks;
+  knobPos[name] += clicks;
+  drawRidges();
+}
+setInterval(() => {
+  for (const name in turns) {
+    if (turns[name]) send({type: "knob", name, clicks: turns[name]});
+    delete turns[name];
+  }
+}, 60);
+function drawRidges() {
+  document.querySelectorAll(".knob").forEach((k) => {
+    const g = k.querySelector(".ridges"), d = g.dataset;
+    const pitch = +d.pitch, x0 = +d.x0, w = +d.w;
+    g.textContent = "";
+    const shift = ((knobPos[k.dataset.knob] * pitch / 3) % pitch + pitch) % pitch;
+    for (let x = x0 + shift - pitch; x < x0 + w + pitch; x += pitch) el("path", {class: "ridge", d: `M${x} ${d.y0}V${d.y1}`}, g);
+  });
+}
+drawRidges();
+document.querySelectorAll(".knob").forEach((k) => {
+  const name = k.dataset.knob;
+  let acc = 0, lastX = null;
+  k.addEventListener("wheel", (ev) => {
+    ev.preventDefault();
+    acc += (ev.deltaMode ? ev.deltaY * 40 : ev.deltaY);
+    const n = Math.trunc(acc / 40);
+    if (n) { acc -= n * 40; turn(name, -n); }
+  }, {passive: false});
+  k.addEventListener("pointerdown", (ev) => { ev.preventDefault(); k.setPointerCapture(ev.pointerId); lastX = ev.clientX; });
+  k.addEventListener("pointermove", (ev) => {
+    if (lastX === null) return;
+    const n = Math.trunc((ev.clientX - lastX) / 9);
+    if (n) { lastX += n * 9; turn(name, n); }
+  });
+  const end = () => { lastX = null; };
+  k.addEventListener("pointerup", end); k.addEventListener("pointercancel", end);
+});
+document.querySelectorAll(".nudge").forEach((n) => n.addEventListener("click", () => turn(n.dataset.knob, +n.dataset.clicks)));
+
+// ---- touch panel -----------------------------------------------------------
+(function () {
+  const lcd = $("lcd");
+  let down = false, last = 0, pending = null;
+  const at = (ev) => {
+    const r = lcd.getBoundingClientRect();
+    return {x: Math.max(0, Math.min(319, Math.floor((ev.clientX - r.left) / r.width * 320))),
+            y: Math.max(0, Math.min(239, Math.floor((ev.clientY - r.top) / r.height * 240)))};
+  };
+  lcd.addEventListener("pointerdown", (ev) => {
+    ev.preventDefault(); lcd.setPointerCapture(ev.pointerId); down = true;
+    send({type: "touch", ...at(ev), down: true});
+  });
+  lcd.addEventListener("pointermove", (ev) => {
+    if (!down) return;
+    pending = at(ev);
+    const now = performance.now();
+    if (now - last > 40) { last = now; send({type: "touch", ...pending, down: true}); pending = null; }
+  });
+  const up = (ev) => { if (!down) return; down = false; send({type: "touch", ...at(ev), down: false}); };
+  lcd.addEventListener("pointerup", up); lcd.addEventListener("pointercancel", up);
+  lcd.addEventListener("dragstart", (ev) => ev.preventDefault());
+})();
+
+// ---- power -----------------------------------------------------------------
+let battery = true;
+$("battery").onclick = () => send({type: "battery", on: !battery});
+$("reset").onclick = () => send({type: "reset"});
+$("boot").onclick = () => send({type: "boot", keys: $("combo").value ? $("combo").value.split(",") : []});
+
+// ---- signal generators and antennas -----------------------------------------
+let signals = null;
+const DEFAULTS = [
+  {on: false, hz: 145000000, dbm: -90, mod: "fm", tone_hz: 1000, dev_hz: 3000, depth: 0.5, file: ""},
+  {on: false, hz: 433000000, dbm: -90, mod: "fm", tone_hz: 700, dev_hz: 3000, depth: 0.5, file: ""},
+];
+const MODNAMES = {none: "carrier only", fm: "FM tone", am: "AM tone", c4fm: "C4FM (placeholder)", file: "FM audio file"};
+function pushSignals() { send({type: "signals", signals}); }
+function drawGens() {
+  const box = $("gens");
+  box.textContent = "";
+  signals.forEach((s, i) => {
+    const row = document.createElement("div");
+    row.className = "row gen";
+    const add = (html) => { row.insertAdjacentHTML("beforeend", html); return row.lastElementChild; };
+    const num = (label, key, unit, scale, step, cls) => {
+      const l = add(`<label>${label} <input type="number" class="${cls || "short"}" step="${step}"> ${unit}</label>`);
+      const inp = l.querySelector("input");
+      inp.value = +(s[key] / scale).toFixed(6);
+      inp.onchange = () => { const v = parseFloat(inp.value); if (isFinite(v)) { s[key] = v * scale; pushSignals(); } };
+      return l;
+    };
+    const on = add(`<label><input type="checkbox"> <b style="color:var(--fg)">Gen ${i + 1}</b></label>`).querySelector("input");
+    on.checked = s.on; on.onchange = () => { s.on = on.checked; pushSignals(); };
+    num("", "hz", "MHz", 1e6, 0.0125, "");
+    num("", "dbm", "dBm", 1, 1);
+    const sel = add(`<select aria-label="Modulation">${Object.keys(MODNAMES).map((m) => `<option value="${m}">${MODNAMES[m]}</option>`).join("")}</select>`);
+    sel.value = s.mod; sel.onchange = () => { s.mod = sel.value; pushSignals(); drawGens(); };
+    if (s.mod === "fm" || s.mod === "am") num("tone", "tone_hz", "Hz", 1, 50);
+    if (s.mod === "fm" || s.mod === "file") num("dev", "dev_hz", "kHz", 1000, 0.5);
+    if (s.mod === "am") num("depth", "depth", "%", 0.01, 5);
+    if (s.mod === "file") {
+      const f = add(`<input class="path" placeholder="WAV file on this machine" aria-label="Audio file">`);
+      f.value = s.file; f.onchange = () => { s.file = f.value.trim(); pushSignals(); };
+    }
+    box.appendChild(row);
+  });
+}
+for (const band of ["A", "B"]) {
+  const sel = $("ant_" + band);
+  sel.innerHTML = `<option value="0">antenna</option><option value="20">20 dB attenuator</option><option value="40">40 dB attenuator</option><option value="null">dummy load</option>`;
+  sel.onchange = () => send({type: "antenna", band, loss_db: JSON.parse(sel.value)});
+}
+
+// ---- microphone source -------------------------------------------------------
+function pushMic() { send({type: "mic", source: $("mic_source").value, tone_hz: +$("mic_hz").value, level: +$("mic_level").value}); }
+$("mic_hz").onchange = pushMic; $("mic_level").onchange = pushMic;
+
+// ---- microSD, serial ---------------------------------------------------------
+$("sd_insert").onclick = () => send({type: "sd", path: $("sd_path").value});
+$("sd_eject").onclick = () => send({type: "sd", action: "eject"});
+function serialSend() { const t = $("serial").value; if (t) { send({type: "serial", text: t}); $("serial").value = ""; } }
+$("serial_send").onclick = serialSend;
+$("serial").addEventListener("keydown", (ev) => { if (ev.key === "Enter") serialSend(); });
+
+// ---- state polling -----------------------------------------------------------
+let frame = -1, logSeq = -1, first = true;
+const fmtHz = (hz) => (hz / 1e6).toFixed(4) + " MHz";
+function setLed(name, rgb) {
+  const lit = rgb && (rgb[0] || rgb[1] || rgb[2]);
+  const c = lit ? `rgb(${rgb[0]},${rgb[1]},${rgb[2]})` : "";
+  const a = $("led_" + name), b = $("led_" + name + "_glow");
+  if (a) a.style.fill = c;
+  if (b) b.style.fill = lit ? c : "none";
+}
+function show(s) {
+  const r = s.radio || {};
+  $("status").innerHTML = `<b>${s.status}</b> · t = ${(s.t || 0).toFixed(1)} s · ${(s.speed || 0).toFixed(2)}× real time`;
+  if (s.status !== "running" && !s.radio) return;
+  battery = s.battery;
+  $("battery").textContent = battery ? "Remove battery" : "Fit battery";
+  $("readout").innerHTML = `battery <b>${battery ? "fitted" : "removed"}</b> · radio <b>${r.on ? "on" : "off"}</b>` + (r.note ? `<br>${r.note}` : "");
+  for (const name in s.leds) setLed(name, s.leds[name]);
+  serverKeys = s.keys || [];
+  paintKeys();
+  if (s.frame !== frame && s.frame > 0) {
+    frame = s.frame;
+    $("lcd").setAttribute("href", "/lcd.png?f=" + frame);
+    $("lcdnote").style.display = "none";
+  }
+  $("lcddim").setAttribute("opacity", r.on ? Math.max(0, 0.85 * (1 - (r.backlight ?? 1))) : 0);
+  // transmit monitor
+  const tx = s.tx || {};
+  $("txlamp").classList.toggle("on", !!tx.tx);
+  const describe = (t) => ({
+    mode: `${t.band || "?"}-band · ${t.mode || "?"}`,
+    power: `${(+t.watts).toFixed(2)} W (${t.dbm} dBm)`,
+    dev: t.dev_hz == null ? "—" : `±${(t.dev_hz / 1000).toFixed(2)} kHz`,
+    tone: (t.tone_hz == null ? "no tone" : `${t.tone_hz} Hz`) + (t.ctcss_hz ? ` · CTCSS ${t.ctcss_hz} Hz` : ""),
+  });
+  if (tx.tx) {
+    const d = describe(tx);
+    $("txhz").textContent = "TX " + fmtHz(tx.hz);
+    $("txmode").textContent = d.mode; $("txpower").textContent = d.power; $("txdev").textContent = d.dev; $("txtone").textContent = d.tone;
+  } else {
+    $("txhz").textContent = "receiving";
+    for (const id of ["txmode", "txpower", "txdev", "txtone"]) $(id).textContent = "—";
+  }
+  if (s.last_tx) {
+    const t = s.last_tx, d = describe(t);
+    $("txlast").textContent = `${fmtHz(t.hz)}, ${d.mode}, ${d.power}, ${d.dev}, ${d.tone}, ${t.seconds} s`;
+  }
+  // bench settings: taken from the server once, then this page is the editor
+  if (first) {
+    first = false;
+    signals = (s.signals || []).slice();
+    while (signals.length < 2) signals.push({...DEFAULTS[signals.length]});
+    drawGens();
+    for (const band of ["A", "B"]) $("ant_" + band).value = JSON.stringify(s.antenna[band] === null ? null : +s.antenna[band]);
+    $("mic_source").value = s.mic.source; $("mic_hz").value = s.mic.tone_hz; $("mic_level").value = s.mic.level;
+    if (s.sd) $("sd_path").value = s.sd;
+  }
+  $("sd_note").innerHTML = s.sd ? `card inserted: <b>${s.sd}</b>` : "no card";
+  $("sdlamp").style.fill = s.sd ? "var(--green)" : "";
+  if (s.log_seq !== logSeq) {
+    logSeq = s.log_seq;
+    const log = $("log"), stick = log.scrollTop + log.clientHeight >= log.scrollHeight - 8;
+    log.textContent = (s.log || []).join("\n");
+    if (stick) log.scrollTop = log.scrollHeight;
+  }
+  window.simState = s;
+}
+async function poll() {
+  try {
+    show(await (await fetch("/state")).json());
+  } catch (e) {
+    $("status").textContent = "no connection to the simulator";
+  }
+  setTimeout(poll, 80);
+}
+poll();
+
+// ---- speaker and browser microphone ------------------------------------------
+(function () {
+  let ctx = null, gain = null, listening = false, next = null, epoch = null, playAt = 0, peak = 0;
+  let micStream = null, micNode = null, micBuf = [], micRate = 16000, micTimer = null;
+  function ensure() {
+    if (!ctx) {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      gain = ctx.createGain();
+      gain.connect(ctx.destination);
+    }
+    gain.gain.value = $("spk_vol").value / 100;
+    if (ctx.state === "suspended") ctx.resume();
+  }
+  $("spk_vol").oninput = () => { if (gain) gain.gain.value = $("spk_vol").value / 100; };
+  async function tick() {
+    if (!listening) return;
+    try {
+      const r = await fetch("/audio/stream" + (next === null ? "" : "?since=" + next));
+      const ep = r.headers.get("X-Audio-Epoch"), rate = +r.headers.get("X-Audio-Rate");
+      const pcm = new Int16Array(await r.arrayBuffer());
+      const restarted = epoch !== null && ep !== epoch;
+      epoch = ep;
+      next = restarted ? null : +r.headers.get("X-Audio-Next");
+      if (playAt - ctx.currentTime > 1.0) { next = null; playAt = 0; }       // too far behind: skip to now
+      else if (pcm.length && !restarted) {
+        const buf = ctx.createBuffer(1, pcm.length, rate), ch = buf.getChannelData(0);
+        let p = 0;
+        for (let i = 0; i < pcm.length; i++) { ch[i] = pcm[i] / 32768; const a = Math.abs(ch[i]); if (a > p) p = a; }
+        peak = Math.max(p, peak * 0.7);
+        const src = ctx.createBufferSource();
+        src.buffer = buf; src.connect(gain);
+        const t = playAt > ctx.currentTime + 0.02 ? playAt : ctx.currentTime + 0.12;
+        src.start(t);
+        playAt = t + buf.duration;
+      } else peak *= 0.7;
+      $("spk_meter").value = peak;
+      $("spk_note").textContent = `playing at ${rate} Hz, ${Math.max(0, playAt - ctx.currentTime).toFixed(2)} s buffered`;
+    } catch (e) { $("spk_note").textContent = "audio stream interrupted"; }
+    setTimeout(tick, 100);
+  }
+  $("listen").onclick = () => {
+    listening = !listening;
+    $("listen").classList.toggle("live", listening);
+    $("listen").textContent = listening ? "Stop listening" : "Listen";
+    if (listening) { ensure(); next = null; playAt = 0; tick(); }
+    else { $("spk_note").textContent = "Audio is off until you press Listen."; $("spk_meter").value = 0; }
+  };
+
+  // Browser microphone: averaged down to the radio's rate and posted in short blocks.
+  function micStop() {
+    if (micNode) micNode.disconnect();
+    if (micStream) micStream.getTracks().forEach((t) => t.stop());
+    clearInterval(micTimer);
+    micNode = micStream = micTimer = null; micBuf = [];
+    fetch("/mic?clear=1", {method: "POST", body: new ArrayBuffer(0)}).catch(() => {});
+  }
+  async function micStart() {
+    try {
+      ensure();
+      micRate = (window.simState && window.simState.audio.rate) || 16000;
+      micStream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: false}});
+      const src = ctx.createMediaStreamSource(micStream);
+      micNode = ctx.createScriptProcessor(2048, 1, 1);
+      const ratio = ctx.sampleRate / micRate;
+      let pos = 0, sum = 0, count = 0;
+      micNode.onaudioprocess = (ev) => {
+        const x = ev.inputBuffer.getChannelData(0);
+        for (let i = 0; i < x.length; i++) {
+          sum += x[i]; count++; pos++;
+          if (pos >= ratio) { pos -= ratio; micBuf.push(Math.max(-32767, Math.min(32767, Math.round(sum / count * 32767)))); sum = 0; count = 0; }
+        }
+      };
+      const mute = ctx.createGain(); mute.gain.value = 0;
+      src.connect(micNode); micNode.connect(mute); mute.connect(ctx.destination);
+      micTimer = setInterval(() => {
+        if (!micBuf.length) return;
+        const pcm = new Int16Array(micBuf); micBuf = [];
+        fetch("/mic", {method: "POST", headers: {"Content-Type": "application/octet-stream"}, body: pcm.buffer})
+          .then((r) => r.json()).then((q) => { $("mic_note").textContent = `browser microphone live, ${q.queued} s queued for the radio`; }).catch(() => {});
+      }, 120);
+      $("mic_note").textContent = "browser microphone live";
+    } catch (e) {
+      $("mic_note").textContent = "no microphone: " + e.message;
+      $("mic_source").value = "silence";
+      pushMic();
+    }
+  }
+  $("mic_source").onchange = () => {
+    pushMic();
+    if (micStream || micNode) micStop();
+    if ($("mic_source").value === "browser") micStart();
+    else $("mic_note").innerHTML = "Hold PTT (or <kbd>Space</kbd>) to transmit.";
+  };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,679 @@
+"""Web front panel for the FT5DR co-simulation.
+
+    nix develop -c python3 system/web/server.py --fake
+    then open http://127.0.0.1:8011/
+
+One thread owns the radio and steps it; HTTP threads only read snapshots that
+thread publishes and queue inputs for it.  Nothing beyond the Python standard
+library, numpy and Pillow.
+
+    GET  /               the page (index.html beside this file)
+    GET  /config         JSON: key and knob names, LCD size, audio rate
+    GET  /state          JSON: time, speed, LEDs, keys down, transmit monitor, bench settings, log
+    GET  /lcd.png        the LCD, 320x240 (state["frame"] counts the changes)
+    GET  /audio/stream   speaker audio: raw 16-bit little-endian mono PCM from sample
+                         ?since=N (or from "now"); headers X-Audio-Start, X-Audio-Next,
+                         X-Audio-Rate, X-Audio-Epoch
+    POST /mic            microphone audio from the browser: raw 16-bit little-endian
+                         mono PCM at the radio's AUDIO_RATE (used when the mic source
+                         is "browser"); ?clear=1 drops what is queued
+    POST /input          one JSON action, see Sim.apply()
+
+
+The interface the server needs from the radio
+=============================================
+
+The server drives one object, described by `RadioAPI` below.  `--fake` uses
+system/fakeradio.py; without it the server imports `Radio` from
+system/cosim.py (to be written; it only has to provide these methods).  All
+calls are made from the one simulation thread.  Times are seconds of the
+radio's own (virtual) time; the server paces `step()` so that virtual time
+does not run ahead of the wall clock, and copes with a radio that runs slower.
+
+Names
+-----
+KEYS   "PTT"     side: push to talk (hold to transmit)
+       "MONI"    side: MONI/T-CALL (opens the squelch, or 1750 Hz tone call)
+       "SQL"     side: SQL (then VOL sets the squelch level)
+       "POWER"   side: Power (Lock) switch: hold to switch on or off, tap for key lock
+       "F_MENU"  front: F MENU   (hold: Setup Menu)
+       "A_B"     front: A/B      (hold: dual band / mono band)
+       "BAND"    front: BAND
+       "GM_X"    front: GM/X     (hold: WIRES-X)
+       "V_M"     front: V/M      (hold: write memory)
+       "PMG"     front: PMG      (hold: write PMG memory)
+       "BACK"    front: BACK
+KNOBS  "DIAL"    top, inner: detented encoder; +1 is one click clockwise (frequency up)
+       "VOL"     top, outer ring: encoder; +1 is one click clockwise (louder)
+BANDS  "A", "B"  the two receivers
+LEDS   "BUSY_A", "BUSY_B"   the two TX/BUSY indicators above the LCD
+       "STROBE"             the white LED (LED LIGHT, APRS message flash)
+
+Units
+-----
+LCD     320 x 240 pixels, 24-bit RGB, 3 bytes per pixel (R, G, B), rows top to
+        bottom, pixels left to right: 230400 bytes.  Touch coordinates are these
+        pixels: x 0..319 left to right, y 0..239 top to bottom.
+audio   16-bit signed little-endian mono PCM at `AUDIO_RATE` Hz (an attribute
+        of the radio; the fake uses 16000), both for the speaker and the
+        microphone.  Full scale (+-32767) is the loudest the speaker amplifier
+        goes, and a microphone signal that fully deviates the transmitter.
+RF      frequency in Hz, level in dBm at the antenna jack (50 ohm).
+LED     (r, g, b), each 0..255; (0, 0, 0) is off.
+"""
+import argparse
+import io
+import json
+import math
+import os
+import queue
+import signal
+import sys
+import threading
+import time
+import zlib
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Optional, Protocol
+from urllib.parse import parse_qs, urlsplit
+
+import numpy as np
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+
+MODULATIONS = ("none", "fm", "am", "c4fm", "file")
+
+
+class RadioAPI(Protocol):
+    """What the server calls.  See the module docstring for names and units."""
+
+    KEYS: tuple                 # the key names above
+    KNOBS: tuple                # ("DIAL", "VOL")
+    AUDIO_RATE: int             # Hz, speaker and microphone
+    now: float                  # virtual seconds since the object was made
+
+    def step(self, seconds: float) -> Optional[str]:
+        """Run the radio for `seconds` of virtual time (the server asks for
+        0.02 s at a time).  Returns None, or a sentence saying why the
+        simulation cannot continue (the server shows it and stops stepping)."""
+
+    def power(self, on: bool) -> None:
+        """Fit (True) or remove (False) the battery pack.  This is the supply,
+        not the Power switch: switching on and off is key("POWER", ...)."""
+
+    def reset(self) -> None:
+        """Battery out and in again: every CPU restarts, with no key down.  The
+        server then presses keys and holds "POWER" for a power-on combination."""
+
+    def key(self, name: str, down: bool) -> None:
+        """Press (True) or release (False) one of KEYS.  Presses are levels,
+        not events: the firmware times its own short and long presses."""
+
+    def touch(self, x: int, y: int, down: bool) -> None:
+        """Finger on the touch panel at LCD pixel (x, y).  Called with
+        down=True when it lands and again each time it moves, and once with
+        down=False (and the last position) when it lifts."""
+
+    def turn(self, knob: str, clicks: int) -> None:
+        """Turn "DIAL" or "VOL" by `clicks` detents, positive clockwise.  The
+        server sends at most a few clicks per step."""
+
+    def lcd_rgb(self) -> bytes:
+        """The picture on the LCD now: 320*240*3 bytes of RGB.  Called up to
+        20 times a second; should be cheap when nothing changed.  A dark
+        (switched-off) panel is all zero."""
+
+    def leds(self) -> dict:
+        """{"BUSY_A": (r, g, b), "BUSY_B": (r, g, b), "STROBE": (r, g, b)}."""
+
+    def audio_out(self, n: int) -> bytes:
+        """Remove and return up to `n` samples the speaker amplifier was given
+        since the last call (fewer, or b"", if there are none yet)."""
+
+    def mic_in(self, samples: bytes) -> None:
+        """The internal microphone's signal for the next stretch of virtual
+        time.  Called before every step() with exactly that step's worth of
+        samples (silence when nothing is fed to the microphone)."""
+
+    def set_signals(self, signals: list) -> None:
+        """Replace the signals on the air.  Each is a dict:
+            hz       carrier frequency
+            dbm      level at the antenna jack
+            mod      "none" (plain carrier), "fm", "am", "c4fm" or "file"
+            tone_hz  modulating tone for fm / am
+            dev_hz   peak deviation for fm (and for "file", which is FM)
+            depth    modulation depth for am, 0..1
+            file     path of a WAV file to modulate with, for "file"
+        "c4fm" is a placeholder for a C4FM (System Fusion) transmission until
+        there is something that generates one."""
+
+    def set_antenna(self, band: str, loss_db: Optional[float]) -> None:
+        """What receiver "A" or "B" is connected to: the signals of
+        set_signals() through `loss_db` of attenuation (0 for the antenna
+        itself), or None for a dummy load (it hears nothing)."""
+
+    def tx_state(self) -> dict:
+        """What the transmitter is putting out.  {"tx": False} on receive, else
+            tx        True
+            band      "A" or "B"
+            hz        carrier frequency
+            watts     output power
+            mode      "FM", "DN", "VW", "DW" (as the radio names them)
+            dev_hz    peak deviation measured over the last moments, or None
+            tone_hz   strongest audio tone in the modulation, or None
+            ctcss_hz  sub-audible tone, or None"""
+
+    def status(self) -> dict:
+        """For the page's readout.  Must have "on" (the radio is switched on)
+        and "backlight" (0..1); may have "note" (a line of text) and anything
+        else worth showing (shown as JSON)."""
+
+    def serial_out(self) -> bytes:
+        """Remove and return what the radio sent on the DATA terminal's serial
+        line (and any diagnostics the simulation wants in the log pane)."""
+
+    def serial_in(self, data: bytes) -> None:
+        """Bytes arriving on the DATA terminal's serial line."""
+
+    def insert_sd(self, path: Optional[str]) -> None:
+        """Put a microSD card holding the files of directory `path` in the
+        slot, or take the card out (None)."""
+
+
+class Ring:
+    """The last `seconds` of 16-bit samples, addressed by absolute sample index."""
+
+    def __init__(self, rate, seconds=60):
+        self.buf = np.zeros(int(seconds * rate), dtype="<i2")
+        self.head = 0                           # index of the next sample to be written
+
+    @property
+    def oldest(self):
+        return max(0, self.head - len(self.buf))
+
+    def write(self, v):
+        v = v[-len(self.buf):]
+        size, pos = len(self.buf), self.head % len(self.buf)
+        first = min(len(v), size - pos)
+        self.buf[pos:pos + first] = v[:first]
+        self.buf[:len(v) - first] = v[first:]
+        self.head += len(v)
+
+    def read(self, start, count):
+        """(actual start, samples): from `start`, or from the oldest sample kept."""
+        start = min(max(start, self.oldest), self.head)
+        count = max(0, min(count, self.head - start))
+        size, pos = len(self.buf), start % len(self.buf)
+        first = min(count, size - pos)
+        return start, np.concatenate((self.buf[pos:pos + first], self.buf[:count - first]))
+
+
+class Mic:
+    """What is in front of the radio's microphone: silence, a tone made here,
+    or samples the browser posts (played at the radio's own pace)."""
+
+    MAX_SECONDS = 10
+
+    def __init__(self, rate):
+        self.rate = rate
+        self.source = "silence"
+        self.tone_hz = 1000.0
+        self.level = 30.0               # percent of full scale
+        self.phase = 0.0
+        self.lock = threading.Lock()
+        self.queue = np.zeros(0, dtype="<i2")
+
+    def push(self, pcm):
+        v = np.frombuffer(pcm[:len(pcm) // 2 * 2], dtype="<i2")
+        with self.lock:
+            self.queue = np.concatenate((self.queue, v))[-self.MAX_SECONDS * self.rate:]
+            return len(self.queue)
+
+    def clear(self):
+        with self.lock:
+            self.queue = np.zeros(0, dtype="<i2")
+
+    def take(self, n):
+        """`n` samples, as bytes."""
+        if self.source == "tone":
+            w = 2 * math.pi * self.tone_hz / self.rate
+            v = 32767 * self.level / 100 * np.sin(self.phase + w * np.arange(n))
+            self.phase = (self.phase + w * n) % (2 * math.pi)
+            return v.astype("<i2").tobytes()
+        out = np.zeros(n, dtype="<i2")
+        if self.source == "browser":
+            with self.lock:
+                got = self.queue[:n]
+                self.queue = self.queue[n:]
+            out[:len(got)] = got
+        return out.tobytes()
+
+    def public(self):
+        return {"source": self.source, "tone_hz": self.tone_hz, "level": self.level,
+                "queued": round(len(self.queue) / self.rate, 2)}
+
+
+def clean_signal(s):
+    """One signal generator's settings, as the page and the radio see them."""
+    mod = str(s.get("mod", "none")).lower()
+    if mod not in MODULATIONS:
+        raise ValueError(f"unknown modulation {mod}")
+    return {"on": bool(s.get("on", True)), "hz": float(s["hz"]), "dbm": float(s.get("dbm", -80)), "mod": mod,
+            "tone_hz": float(s.get("tone_hz", 1000)), "dev_hz": float(s.get("dev_hz", 3000)),
+            "depth": max(0.0, min(1.0, float(s.get("depth", 0.5)))), "file": str(s.get("file", ""))}
+
+
+class Sim(threading.Thread):
+    SLICE = 0.02                # virtual seconds per step
+    KEY_MIN = 0.08              # a key or touch stays down at least this long (virtual seconds)
+    TURN_MAX = 4                # encoder clicks handed over per step
+    PUBLISH = 0.05              # real seconds between snapshots for the page
+
+    def __init__(self, make_radio, sd=None, signals=(), auto_on=True):
+        super().__init__(daemon=True)
+        self.make_radio = make_radio
+        self.sd_path = sd
+        self.auto_on = auto_on
+        self.inbox = queue.Queue()
+        self.lock = threading.Lock()
+        self.state = {"t": 0.0, "status": "starting", "frame": 0}
+        self.lcd_png = b""
+        self.lcd_frame = 0
+        self._lcd_sum = None
+        self.log = []
+        self.log_seq = 0
+        self._serial_tail = ""
+        self.releases = []                  # (virtual time, callback)
+        self.down = {}                      # key -> virtual time it went down
+        self.touch_down = None              # virtual time the finger landed
+        self.pending_turns = {}
+        self.signals = [clean_signal(s) for s in signals]
+        self.antenna = {"A": 0.0, "B": 0.0}
+        self.battery = True
+        self.speed = 0.0
+        self.status = "starting"
+        self.last_tx = None
+        self._tx_since = None
+        self.radio = None
+        self.rate = 16000
+        self.ring = None
+        self.mic = None
+        self.epoch = int.from_bytes(os.urandom(4), "little")
+        self.ready = threading.Event()
+        self.stop = threading.Event()
+
+    # ---- inputs (simulation thread) --------------------------------------
+    def say(self, text):
+        self.log.append(f"[{self.radio.now:8.2f}] {text}")
+        self.log_seq += 1
+        del self.log[:-200]
+
+    def later(self, seconds, fn):
+        self.releases.append((self.radio.now + seconds, fn))
+
+    def _key(self, name, down):
+        r = self.radio
+        if down:
+            if name not in self.down:
+                self.down[name] = r.now
+                r.key(name, True)
+        elif name in self.down:
+            def up():
+                if self.down.pop(name, None) is not None:
+                    r.key(name, False)
+            wait = self.down[name] + self.KEY_MIN - r.now
+            self.later(wait, up) if wait > 0 else up()
+
+    def apply(self, a):
+        """One action from POST /input:
+
+        {"type": "key", "name": K, "down": bool}       press or release (see KEYS)
+        {"type": "key", "name": K, "tap": seconds}     press now, release after that much virtual time
+        {"type": "touch", "x": X, "y": Y, "down": bool}   finger down / moved (down true), lifted (false)
+        {"type": "knob", "name": "DIAL"|"VOL", "clicks": N}
+        {"type": "signals", "signals": [{on, hz, dbm, mod, tone_hz, dev_hz, depth, file}, ...]}
+        {"type": "antenna", "band": "A"|"B", "loss_db": number or null}    null: dummy load
+        {"type": "mic", "source": "silence"|"tone"|"browser", "tone_hz": F, "level": percent}
+        {"type": "battery", "on": bool}                fit or remove the battery pack
+        {"type": "reset"}                              battery out and in; the radio is left as the firmware leaves it
+        {"type": "boot", "keys": [K, ...], "hold": s}  reset, then hold those keys and POWER for `hold` seconds
+        {"type": "sd", "path": DIR} / {"type": "sd", "action": "eject"}
+        {"type": "serial", "text": "..."}              send a line to the DATA terminal
+        """
+        r = self.radio
+        kind = a.get("type")
+        if kind == "key":
+            name = a["name"]
+            if name not in r.KEYS:
+                return self.say(f"unknown key {name}")
+            if "tap" in a:
+                self._key(name, True)
+                self.later(max(self.KEY_MIN, float(a["tap"])), lambda: self._key(name, False))
+            else:
+                self._key(name, bool(a["down"]))
+        elif kind == "touch":
+            x, y = max(0, min(319, int(a["x"]))), max(0, min(239, int(a["y"])))
+            if a.get("down", True):
+                if self.touch_down is None:
+                    self.touch_down = r.now
+                r.touch(x, y, True)
+            elif self.touch_down is not None:
+                def up():
+                    self.touch_down = None
+                    r.touch(x, y, False)
+                wait = self.touch_down + self.KEY_MIN - r.now
+                self.later(wait, up) if wait > 0 else up()
+        elif kind == "knob":
+            name = a["name"]
+            if name not in r.KNOBS:
+                return self.say(f"unknown knob {name}")
+            self.pending_turns[name] = self.pending_turns.get(name, 0) + int(a["clicks"])
+        elif kind == "signals":
+            self.signals = [clean_signal(s) for s in a["signals"]][:8]
+            self._push_signals()
+        elif kind == "antenna":
+            band = a["band"]
+            if band not in self.antenna:
+                return self.say(f"unknown band {band}")
+            self.antenna[band] = None if a.get("loss_db") is None else float(a["loss_db"])
+            r.set_antenna(band, self.antenna[band])
+        elif kind == "mic":
+            if a.get("source") in ("silence", "tone", "browser"):
+                self.mic.source = a["source"]
+            self.mic.tone_hz = max(20.0, min(self.rate / 2 - 100, float(a.get("tone_hz", self.mic.tone_hz))))
+            self.mic.level = max(0.0, min(100.0, float(a.get("level", self.mic.level))))
+        elif kind == "battery":
+            self.battery = bool(a["on"])
+            r.power(self.battery)
+            self.say("battery " + ("fitted" if self.battery else "removed"))
+        elif kind in ("reset", "boot"):
+            for name in list(self.down):
+                r.key(name, False)
+            self.down.clear()
+            self.releases = []
+            self.battery = True
+            r.power(True)
+            r.reset()
+            self.status = "running"
+            if kind == "boot":
+                keys = [k for k in a.get("keys", []) if k in r.KEYS and k != "POWER"]
+                hold = max(1.2, min(10.0, float(a.get("hold", 2.0))))
+                for name in keys:
+                    self._key(name, True)
+                self.later(0.3, lambda: self._key("POWER", True))
+                self.later(0.3 + hold, lambda: self._key("POWER", False))
+                for name in keys:
+                    self.later(0.5 + hold, lambda name=name: self._key(name, False))
+                self.say("power on" + (" holding " + " + ".join(keys) if keys else ""))
+            else:
+                self.say("reset")
+        elif kind == "sd":
+            path = None if a.get("action") == "eject" else os.path.abspath(os.path.expanduser(str(a.get("path", "")).strip() or "."))
+            if path and not os.path.isdir(path):
+                return self.say(f"microSD: {path} is not a directory")
+            self.sd_path = path
+            r.insert_sd(path)
+            self.say(f"microSD card: {path}" if path else "microSD card removed")
+        elif kind == "serial":
+            text = str(a.get("text", ""))
+            r.serial_in(text.encode("latin-1", "replace") + b"\r\n")
+            self.say(f"DATA < {text}")
+        else:
+            self.say(f"unknown action {kind}")
+
+    def _push_signals(self):
+        self.radio.set_signals([{k: v for k, v in s.items() if k != "on"} for s in self.signals if s["on"]])
+
+    def _turn(self):
+        for name in list(self.pending_turns):
+            steps = self.pending_turns[name]
+            n = max(-self.TURN_MAX, min(self.TURN_MAX, steps))
+            if n:
+                self.radio.turn(name, n)
+            if steps == n:
+                del self.pending_turns[name]
+            else:
+                self.pending_turns[name] = steps - n
+
+    def _serial(self):
+        data = self.radio.serial_out()
+        if not data:
+            return
+        text = self._serial_tail + data.decode("latin-1")
+        *lines, self._serial_tail = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+        for line in lines:
+            self.log.append("DATA > " + "".join(c if c.isprintable() else f"\\x{ord(c):02x}" for c in line))
+            self.log_seq += 1
+        del self.log[:-200]
+
+    # ---- snapshots -------------------------------------------------------
+    def _publish(self):
+        r = self.radio
+        frame = r.lcd_rgb()
+        s = zlib.adler32(frame)
+        png = None
+        if s != self._lcd_sum and len(frame) == 320 * 240 * 3:
+            self._lcd_sum = s
+            buf = io.BytesIO()
+            Image.frombytes("RGB", (320, 240), frame).save(buf, "PNG", compress_level=1)
+            png = buf.getvalue()
+        tx = dict(r.tx_state())
+        if tx.get("tx"):
+            tx["dbm"] = round(10 * math.log10(max(tx.get("watts", 0), 1e-9) * 1000), 1)
+            if self._tx_since is None:
+                self._tx_since = r.now
+            self.last_tx = dict(tx, seconds=round(r.now - self._tx_since, 1))
+        else:
+            self._tx_since = None
+        state = {
+            "t": round(r.now, 2), "speed": round(self.speed, 3), "status": self.status,
+            "radio": r.status(), "battery": self.battery,
+            "leds": {k: list(v) for k, v in r.leds().items()},
+            "keys": sorted(self.down), "touch": self.touch_down is not None,
+            "tx": tx, "last_tx": self.last_tx,
+            "signals": self.signals, "antenna": self.antenna, "mic": self.mic.public(),
+            "sd": self.sd_path or "",
+            "audio": {"rate": self.rate, "head": self.ring.head, "epoch": self.epoch},
+            "frame": self.lcd_frame + (1 if png else 0),
+            "log_seq": self.log_seq, "log": self.log[-80:],
+        }
+        with self.lock:
+            if png:
+                self.lcd_png = png
+                self.lcd_frame += 1
+            self.state = state
+
+    def run(self):
+        try:
+            self._session()
+        except Exception as e:
+            with self.lock:
+                self.state = dict(self.state, status=f"simulator error: {e!r}")
+            self.ready.set()
+            raise
+
+    def _session(self):
+        self.radio = r = self.make_radio()
+        self.rate = int(r.AUDIO_RATE)
+        self.ring = Ring(self.rate)
+        self.mic = Mic(self.rate)
+        if self.sd_path:
+            r.insert_sd(self.sd_path)
+        for band, loss in self.antenna.items():
+            r.set_antenna(band, loss)
+        self._push_signals()
+        self.status = "running"
+        if self.auto_on:
+            self.apply({"type": "boot", "keys": []})
+        self.ready.set()
+        real0, virtual0 = time.monotonic(), r.now
+        mark_real, mark_virtual = real0, r.now
+        last_publish = 0.0
+        owed = 0.0                              # microphone samples not yet handed over (fraction)
+        while not self.stop.is_set():
+            while True:
+                try:
+                    self.apply(self.inbox.get_nowait())
+                except queue.Empty:
+                    break
+                except Exception as e:           # a bad request must not stop the radio
+                    self.say(f"input error: {e!r}")
+            if self.status == "running":
+                now = r.now
+                due = [fn for t, fn in self.releases if t <= now]
+                self.releases = [(t, fn) for t, fn in self.releases if t > now]
+                for fn in due:
+                    fn()
+                self._turn()
+                owed += self.SLICE * self.rate
+                r.mic_in(self.mic.take(int(owed)))
+                owed -= int(owed)
+                why = r.step(self.SLICE)
+                if why:
+                    self.status = f"stopped: {why}"
+                pcm = r.audio_out(self.rate)
+                if pcm:
+                    with self.lock:
+                        self.ring.write(np.frombuffer(pcm[:len(pcm) // 2 * 2], dtype="<i2"))
+                self._serial()
+            real = time.monotonic()
+            if real - last_publish >= self.PUBLISH:
+                last_publish = real
+                self._publish()
+            if real - mark_real >= 1.0:
+                self.speed = (r.now - mark_virtual) / (real - mark_real)
+                mark_real, mark_virtual = real, r.now
+            ahead = (r.now - virtual0) - (real - real0)
+            if self.status != "running":
+                time.sleep(0.05)
+                real0, virtual0 = time.monotonic(), r.now
+            elif ahead > 0:
+                time.sleep(min(ahead, 0.1))
+            elif ahead < -0.25:                  # slower than real time: do not try to catch up
+                real0, virtual0 = real, r.now
+
+
+class Handler(BaseHTTPRequestHandler):
+    sim = None
+
+    def log_message(self, *args):
+        pass
+
+    def _send(self, code, ctype, body, headers=()):
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        for k, v in headers:
+            self.send_header(k, str(v))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _json(self, obj, code=200):
+        self._send(code, "application/json", json.dumps(obj).encode())
+
+    def do_GET(self):
+        url = urlsplit(self.path)
+        sim = self.sim
+        if url.path == "/":
+            self._send(200, "text/html; charset=utf-8", open(os.path.join(HERE, "index.html"), "rb").read())
+        elif url.path == "/config":
+            r = sim.radio
+            self._json({"keys": list(r.KEYS), "knobs": list(r.KNOBS), "bands": ["A", "B"], "lcd": [320, 240],
+                        "audio_rate": sim.rate, "modulations": list(MODULATIONS), "radio": type(r).__name__})
+        elif url.path == "/state":
+            with sim.lock:
+                body = json.dumps(sim.state).encode()
+            self._send(200, "application/json", body)
+        elif url.path == "/lcd.png":
+            with sim.lock:
+                body = sim.lcd_png
+            self._send(200 if body else 503, "image/png", body)
+        elif url.path == "/audio/stream":
+            q = parse_qs(url.query)
+            try:
+                since = int(q["since"][0]) if "since" in q else None
+                limit = max(0, min(sim.rate * 30, int(q.get("max", [sim.rate * 10])[0])))
+            except ValueError:
+                return self._send(400, "text/plain", b"since and max must be integers")
+            with sim.lock:
+                start, v = sim.ring.read(sim.ring.head if since is None else since, limit)
+                pcm = v.tobytes()
+            self._send(200, "application/octet-stream", pcm, (
+                ("X-Audio-Start", start), ("X-Audio-Next", start + len(pcm) // 2), ("X-Audio-Rate", sim.rate),
+                ("X-Audio-Epoch", sim.epoch)))
+        else:
+            self._send(404, "text/plain", b"not found")
+
+    def do_POST(self):
+        url = urlsplit(self.path)
+        sim = self.sim
+        try:
+            body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        except ValueError:
+            return self._send(400, "text/plain", b"bad Content-Length")
+        if url.path == "/mic":
+            if "clear" in parse_qs(url.query):
+                sim.mic.clear()
+            if len(body) > 2 * sim.rate * Mic.MAX_SECONDS:
+                return self._send(413, "text/plain", b"clip too long")
+            return self._json({"queued": round(sim.mic.push(body) / sim.rate, 2), "rate": sim.rate})
+        if url.path != "/input":
+            return self._send(404, "text/plain", b"not found")
+        try:
+            action = json.loads(body)
+            if not isinstance(action, dict):
+                raise ValueError("expected an object")
+        except ValueError as e:
+            return self._send(400, "text/plain", str(e).encode())
+        sim.inbox.put(action)
+        self._json({})
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--port", type=int, default=8011)
+    ap.add_argument("--fake", action="store_true",
+                    help="use the stand-in radio of system/fakeradio.py instead of the firmware co-simulation")
+    ap.add_argument("--sd", metavar="DIR", help="directory to present as the microSD card")
+    ap.add_argument("--off", action="store_true", help="do not hold the Power switch at start; leave the radio off")
+    ap.add_argument("--signal", action="append", default=[], metavar="HZ:DBM[:MOD[:TONE_HZ]]",
+                    help="a signal on the air at start-up, e.g. 145000000:-90:fm:1000 (more from the page)")
+    args = ap.parse_args()
+    if args.fake:
+        from fakeradio import FakeRadio as make_radio
+    else:
+        try:
+            from cosim import Radio as make_radio
+        except ImportError as e:
+            sys.exit(f"the firmware co-simulation (system/cosim.py, class Radio) is not available: {e}\n"
+                     "run with --fake for the stand-in radio")
+    signals = []
+    for s in args.signal:
+        hz, dbm, *rest = s.split(":")
+        signals.append({"hz": float(hz), "dbm": float(dbm), "mod": rest[0] if rest else "none",
+                        "tone_hz": float(rest[1]) if len(rest) > 1 else 1000.0})
+    sd = os.path.abspath(os.path.expanduser(args.sd)) if args.sd else None
+    sim = Sim(make_radio, sd=sd, signals=signals, auto_on=not args.off)
+    Handler.sim = sim
+    sim.start()
+    sim.ready.wait()
+    if sim.radio is None:
+        sys.exit("the radio could not be started")
+    server = ThreadingHTTPServer((args.host, args.port), Handler)
+    print(f"FT5DR simulator at http://{args.host}:{args.port}/" + ("  (fake radio)" if args.fake else ""), flush=True)
+
+    def terminate(*_):                      # SIGTERM ends the server the way Ctrl-C does
+        raise KeyboardInterrupt
+    signal.signal(signal.SIGTERM, terminate)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    sim.stop.set()
+
+
+if __name__ == "__main__":
+    main()
