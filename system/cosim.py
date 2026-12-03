@@ -41,8 +41,12 @@ class Radio:
         if nvram is None:
             # The settings EEPROM lives in state/ (not tracked); a blank one makes the
             # firmware write its defaults and ask for a call sign, as a new radio does.
-            os.makedirs(os.path.join(ROOT, "state"), exist_ok=True)
-            nvram = os.path.join(ROOT, "state", "nvram.bin")
+            # In a checkout that is ./state; installed (read-only tree), the user's state directory.
+            d = os.path.join(ROOT, "state")
+            if not os.access(ROOT, os.W_OK):
+                d = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "ft5dr-sim")
+            os.makedirs(d, exist_ok=True)
+            nvram = os.path.join(d, "nvram.bin")
         self.main = Main(nvram=nvram)
         self.sub = Sub()
         self._saved = 0.0
