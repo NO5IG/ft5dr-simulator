@@ -56,6 +56,9 @@ extern h8_io_write_fn h8_io_write;
 unsigned h8_dev_read (unsigned addr);        /* built-in fast devices (hook value 2) */
 void h8_dev_write (unsigned addr, unsigned v);
 
+/* interrupt control mode 2 selected in INTCR (FFFF32): EXR is part of the exception frame */
+#define INT_MODE2 ((h8_mem[0xffff32] & 0x30) == 0x20)
+
 static inline unsigned mem_r (unsigned a, int size)
 {
   a &= 0xffffff;

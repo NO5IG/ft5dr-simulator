@@ -35,14 +35,21 @@ class H8SX:
             raise ValueError("too many watched bytes")
 
     def analog(self):
-        """The built-in A/D converter's inputs: 16 words, index = mux state * 4 + channel."""
-        self.lib.h8_analog_buf.restype = ctypes.POINTER(ctypes.c_ushort * 16)
+        """The built-in A/D converter's inputs AN0..AN7 (10-bit, left aligned)."""
+        self.lib.h8_analog_buf.restype = ctypes.POINTER(ctypes.c_ushort * 8)
         return self.lib.h8_analog_buf().contents
 
-    def spimem(self):
-        """The built-in bit-banged SPI memory on port E (64 KiB), as a ctypes array."""
-        self.lib.h8_spimem_buf.restype = ctypes.POINTER(ctypes.c_ubyte * 65536)
-        return self.lib.h8_spimem_buf().contents
+    def i2cmem(self):
+        """The built-in 24-series I2C EEPROM on PH0/PH1 (128 KiB), as a ctypes array."""
+        self.lib.h8_i2cmem_buf.restype = ctypes.POINTER(ctypes.c_ubyte * 0x20000)
+        return self.lib.h8_i2cmem_buf().contents
+
+    def dev_read(self, addr):
+        """Byte read of a built-in device register (for callers that got a wider access)."""
+        return self.lib.h8_dev_read(addr)
+
+    def dev_write(self, addr, v):
+        self.lib.h8_dev_write(addr, v & 0xFF)
 
     def load(self, addr, data):
         ctypes.memmove(ctypes.byref(self.mem, addr), bytes(data), len(data))
@@ -61,6 +68,8 @@ class H8SX:
         self.set_reg(PC, int.from_bytes(bytes(self.mem[0:4]), "big") & 0xFFFFFF)
         self.set_reg(CCR, 0x80)
         self.set_reg(EXR, 0x07)
+        self.set_reg(SBR, 0xFFFFFF00)       # @aa:8 addresses FFFF00-FFFFFF until the program moves SBR
+        self.set_reg(VBR, 0)
 
     def run(self, n):
         return self.lib.h8_run(n)

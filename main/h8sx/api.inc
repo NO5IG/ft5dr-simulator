@@ -105,98 +105,229 @@ int h8_interrupt (int vec, int prio, int nmi)
   return 1;
 }
 
-/* ---- bit-banged SPI memory on port E (25-series EEPROM/FRAM, 16-bit address) ----
-   PE1 = /CS, PE2 = MOSI, PE4 = SCK, PE7 = MISO.  Handled in C because the
-   firmware toggles these pins millions of times.  */
-/* ---- A/D converter: ADCSR (0xffffa0) read with ADST set finishes the conversion
-   at once.  Inputs come from h8_analog[mux * 4 + channel], mux being the
-   external 4052's select lines PJ4 (high bit) and PJ5; 10-bit left aligned.  */
-#define ADCSR 0xffffa0
+/* ---- built-in fast devices (I/O hook value 2, byte accesses) --------------
+   These are the on-chip registers the FT5DR firmware bangs on far too often
+   for a Python callback.  */
+
+/* A/D converter.  Setting ADST starts a conversion that is finished by the
+   time ADCSR is next read: single mode converts channel CH and clears ADST,
+   scan mode (ADCR.SCANE) refreshes the whole group and leaves ADST set.
+   Inputs come from h8_analog[ANn], 10-bit left aligned.  */
 #define ADDRA 0xffff90
-#define PJDR_ 0xfffba6
-unsigned short h8_analog[16];
+#define ADCSR 0xffffa0
+#define ADCR  0xffffa1
+unsigned short h8_analog[8];
+unsigned long h8_adc_count[8];
 unsigned short *h8_analog_buf (void) { return h8_analog; }
 
-#define PEDR  0xffff5e
-#define PORTE 0xffff4e
-#define PEDDR 0xfffb8e
-unsigned char h8_spimem[65536];
-unsigned long h8_spimem_writes;
-static struct { int bits, nbytes, cmd, wel, miso, dirty; unsigned sr, addr, addr0, shift, out; } spi;
-int h8_spi_trace;
-
-unsigned char *h8_spimem_buf (void) { return h8_spimem; }
-int h8_spimem_take_dirty (void) { int d = spi.dirty; spi.dirty = 0; return d; }
-
-static void spi_byte_in (unsigned b)
+static void adc_convert (unsigned ch)
 {
-  int n = spi.nbytes++;
+  ch &= 7;
+  h8_mem[ADDRA + 2 * ch] = h8_analog[ch] >> 8;
+  h8_mem[ADDRA + 2 * ch + 1] = h8_analog[ch] & 0xc0;
+  h8_adc_count[ch]++;
+}
+
+static unsigned adc_poll (void)
+{
+  unsigned v = h8_mem[ADCSR];
+  if (v & 0x20)
+    {
+      unsigned ch = v & 7, cr = h8_mem[ADCR];
+      if (cr & 0x20)                          /* scan: 4 (SCANS = 0) or 8 channels */
+        {
+          unsigned first = (cr & 0x10) ? 0 : (ch & 4);
+          for (unsigned c = first; c <= ch; c++) adc_convert (c);
+        }
+      else
+        {
+          adc_convert (ch);
+          v &= ~0x20;
+        }
+      v |= 0x80;
+      h8_mem[ADCSR] = v;
+    }
+  return v;
+}
+
+/* Port H carries two bit-banged I2C buses:
+     PH0 = SDA, PH1 = SCL   one 1 Mbit 24-series EEPROM (M24M01 class: device
+                            address 0xA0 for the lower 64 KiB and 0xA2 for the
+                            upper, two address bytes, 256-byte write pages)
+     PH6 = SDA, PH7 = SCL   one register-addressed device at 0x30 (a write is
+                            register number, then values; see the README)
+   The firmware lets SDA go high by switching the pin to input (PHDDR), so both
+   PHDR and PHDDR are watched.  Changes of the PHDR bits in h8_ph_pass are also
+   handed to the ordinary write callback (h8_ph_old holds the previous value),
+   and h8_ph_ext gives the levels on the pins that are inputs.  */
+#define PORTH 0xfffba0
+#define PHDR  0xfffba4
+#define PHDDR 0xfffba8
+#define I2CMEM_SIZE 0x20000
+unsigned char h8_i2cmem[I2CMEM_SIZE];
+unsigned long h8_i2cmem_writes;
+unsigned char h8_ph_ext = 0xff, h8_ph_pass, h8_ph_old;
+int h8_i2c_trace;
+
+struct i2c_bus
+{
+  int scl, sda;                 /* bus levels as the master last drove them */
+  int out;                      /* level the slave puts on SDA (1 = released) */
+  int active, tx, turn, bit, acked, n;
+  unsigned shift, data;
+  int (*rx) (unsigned b, int n);        /* byte n of a write (0 = device address); returns 0 to NAK,
+                                           1 to ACK, 2 to ACK and turn round (a read follows) */
+  unsigned (*next) (void);              /* next byte to send to the master */
+  void (*stop) (void);
+};
+
+static void i2c_step (struct i2c_bus *i, int scl, int sda)
+{
+  if (scl && i->scl && sda != i->sda)
+    {
+      if (!sda)                                     /* START */
+        { i->active = 1; i->tx = i->turn = 0; i->bit = 0; i->n = 0; }
+      else                                          /* STOP */
+        {
+          if (i->active && i->stop) i->stop ();
+          i->active = 0;
+        }
+      i->out = 1;
+    }
+  else if (i->active && scl != i->scl)
+    {
+      if (scl)                                      /* rising: a bit is sampled */
+        {
+          if (!i->tx) { if (i->bit < 8) i->shift = ((i->shift << 1) | sda) & 0xff; }
+          else if (i->bit == 8) i->acked = !sda;
+          i->bit++;
+        }
+      else if (!i->tx)                              /* falling, receiving */
+        {
+          if (i->bit == 8)
+            {
+              int r = i->rx (i->shift, i->n++);
+              if (!r) { i->active = 0; i->out = 1; }
+              else { i->out = 0; i->turn = r == 2; }           /* acknowledge */
+            }
+          else if (i->bit == 9)
+            {
+              i->out = 1; i->bit = 0;
+              if (i->turn) { i->tx = 1; i->data = i->next (); i->out = (i->data >> 7) & 1; }
+            }
+        }
+      else                                          /* falling, sending */
+        {
+          if (i->bit < 8) i->out = (i->data >> (7 - i->bit)) & 1;
+          else if (i->bit == 8) i->out = 1;
+          else
+            {
+              i->bit = 0;
+              if (i->acked) { i->data = i->next (); i->out = (i->data >> 7) & 1; }
+              else { i->out = 1; i->active = 0; }
+            }
+        }
+    }
+  i->scl = scl; i->sda = sda;
+}
+
+/* -- the EEPROM -- */
+static struct { unsigned addr, addr0; int nwr, dirty; } ee;
+unsigned char *h8_i2cmem_buf (void) { return h8_i2cmem; }
+int h8_i2cmem_take_dirty (void) { int d = ee.dirty; ee.dirty = 0; return d; }
+
+static int ee_rx (unsigned b, int n)
+{
   if (n == 0)
     {
-      spi.cmd = b;
-      if (b == 0x06) spi.wel = 1;
-      else if (b == 0x04) spi.wel = 0;
-      else if (b == 0x05) spi.out = spi.sr | (spi.wel << 1);
-      return;
+      if ((b & 0xfc) != 0xa0) return 0;
+      ee.addr = (ee.addr & 0xffff) | ((b & 2) << 15);
+      ee.nwr = 0;
+      return (b & 1) ? 2 : 1;
     }
-  switch (spi.cmd)
+  if (n == 1) ee.addr = (ee.addr & 0x100ff) | (b << 8);
+  else if (n == 2) { ee.addr = (ee.addr & 0x1ff00) | b; ee.addr0 = ee.addr; }
+  else
     {
-    case 0x01: spi.sr = b & 0x8c; break;
-    case 0x02: case 0x03:
-      if (n == 1) spi.addr = b << 8;
-      else if (n == 2) { spi.addr |= b; spi.addr0 = spi.addr; if (spi.cmd == 3) spi.out = h8_spimem[spi.addr]; }
-      else if (spi.cmd == 2)
-        { h8_spimem[spi.addr] = b; spi.addr = (spi.addr + 1) & 0xffff; spi.dirty = 1; h8_spimem_writes++; }
-      else
-        { spi.addr = (spi.addr + 1) & 0xffff; spi.out = h8_spimem[spi.addr]; }
-      break;
+      h8_i2cmem[ee.addr] = b;
+      ee.addr = (ee.addr & 0x1ff00) | ((ee.addr + 1) & 0xff);      /* stays inside the page */
+      ee.dirty = 1; ee.nwr++;
+      h8_i2cmem_writes++;
     }
+  return 1;
 }
+static unsigned ee_next (void)
+{
+  unsigned v = h8_i2cmem[ee.addr];
+  ee.addr = (ee.addr + 1) & (I2CMEM_SIZE - 1);
+  return v;
+}
+static void ee_stop (void)
+{
+  if (h8_i2c_trace)
+    fprintf (stderr, "[i2c] eeprom %s addr=%05x n=%d pc=%06x\n", ee.nwr ? "write" : "read/seek",
+             ee.addr0, ee.nwr, the_cpu.pc);
+}
+
+/* -- the device at 0x30: 256 registers; every register write is also logged
+      (register << 8 | value) for whoever models the chip -- */
+#define I2CDEV_ADDR 0x30
+#define I2CDEV_LOG 4096
+unsigned char h8_i2cdev_reg[256];
+unsigned short h8_i2cdev_log[I2CDEV_LOG];
+unsigned long h8_i2cdev_writes;
+int h8_i2cdev_present = 1;
+static unsigned i2cdev_ptr;
+unsigned char *h8_i2cdev_buf (void) { return h8_i2cdev_reg; }
+
+static int dev_rx (unsigned b, int n)
+{
+  if (n == 0)
+    return (h8_i2cdev_present && (b & 0xfe) == I2CDEV_ADDR) ? ((b & 1) ? 2 : 1) : 0;
+  if (n == 1) { i2cdev_ptr = b; return 1; }
+  h8_i2cdev_reg[i2cdev_ptr & 0xff] = b;
+  h8_i2cdev_log[h8_i2cdev_writes++ % I2CDEV_LOG] = ((i2cdev_ptr & 0xff) << 8) | b;
+  if (h8_i2c_trace)
+    fprintf (stderr, "[i2c] dev30 reg %02x <- %02x pc=%06x\n", i2cdev_ptr & 0xff, b, the_cpu.pc);
+  i2cdev_ptr++;
+  return 1;
+}
+static unsigned dev_next (void) { return h8_i2cdev_reg[i2cdev_ptr++ & 0xff]; }
+
+static struct i2c_bus i2c_ee = { 1, 1, 1, .rx = ee_rx, .next = ee_next, .stop = ee_stop };
+static struct i2c_bus i2c_dev = { 1, 1, 1, .rx = dev_rx, .next = dev_next };
+
+void h8_ph_set_ext (unsigned v) { h8_ph_ext = v; }
+void h8_ph_set_pass (unsigned v) { h8_ph_pass = v; }
 
 void h8_dev_write (unsigned addr, unsigned v)
 {
   unsigned old = h8_mem[addr];
   h8_mem[addr] = v;
-  if (addr != PEDR) return;
-  if (v & 0x02)                                                            /* /CS high */
+  if (addr == PHDR || addr == PHDDR)
     {
-      if (h8_spi_trace && spi.nbytes)
-        fprintf (stderr, "[spi] cmd=%02x addr=%04x n=%d pc=%06x\n", spi.cmd, spi.addr0, spi.nbytes, the_cpu.pc);
-      spi.bits = spi.nbytes = 0; spi.cmd = 0; return;
-    }
-  if ((old ^ v) & 0x10)
-    {
-      if (v & 0x10)                         /* SCK rising: sample MOSI */
+      unsigned line = h8_mem[PHDR] | ~h8_mem[PHDDR];      /* an input pin is pulled high */
+      i2c_step (&i2c_ee, (line >> 1) & 1, line & 1);
+      i2c_step (&i2c_dev, (line >> 7) & 1, (line >> 6) & 1);
+      if (addr == PHDR && ((old ^ v) & h8_ph_pass))
         {
-          spi.shift = ((spi.shift << 1) | ((v >> 2) & 1)) & 0xff;
-          if (++spi.bits == 8) { spi.bits = 0; spi_byte_in (spi.shift); }
+          h8_ph_old = old;
+          h8_io_write (addr, 1, v);
         }
-      else                                  /* SCK falling: present next MISO bit */
-        spi.miso = (spi.out >> (7 - spi.bits)) & 1;
     }
 }
 
 unsigned h8_dev_read (unsigned addr)
 {
   if (addr == ADCSR)
+    return adc_poll ();
+  if (addr == PORTH)
     {
-      unsigned v = h8_mem[ADCSR];
-      if (v & 0x20)
-        {
-          unsigned ch = v & 3, pj = h8_mem[PJDR_];
-          unsigned val = h8_analog[((pj >> 4 & 1) << 1 | (pj >> 5 & 1)) * 4 + ch];
-          h8_mem[ADDRA + 2 * ch] = val >> 8;
-          h8_mem[ADDRA + 2 * ch + 1] = val;
-          v |= 0x80;
-          h8_mem[ADCSR] = v;
-        }
-      return v;
-    }
-  if (addr == PORTE)
-    {
-      unsigned ddr = h8_mem[PEDDR];
-      unsigned ext = 0x7f | (spi.miso << 7);
-      return (h8_mem[PEDR] & ddr) | (ext & ~ddr & 0xff);
+      unsigned ddr = h8_mem[PHDDR];
+      unsigned ext = h8_ph_ext;
+      if (!(i2c_ee.out & i2c_ee.sda)) ext &= ~0x01;
+      if (!(i2c_dev.out & i2c_dev.sda)) ext &= ~0x40;
+      return (h8_mem[PHDR] & ddr) | (ext & ~ddr & 0xff);
     }
   return h8_mem[addr];
 }
