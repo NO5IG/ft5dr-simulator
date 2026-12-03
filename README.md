@@ -30,6 +30,7 @@ Every pin, chip and protocol in this repository was read out of the firmware or 
 * [The web front panel](#the-web-front-panel)
 * [Testing the radio from scripts](#testing-the-radio-from-scripts)
 * [Developing firmware patches](#developing-firmware-patches)
+* [A worked mod: CW (Morse) transmit](#a-worked-mod-cw-morse-transmit)
 * [Before you flash anything](#before-you-flash-anything)
 * [Status and limits](#status-and-limits)
 * [Building with the flake](#building-with-the-flake)
@@ -172,6 +173,8 @@ Every LCD picture here is the frame buffer the SUB firmware drew, saved by the s
 | `--sd DIR` | present a directory as the microSD card |
 | `--off` | do not hold the Power switch at start; leave the radio off |
 | `--main-image FILE`, `--sub-image FILE` | run a patched firmware image instead of Yaesu's (see [Developing firmware patches](#developing-firmware-patches)) |
+| `--cw` | run the CW-patched MAIN image from `mods/cw/build/` (build it first: `nix develop -c make -C mods/cw`) |
+| `--nvram FILE` | load and save the settings EEPROM in FILE instead of `state/nvram.bin` |
 | `--fake` | the stand-in radio with no firmware |
 
 **The radio.**
@@ -494,6 +497,25 @@ Two things this example teaches about the radio:
   MAIN hooks work for addresses FF0000-FFFFFF (RAM and registers).
 * **Reading state.** `bytes(r.main.cpu.mem[0xFF8D26:0xFF8D30])` is the call sign in MAIN's RAM; `r.sub.cpu.peek(addr, n)` reads SUB's memory; `r.main.cpu.dump()` and `r.sub.cpu.dump()` print the registers; `r.main.nvram` is the EEPROM.
 * **The board's view.** `r.board.dac`, `r.board.latch`, `r.board.pll` hold the last words MAIN sent to its DACs, output latches and synthesizers; `r.main.port_out("I")` is a port's output latch and direction.
+
+## A worked mod: CW (Morse) transmit
+
+[`mods/cw/`](mods/cw/README.md) is a complete firmware modification developed and tested entirely in this simulator: it adds Morse transmit to the MAIN firmware, in the spirit of the CW mods for the Quansheng UV-K5.
+It has **not been tested on hardware**; nothing has been flashed to a radio.
+
+<p align="center">
+  <a href="docs/images/web-morse-key.png"><img src="docs/images/web-morse-key.png" alt="The Morse key card on the web front panel: key buttons, keying trace and decoded text" width="700"></a>
+</p>
+
+* **What it does.** Hold BACK for a second on the VFO screen to cycle off, straight key, iambic paddle.
+  The PTT line is the straight key (and the dit paddle); the DATA jack's receive line is the dah paddle; MONI and SQL double as paddles for bench use.
+  The first closure starts a normal transmission through the firmware's own PTT handling, so band limits, busy-channel lockout and the time-out timer still apply; the mod then keys the carrier by gating the power-control DAC, with a 700 Hz sidetone, and drops back to receive after a hang time.
+  The default build sends an unmodulated keyed carrier (A1A); `CW_MCW=1` builds a tone-modulated FM variant (F2A) that any FM receiver can hear.
+* **How it is built.** About 2 KiB of H8SX assembly in erased flash plus nine hooks, assembled with the dev shell's binutils and applied to a copy of Yaesu's image by a patcher that refuses if the original bytes differ.
+* **How it is tested.** `nix develop -c make -C mods/cw test` builds both variants and runs them in the co-simulation: messages are keyed in, the transmitter's carrier envelope is recorded and decoded back to text, and element timing, sidetone, refusals (out of band, time-out, power-off mid-element) and the stock behaviour with CW off are all checked.
+* **Try it.** `nix develop -c make -C mods/cw && nix develop -c python3 system/web/server.py --cw`, hold BACK for a second, then use the Morse key card (or `/`, `[`, `]` on the keyboard) and watch the decoded text.
+
+The two investigation notes behind it, [docs/cw-mod/tx-side.md](docs/cw-mod/tx-side.md) and [docs/cw-mod/hooks.md](docs/cw-mod/hooks.md), are a worked example of finding hook points, free space and a keying method in this firmware.
 
 ## Before you flash anything
 

@@ -380,6 +380,7 @@ chained). `Board` holds PA7 and P2.3 low when there is no model. It never reads 
 | D/A tones at the speaker | the bytes written to DADR0 / DADR1, taken as 1 / 6552 s apart (TPU1's TGRA), cubic interpolation to 16 kHz, 6 samples of delay against arrival jitter |
 | tx_state | PLL set with the receive buffer off and the transmit buffer on or PI7 high; dacB 2 for watts; mic samples and DADR tones for deviation and tone; `carrier`, below |
 | tx_envelope | carrier on / off transitions, stamped at the write that made them |
+| tone_envelope | on / off transitions of the firmware's two-tone generator (samples to D/A channel 0: DTMF, or the keyed tone of the CW mod's MCW build), stamped like tx_envelope |
 
 Chosen numbers (class attributes): IF filter flat to +-7.5 kHz then 60 dB down over 5 kHz; image
 60 dB down; RSSI reading 0x1C at -120 dBm and 0x43 at -90 dBm, linear in dB (so the default

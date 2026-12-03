@@ -1,6 +1,21 @@
-# Hooks of the PROOF patch (see cw.S).  Format: ADDRESS  ORIGINAL  REPLACEMENT  (patch.py --help)
+# Hooks of the CW mod (see cw.S).  Format: ADDRESS  ORIGINAL  REPLACEMENT  (patch.py --help)
 #
-# Vector 110 (TPU5 TGIA, the 5 ms tick), table entry at 110 * 4.  Was the firmware's handler 0x2A7E.
+# Vector 110 (TPU5 TGIA, the tick), table entry at 110 * 4.  Was the firmware's handler 0x2A7E.
 0x0001B8  00002A7E  long:cw_tick
+# TPU5 period (the immediate of "mov.w #0x4e20,r4" at 0x24BA): 20000 counts = 5 ms -> 4000 = 1 ms.
+# cw_tick passes every fifth interrupt on to the firmware's handler.
+0x0024BC  4E20      0FA0
+# Frame sender 0xBBAC: "mov.w @0xff3d72:32,r2" -> cw_frame (blanks the mode label while CW is on).
+0x00BBAC  6B2200FF3D72  jsr:cw_frame
+# Main loop: "jsr @0x35d8" (DAC flush) -> cw_loop, which ends in the flush.
+0x002D36  5E0035D8  jsr:cw_loop
+# PTT scanner: "mov.b @0x4e:8,r2l / and.b #0x80,r2l" -> virtual PTT.
+0x01068E  2A4EEA80  jsr:cw_ptt
+# MONI scanner: "mov.b @0x4e:8,r2l / and.b #0x10,r2l".
+0x010786  2A4EEA10  jsr:cw_moni
+# SQL scanner: "btst #5,@0x4e:8".
+0x010A0A  7E4E7350  jsr:cw_sql
 # Key table of the VFO screen (0x11FE2), entry 9 = BACK.  Was the handler 0x23568.
 0x012006  00023568  long:cw_key_back
+# Transmit start: "jsr @0x35d8" after the microphone gain is set -> microphone muted first.
+0x037102  5E0035D8  jsr:cw_txflush

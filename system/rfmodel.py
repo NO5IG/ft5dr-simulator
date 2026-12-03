@@ -31,6 +31,7 @@ Interface (see the bottom of docs/rf-audio.md for how Radio should call it):
     rf.audio(n) -> int16 array       # up to n speaker samples, 16 kHz mono
     rf.tx_state() -> dict            # RadioAPI.tx_state
     rf.tx_envelope() -> list         # (time, carrier on) transitions since the last call
+    rf.tone_envelope() -> list       # (time, on) of the firmware's two-tone generator (DTMF, MCW)
     rf.receivers() -> dict           # per receiver: tuned Hz, squelch, RSSI ... for debugging
 
 It never reads the firmware's RAM.  Everything marked CHOSEN below is a placeholder that nothing
@@ -225,6 +226,8 @@ class RfModel:
         self._tx = {"tx": False}
         self._carrier = False                        # RF is leaving the PA (see _carrier_now)
         self._env = []                               # (time, carrier) transitions not yet collected
+        self._tone_env = []                          # (time, on): the D/A channel 0 tone generator
+        self._tone_on, self._tone_last = False, -1.0
         self._tx_sci1 = 0
         self._tx_digital = False
         self._da = {0: [], 1: []}                    # on-chip D/A samples since the last update
@@ -245,7 +248,7 @@ class RfModel:
             # Hook in the model, not in machine.py: see every sample the tone interrupt (0x299E)
             # writes to the on-chip D/A converter.
             main.cpu.hook(DADR0, DADR1 + 1)
-            main.write_hooks[DADR0] = lambda old, new: self._da[0].append(new)
+            main.write_hooks[DADR0] = self._da0_write
             main.write_hooks[DADR1] = lambda old, new: self._da[1].append(new)
             # The beep: every start and stop is a write to TMR_3's TCSR (output select bits).
             main.cpu.hook(TMR_TCSR3)
@@ -318,6 +321,26 @@ class RfModel:
             self._carrier = c
             self._env.append((self.m.now, c))
             del self._env[:-20000]
+
+    TONE_GAP = 1e-3             # D/A channel 0 samples further apart than this are separate tones
+
+    def _da0_write(self, old, new):
+        """A sample for D/A channel 0 (the two-tone generator: DTMF, and the tone of an MCW
+        mod).  Besides keeping it for the audio, note when a run of samples starts and ends:
+        the tone interrupt writes one every 1 / 6552 s while the generator is enabled."""
+        self._da[0].append(new)
+        now = self.m.now
+        if self._tone_on and now - self._tone_last > self.TONE_GAP:
+            self._tone_on = False
+            self._tone_env.append((self._tone_last, False))
+        if not self._tone_on:
+            if now - self._tone_last <= self.TONE_GAP:   # the second sample of a run
+                self._tone_on = True
+                self._tone_env.append((self._tone_start, True))
+                del self._tone_env[:-20000]
+            else:
+                self._tone_start = now
+        self._tone_last = now
 
     def _lock_pin(self, r):
         """MUXout is programmed as lock detect (R39 = 0x11FB).  The firmware reads the line on
@@ -678,6 +701,17 @@ class RfModel:
         order, each stamped with the firmware's clock at the pin, DAC or synthesizer write that
         made it (not at update())."""
         out, self._env = self._env, []
+        return out
+
+    def tone_envelope(self):
+        """Remove and return the on / off transitions of the firmware's two-tone generator (the
+        samples it writes to D/A channel 0: DTMF digits, or a keyed MCW tone) since the last
+        call: (time, on) pairs like tx_envelope().  A tone counts as ended once no sample has
+        come for TONE_GAP; the transition carries the time of its last sample."""
+        if self._tone_on and self.m.now - self._tone_last > self.TONE_GAP:
+            self._tone_on = False
+            self._tone_env.append((self._tone_last, False))
+        out, self._tone_env = self._tone_env, []
         return out
 
     # ---- debugging ---------------------------------------------------------------------------

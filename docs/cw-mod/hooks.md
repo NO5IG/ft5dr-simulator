@@ -23,7 +23,7 @@ Nothing here has been tried on a real radio.
 | paddle, bench and simulator | dit = **PF4** (MONI), dah = **PF5** (SQL), both low = pressed, read raw from PORTF |
 | CW mode on / off | **BACK held for one second on the VFO screen**: data-only hook, the 4 bytes at `0x12006`. Not PMG: its short press is in use |
 | show the mode | request a beep (`FFAAE8`); optionally overwrite two bytes of the F1 00 frame before `0xBBAC` sends it. SUB has no "CW" label |
-| keyer time base | the 5 ms tick interrupt: vector 110 at `0x1B8`. For 1 ms: change TPU5's period word at `0x24BC` and divide by five in the hook, or use the unused TMR1 |
+| keyer time base | the tick interrupt: vector 110 at `0x1B8`. For 1 ms: change TPU5's period word at `0x24BC` and divide by five in the hook (this is what the mod does), or use the unused TMR1 |
 | code | erased flash `0x7DA8A`-`0xFFFFF`; the build uses `0x80000` |
 | variables | RAM `FF6500`-`FF72FF` (never touched by the firmware, zeroed at reset and at wake-up); the build uses `FF7000` |
 | integrity | no check found in the firmware; the patched image boots and runs in the simulator. Yaesu's updater has an unidentified 4-byte field that may be a checksum |
@@ -79,7 +79,7 @@ Other sources of the same two key codes (read):
 The patch returns `r2l` = `0x80` (pressed) or 0. Nothing else is live: `r3`, `r4` and `er6` are
 loaded after it, and every state routine does its own `cmp.b #0,r2l`, so the flags do not matter.
 `er0` (band record) must be kept. Everything downstream (PTT delay, TX inhibit, time-out timer,
-the screen) then behaves as for the real switch. (read; not exercised by the proof patch)
+the screen) then behaves as for the real switch. (read; measured with the CW mod: `cw_ptt`, mods/cw/t_cw.py)
 
 A keyer should hold this virtual PTT for the whole transmission (with a hang time) and key the
 carrier separately: the firmware's transmit entry and exit are far too slow to follow Morse
@@ -236,7 +236,7 @@ record (`FF8EE0` or `FF8FE8`), `er4` = 0, `er5` = the table, `er6` = the handler
 `FFA9F4.7` = long. Stock handlers use every register freely; `0x112B8` goes on with `er0`, and
 reloads it at `0x112E0`, so keep `er0`. To finish: write `0xFF` to `FFA9F3` and `rts`
 (or `jmp @0x426E4`). For a short press: `jmp @0x23568`, the old handler. (measured: this is the
-proof patch's `cw_key_back`)
+first patch built here, and the CW mod's `cw_key_back`)
 
 Limits: the entry belongs to the VFO-mode table only. Memory mode, the mono-band screen and the
 menus use other tables (`0x11F9A + 0x48 * n`, selected at `0x1160A`-`0x117E2`), so the toggle
@@ -248,7 +248,7 @@ meaning is not decoded) a long BACK press stops doing what a short one does.
 * **Beep (works today):** write a beep number to **`FFAAE8`**; `0x3A7A6`, called every main-loop
   pass, plays it (TMR2/3 square wave; honours the BEEP setting `FF8997`). 1-21 are the key
   beeps (`0x04` = F MENU's 1302 Hz, `0x0A` = BACK's 1042 Hz), `0x1D` the reject beep, `0xFF`
-  stops. (read; measured: the proof patch's two beeps are heard at 1302 and 1042 Hz)
+  stops. (read; measured: the beeps requested by patch code are heard: 0x04 at 1302 Hz, 0x0A at 1042 Hz; the CW mod uses 0x04, 0x1A and 0x18)
 * **LCD:** MAIN builds every frame for SUB at **`FF3D74`** (type, screen, length; payload from
   `FF3D7A`; length word at `FF3D72`) and `0xBBAC` checksums it, compares it with the last frame
   sent and sends it. Patch code can edit the buffer at the top of `0xBBAC`: replace its first
@@ -259,11 +259,11 @@ meaning is not decoded) a long BACK press stops doing what a short one does.
 * **What SUB can draw there** (measured by rewriting the byte on the link,
   `mods/cw/measure/frame_field.py`): the mode label at payload 89 (band A, `FF3DD3`) / 165 (band B, `FF3E1F`) is an
   icon: 0 DN, 1 DW, 2 DN, 3 VW, 4 FM, 5 AM, 6 WFM, 7-10 the digital ones with a bar, `0x0B`-`0x0D`
-  FM / AM / WFM with a bar, `0x13` AM with a bar, and **`0x0E`-`0x12` and `0x14` up draw nothing**.
+  FM / AM / WFM with a bar, `0x13` AM with a bar, and `0x0E`-`0x12` and `0x14` up drew nothing in that experiment (but see the correction in section 5: sent by the firmware itself, only `0x20` and `0xFF` were found blank).
   There is no "CW". Payload 78: 1 "-", 2 "+", **3 "±"** (repeater shift icon above the
   frequency). Payload 88: 1-8 a Japanese call-area label, other values nothing.
 * **Recommendation:** beep on every toggle (different pitch for on and off), and if a visible
-  mark is wanted blank the mode label (`0x0E`) on the operating band and put "±" in byte 78
+  mark is wanted blank the mode label (`0xFF`, not `0x0E`: see the correction in section 5) on the operating band and put "±" in byte 78
   (only for band A; the band B position was not tried). A real "CW" label needs a SUB patch.
 
 ## 3. Time base
@@ -279,7 +279,7 @@ address **`0x1B8`**) holds **`0x00002A7E`**: (read)
 **Hook: the vector.** Put the mod's address at `0x1B8` and end the mod's routine with
 `jmp @0x2a7e:24`. Nothing is displaced. Rules: interrupt context (control mode 0: CCR and PC on
 the stack, I set), save every register used, leave by the jump. Stack cost: what the routine
-pushes; the proof patch pushes 4 bytes. (measured: `cw_tick`, exactly one count per interrupt, 200.0 Hz)
+pushes; the CW mod pushes 8 bytes and one return address. (measured with the first patch: exactly one count per interrupt, 200.0 Hz; with the CW mod and the 1 ms period: 1000 Hz)
 
 The tick also runs during start-up before the Power switch is pressed and went on after
 power-off in the test (100 ticks in 0.5 s), while the mod's RAM is cleared only at the next
@@ -406,24 +406,33 @@ power-on); revisit if users want the speed remembered.
 
 ## 5. Building and testing a patch
 
-    mods/cw/cw.S        the mod's code (now: the proof patch)
+    mods/cw/cw.S        the mod's code: the CW keyer (mods/cw/README.md)
     mods/cw/fw.ld       firmware addresses as linker symbols (fw_..., cw_ram)
     mods/cw/cw.ld       linker script: code at 0x80000
     mods/cw/hooks.txt   hook list: address, expected original bytes, replacement
     mods/cw/patch.py    generic patcher
-    mods/cw/Makefile    as -> ld -> objcopy / nm -> patch.py
-    mods/cw/t_hooks.py  test in the co-simulation
+    mods/cw/chkbr.py    checks the listing: every branch must land on a label (see below)
+    mods/cw/Makefile    as -> ld -> chkbr.py -> objcopy / nm -> patch.py
+    mods/cw/morse.py    Morse coder and decoder used by the tests
+    mods/cw/t_hooks.py  stock behaviour of the patched image, in the co-simulation
+    mods/cw/t_cw.py     the keyer's tests; cwlib.py is their helper, run_tests.py runs everything
     mods/cw/measure/    the scripts behind the "measured" statements above (stock image)
-    mods/cw/build/      output (git-ignored): cw.elf, cw.map, cw.sym, FT5D_MAIN_v1.21_cw.bin
+    mods/cw/build/      output (git-ignored): cw.elf, cw.map, cw.sym, FT5D_MAIN_v1.21_cw.bin,
+                        mcw/FT5D_MAIN_v1.21_cw_mcw.bin, test logs
 
     nix develop -c make -C mods/cw          # build/FT5D_MAIN_v1.21_cw.bin
+    nix develop -c make -C mods/cw CW_MCW=1 # build/mcw/FT5D_MAIN_v1.21_cw_mcw.bin
     nix develop -c make -C mods/cw dis      # disassembly of the mod
-    nix develop -c make -C mods/cw test     # about 70 s
+    nix develop -c make -C mods/cw test     # everything, about 5 minutes on 8 cores
     nix develop -c python3 system/cosim.py 6 --nvram system/testdata/defaults.nv \
         --main-image mods/cw/build/FT5D_MAIN_v1.21_cw.bin
 
 * The assembler needs no option: `cw.S` starts with `.h8300sx`. The linker is run with
   `-m h8300sxelf`.
+* **The assembler does not diagnose an 8-bit branch that is out of range: it truncates the
+  displacement.** (measured: the first build of the keyer had 30 such branches and jumped into
+  the vector table.) `cw.S` therefore writes every branch with `:16`, and the build pipes the
+  listing through `chkbr.py`, which fails unless every branch lands on a label.
 * `patch.py` reads the stock image and writes a copy. It refuses if the blob's area is not all
   `0xFF`, if any hook's original bytes differ (wrong version, or already patched), if hooks
   overlap, or if a replacement has a different length. Replacement forms: hex bytes,
@@ -432,33 +441,33 @@ power-on); revisit if users want the speed remembered.
 * To add a hook: write the routine in `cw.S` with `.global`, add the firmware addresses it
   needs to `fw.ld`, add a line to `hooks.txt`.
 
-### The proof patch
+### From the proof patch to the mod
 
-96 bytes at `0x80000`, two hooks:
+The first patch built with this chain was a proof: 96 bytes, a tick counter on vector 110 and a
+flag toggled by BACK held for a second (two hooks: `0x1B8` and `0x12006`). It showed that the
+chain works, that a patched image boots and runs, and what the tick does while the radio is
+"off". It has been **replaced by the CW mod** in the same files; `mods/cw/README.md` describes
+the mod, its hooks with original bytes, its RAM map and its measured results. What the mod
+built of this document's hook points, and what it found (all measured in the co-simulation,
+`mods/cw/t_hooks.py` and `mods/cw/t_cw.py`):
 
-    0x0001B8  00002A7E -> 00080000   vector 110 -> cw_tick: 32-bit counter at FF7000, then the firmware's handler
-    0x012006  00023568 -> 0008001E   VFO key table, BACK -> cw_key_back: long press toggles FF7004 bit 0,
-                                     counts toggles in FF7005, requests beep 0x04 (on) or 0x0A (off)
-
-Measured by `t_hooks.py` (all checks pass):
-
-* the image differs from the stock one in 92 bytes, all in the blob area and the two hooks;
-* boots to F1 00, receivers on 145.000 and 433.000 MHz;
-* counter: 401 counts in 2.00 s (200.0 Hz), one per TPU5 interrupt;
-* BACK short: no toggle; BACK held: flag 1 while the key is still down and a 1302 Hz beep;
-  no second event on release; held again: flag 0 and a 1042 Hz beep;
-* unchanged behaviour: S-meter and 1 kHz audio with a signal on A, PTT transmits on 145.000 MHz
-  with the microphone tone, back to receive, PMG hold opens F1 12, F MENU opens F1 06, BACK leaves both;
-* power off: the flag survives and the tick goes on; power on: flag 0, counter restarted;
-* MAIN alone from a blank EEPROM (the checks of `main/t_main.py`): standby at `0x2898`, wake,
-  30136 bytes of defaults, F0 02 frame, 400 ticks in 2 s, main loop running.
+| hook point of this document | status |
+|---|---|
+| vector 110 (`0x1B8`) and the 1 ms option (`0x24BC`: `4E20` -> `0FA0`) | built. 1000 interrupts a second, the firmware's handler gets every fifth; its software timers keep their rate (the 1 s long-press timer still takes 1 s) |
+| BACK table entry `0x12006` | built: cycles the CW mode |
+| virtual PTT at `0x1068E` | built. The firmware's press and release handlers run as for the switch: TX inhibit, TOT and the return to receive were exercised |
+| MONI at `0x10786`, SQL at `0x10A0A` | built: neither key reaches the firmware in iambic mode, both work again afterwards |
+| frame override at the top of `0xBBAC` (6 bytes `6B 22 00 FF 3D 72`) | built: blanks the operating band's mode label (payload 89 / 165 = `0xFF`) while CW is on; the LCD changes nowhere else. **Correction to section 2:** `0x0E`, `0x0F` and `0x10` in that byte drew a red "DN"-style label when the firmware sent them (measured, `mods/cw/t_cw.py` development runs), `0x12` drew the old label and `0x14` a white one; `0x20` and `0xFF` drew nothing. The mod uses `0xFF` |
+| main-loop hooks at `0x36BE` / `0x36CA` | not used. The mod hooks the main loop's DAC flush call at `0x2D36` instead (tx-side.md), and the flush at `0x37102` |
+| RAM `FF7000` up | used: `FF7000`-`FF701F` and a 256-byte buffer at `FF7100` |
+| "the tick goes on while the radio is off" | handled: the main-loop hook reloads a 250 ms watchdog byte; without it the keyer does nothing |
 
 ## Open points
 
 1. Connector wiring: PF7 from the mic jack, P6.1 from the DATA jack, levels and pull-ups (section 1).
 2. The updater's 4-byte trailer field (section 4b).
-3. The hooks that were read but not built: virtual PTT (`0x1068E`), MONI / SQL suppression,
-   the frame override (`0xBBAC`), the 1 ms tick (`0x24BC`), the main-loop hooks.
+3. The main-loop hooks at `0x36BE` / `0x36CA` were read but not built (the mod did not need them);
+   every other hook point of this document is now built and tested in the simulator (section 5).
 4. `FF8EA0.7`, `FF8DDE` and `FF8004`: states in which the BACK toggle or the PTT scanner behave differently.
 5. The toggle in memory mode and on the mono-band screen (other key tables).
 6. Vector number and clock-select bits of TMR1, quoted from memory.
