@@ -90,6 +90,8 @@ sys.path.insert(0, HERE)
 import cwkey                                    # noqa: E402
 
 CW_IMAGE = os.path.join(os.path.dirname(os.path.dirname(HERE)), "mods", "cw", "build", "FT5D_MAIN_v1.21_cw.bin")
+CW_RAM = 0xFF7000           # the CW mod's variables (cw_ram in mods/cw/fw.ld): +0 mode, +0x22 WPM
+CW_KEYER = False            # set by --cw: the image running is the mod's
 
 MODULATIONS = ("none", "fm", "am", "c4fm", "file")
 
@@ -462,8 +464,14 @@ class Sim(threading.Thread):
                       (before the first one the carrier was the opposite of it)
             sending   a "cw_send" text is being keyed
             decoder   where encode / decode come from: "mods/cw/morse.py" or "built-in"
+            keyer     with --cw: {"mode": "off" | "straight" | "iambic", "wpm": N or null}, read
+                      from the mod's variables in MAIN's RAM (mods/cw/README.md); else null
         """
-        return {"carrier": self.cw_on, "wpm_est": self.cw_wpm,
+        keyer = None
+        mem = getattr(getattr(getattr(self.radio, "main", None), "cpu", None), "mem", None)
+        if CW_KEYER and mem is not None:
+            keyer = {"mode": ("off", "straight", "iambic")[mem[CW_RAM] % 3], "wpm": mem[CW_RAM + 0x22] or None}
+        return {"carrier": self.cw_on, "wpm_est": self.cw_wpm, "keyer": keyer,
                 "text": (self.cw_done + " " + self.cw_tail).strip(),
                 "trace": list(self.cw_trace), "sending": bool(self.cw_plan) or self.cw_key,
                 "decoder": self.cw_codec}
@@ -850,6 +858,8 @@ def main():
             sys.exit(f"the CW-patched firmware {CW_IMAGE} has not been built; run\n"
                      "    nix develop -c make -C mods/cw\nand start the server again")
         args.main_image = CW_IMAGE
+        global CW_KEYER
+        CW_KEYER = True
     if args.fake:
         from fakeradio import FakeRadio as make_radio
     else:
