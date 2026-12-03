@@ -81,3 +81,13 @@ Tried on the radio by its owner, all reported working: STRAIGHT mode keyed with 
 mode with MONI (dit) and SQL (dah); BACK held + DIAL changing the paddle speed; the sidetone
 is audible from the speaker while keying. Not yet done: listening on a second receiver, any
 measurement, any external key or paddle.
+
+## 2026-12-03: MAIN, second write (CW image with the emission switch)
+
+Same radio, a fresh entry into update mode. Image `mods/cw/build/FT5D_MAIN_v1.21_cw.bin`,
+SHA-256 `16c15e6dd49507be…` (both emissions, BACK + A/B). The exchange was identical to the
+first write up to the data; 506 programming commands, then
+
+    sum check: 4b  ->  5b 04 0a a2 81 5c 18
+
+`0x0AA2815C`, the byte sum of the image. Second complete write of MAIN with this flasher.
