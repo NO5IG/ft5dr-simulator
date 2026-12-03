@@ -73,6 +73,14 @@ small { color: var(--muted); }
 kbd { font-family: var(--mono); font-size: 11px; background: #181b20; border: 1px solid #343944; border-bottom-width: 2px; border-radius: 3px; padding: 0 4px; color: var(--fg); }
 .keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 3px 12px; font-size: 12px; color: var(--muted); }
 meter { width: 110px; height: 10px; }
+.txlamp.armed { background: #4a3413; box-shadow: inset 0 0 0 2px var(--amber); }
+button.morse { min-width: 6.5em; padding: 9px 12px; font-weight: 600; touch-action: none; user-select: none; -webkit-user-select: none; }
+button.morse.down { background: #173d25; border-color: var(--green); }
+button.morse kbd { margin-left: 4px; }
+canvas#cw_trace { display: block; width: 100%; height: 64px; background: #0a0b0d; border: 1px solid var(--rule); border-radius: 4px; }
+#cw_text_out { font-family: var(--mono); font-size: 15px; letter-spacing: .06em; min-height: 3.2em; max-height: 6.4em; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: #0a0b0d; border: 1px solid var(--rule); border-radius: 4px; padding: 6px 8px; }
+#cw_text_out:empty::before { content: "decoded Morse appears here"; color: var(--muted); letter-spacing: 0; font-size: 12.5px; }
+.grow { flex: 1; min-width: 0; }
 </style>
 </head>
 <body>
@@ -229,8 +237,32 @@ meter { width: 110px; height: 10px; }
         <dt>power</dt><dd id="txpower">—</dd>
         <dt>deviation</dt><dd id="txdev">—</dd>
         <dt>tone</dt><dd id="txtone">—</dd>
+        <dt>carrier</dt><dd id="txcarrier">—</dd>
         <dt>last transmission</dt><dd id="txlast">none yet</dd>
       </dl>
+    </div>
+
+    <div class="card wide" id="cw_card">
+      <h2>Morse key</h2>
+      <div class="row">
+        <button class="morse" data-jack="KEY" title="Straight key on the microphone jack's PTT line: closed while held">Straight key <kbd>/</kbd></button>
+        <button class="morse" data-jack="PADDLE_DIT" title="Paddle, dit contact (the PTT line)">Dit · <kbd>[</kbd></button>
+        <button class="morse" data-jack="PADDLE_DAH" title="Paddle, dah contact (the DATA jack's serial input)">Dah – <kbd>]</kbd></button>
+        <span class="readout grow" id="cw_fw">—</span>
+      </div>
+      <div class="row">
+        <input id="cw_text" class="path" value="CQ DE TEST" placeholder="text to send in Morse on the straight key" aria-label="Text to send in Morse">
+        <label>speed <input id="cw_wpm" class="short" type="number" min="5" max="60" step="1" value="20"> WPM</label>
+        <button id="cw_send">Send</button><button id="cw_stop">Stop</button>
+      </div>
+      <canvas id="cw_trace" aria-label="Carrier on and off over the last ten seconds"></canvas>
+      <div class="row">
+        <span class="txlamp" id="cw_lamp"></span>
+        <span class="readout grow" id="cw_note">carrier off</span>
+        <button id="cw_clear" title="Forget the decoded text">Clear</button>
+      </div>
+      <div id="cw_text_out" aria-label="Decoded Morse" aria-live="off"></div>
+      <small>Needs the CW-patched firmware (start the server with <b>--cw</b>). Hold BACK for one second on the VFO screen to step the CW mode: off → straight → iambic → off, with beeps. Straight: the key (or PTT) keys the carrier. Iambic: dit is the dit paddle, PTT or MONI; dah is the dah paddle or SQL. Send keys the text on the straight key, so it wants straight mode. The trace and the decoded text show what the transmitter actually did.</small>
     </div>
 
     <div class="card wide">
@@ -291,6 +323,7 @@ meter { width: 110px; height: 10px; }
         <span><kbd>F</kbd> F MENU</span><span><kbd>A</kbd> A/B</span><span><kbd>B</kbd> BAND</span><span><kbd>G</kbd> GM/X</span>
         <span><kbd>V</kbd> V/M</span><span><kbd>U</kbd> PMG</span><span><kbd>Esc</kbd> BACK</span>
         <span><kbd>↑</kbd> <kbd>↓</kbd> DIAL</span><span><kbd>→</kbd> <kbd>←</kbd> VOL</span>
+        <span><kbd>/</kbd> or <kbd>K</kbd> straight key</span><span><kbd>[</kbd> dit paddle</span><span><kbd>]</kbd> dah paddle</span>
       </div>
     </div>
   </section>
@@ -369,11 +402,13 @@ for (const [name, lines, y, h] of SIDE) {
 
 const SHORTCUT = {" ": "PTT", m: "MONI", s: "SQL", p: "POWER", f: "F_MENU", a: "A_B", b: "BAND", g: "GM_X", v: "V_M", u: "PMG", Escape: "BACK", Backspace: "BACK"};
 const TURNKEY = {ArrowUp: ["DIAL", 1], ArrowDown: ["DIAL", -1], ArrowRight: ["VOL", 1], ArrowLeft: ["VOL", -1]};
+const JACKKEY = {"/": "KEY", k: "KEY", "[": "PADDLE_DIT", "]": "PADDLE_DAH"};
 const typing = (ev) => /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(ev.target.tagName);
 window.addEventListener("keydown", (ev) => {
   if (typing(ev) || ev.ctrlKey || ev.metaKey || ev.altKey) return;
   const k = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key;
   if (TURNKEY[k]) { ev.preventDefault(); turn(...TURNKEY[k]); return; }
+  if (JACKKEY[k]) { ev.preventDefault(); if (!ev.repeat) jackDown(JACKKEY[k]); return; }
   if (!SHORTCUT[k]) return;
   ev.preventDefault();
   if (!ev.repeat) keyDown(SHORTCUT[k]);
@@ -381,8 +416,96 @@ window.addEventListener("keydown", (ev) => {
 window.addEventListener("keyup", (ev) => {
   const k = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key;
   if (SHORTCUT[k] && !latched.has(SHORTCUT[k])) keyUp(SHORTCUT[k]);
+  if (JACKKEY[k]) jackUp(JACKKEY[k]);
 });
-window.addEventListener("blur", () => { for (const name of [...mine]) if (!latched.has(name)) keyUp(name); });
+window.addEventListener("blur", () => {
+  for (const name of [...mine]) if (!latched.has(name)) keyUp(name);
+  for (const name of [...myJacks]) jackUp(name);
+});
+
+// ---- Morse key jacks -------------------------------------------------------
+const myJacks = new Set();       // contacts this page is holding closed
+let serverJacks = [];
+function paintJacks() {
+  document.querySelectorAll("button.morse").forEach((b) =>
+    b.classList.toggle("down", myJacks.has(b.dataset.jack) || serverJacks.includes(b.dataset.jack)));
+}
+function jackDown(name) { if (!myJacks.has(name)) { myJacks.add(name); send({type: "jack", name, closed: true}); } paintJacks(); }
+function jackUp(name) { if (myJacks.delete(name)) send({type: "jack", name, closed: false}); paintJacks(); }
+document.querySelectorAll("button.morse").forEach((b) => {
+  const name = b.dataset.jack;
+  b.addEventListener("pointerdown", (ev) => { ev.preventDefault(); b.setPointerCapture(ev.pointerId); jackDown(name); });
+  const up = () => jackUp(name);
+  b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up); b.addEventListener("lostpointercapture", up);
+  b.addEventListener("contextmenu", (ev) => ev.preventDefault());
+});
+function cwSend() {
+  const text = $("cw_text").value.trim(), wpm = Math.max(5, Math.min(60, +$("cw_wpm").value || 20));
+  if (text) send({type: "cw_send", text, wpm, mode: "straight"});
+}
+$("cw_send").onclick = cwSend;
+$("cw_text").addEventListener("keydown", (ev) => { if (ev.key === "Enter") cwSend(); });
+$("cw_stop").onclick = () => send({type: "cw_stop"});
+$("cw_clear").onclick = () => send({type: "cw_clear"});
+
+// The keying trace: carrier on/off against time, the last CW_SPAN seconds, newest at the right.
+const CW_SPAN = 10;
+let cw = null, cwAt = 0, cwT = 0, cwSpeed = 1;
+function drawTrace() {
+  requestAnimationFrame(drawTrace);
+  const c = $("cw_trace"), dpr = window.devicePixelRatio || 1;
+  const w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
+  if (!w || !h) return;
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  const g = c.getContext("2d"), css = getComputedStyle(document.documentElement);
+  g.clearRect(0, 0, w, h);
+  // Between two polls the picture keeps moving at the simulation's pace.
+  const now = cwT + Math.min(0.3, (performance.now() - cwAt) / 1000 * Math.min(1, cwSpeed));
+  const x = (t) => w - (now - t) / CW_SPAN * w;
+  g.strokeStyle = css.getPropertyValue("--rule"); g.fillStyle = css.getPropertyValue("--muted");
+  g.lineWidth = 1; g.font = `${10 * dpr}px ui-monospace, monospace`;
+  for (let t = Math.ceil(now - CW_SPAN); t <= now; t++) {
+    const px = Math.round(x(t)) + 0.5;
+    g.beginPath(); g.moveTo(px, 0); g.lineTo(px, h); g.stroke();
+    if (t % 2 === 0 && px < w - 30 * dpr) g.fillText(t + " s", px + 3 * dpr, h - 4 * dpr);
+  }
+  if (!cw) return;
+  const hi = 8 * dpr, lo = h - 18 * dpr, tr = cw.trace;
+  // The level before the first transition on show is the opposite of that transition.
+  let i = tr.findIndex((p) => p[0] >= now - CW_SPAN);
+  if (i < 0) i = tr.length;
+  let on = i > 0 ? tr[i - 1][1] : i < tr.length ? !tr[i][1] : cw.carrier, px = 0;
+  const green = css.getPropertyValue("--green");
+  g.beginPath(); g.moveTo(0, on ? hi : lo);
+  g.fillStyle = "rgba(79, 224, 122, .22)";
+  for (; i <= tr.length; i++) {
+    const nx = i < tr.length ? Math.max(0, Math.min(w, x(tr[i][0]))) : w;
+    if (on) g.fillRect(px, hi, Math.max(nx - px, 1), lo - hi);
+    g.lineTo(nx, on ? hi : lo);
+    if (i < tr.length) { on = tr[i][1]; g.lineTo(nx, on ? hi : lo); }
+    px = nx;
+  }
+  g.strokeStyle = green; g.lineWidth = 1.5 * dpr; g.lineJoin = "round"; g.stroke();
+}
+requestAnimationFrame(drawTrace);
+function showCw(s) {
+  const r = s.radio || {}, fw = (r.firmware || {}).main || "";
+  cw = s.cw || null; cwAt = performance.now(); cwT = s.t || 0; cwSpeed = s.speed || 0;
+  serverJacks = s.jacks || [];
+  paintJacks();
+  $("cw_card").style.display = cw ? "" : "none";
+  if (!cw) return;
+  const file = fw.split("/").pop();
+  $("cw_fw").innerHTML = !fw ? "" : fw === "stock" ? "firmware: <b>stock</b> (no CW: the keys act as PTT)"
+    : fw.startsWith("none") ? "<b>fake radio</b> (no firmware: the key keys a carrier directly)"
+    : `firmware: <b>patched</b> (${file})`;
+  $("cw_lamp").classList.toggle("on", !!cw.carrier);
+  $("cw_send").classList.toggle("live", !!cw.sending);
+  $("cw_note").innerHTML = `carrier <b>${cw.carrier ? "on" : "off"}</b> · ` +
+    (cw.wpm_est ? `about <b>${Math.round(cw.wpm_est)} WPM</b>` : "speed not measured yet") + (cw.sending ? " · sending text" : "");
+  const out = $("cw_text_out");
+  if (out.textContent !== cw.text) { out.textContent = cw.text; out.scrollTop = out.scrollHeight; }
+}
 
 // ---- knobs -----------------------------------------------------------------
 const turns = {};
@@ -545,7 +668,11 @@ function show(s) {
   $("lcddim").setAttribute("opacity", r.on ? Math.max(0, 0.85 * (1 - (r.backlight ?? 1))) : 0);
   // transmit monitor
   const tx = s.tx || {};
-  $("txlamp").classList.toggle("on", !!tx.tx);
+  const keyed = "carrier" in tx;                 // the radio tells transmit and carrier apart
+  $("txlamp").classList.toggle("on", !!tx.tx && tx.carrier !== false);
+  $("txlamp").classList.toggle("armed", !!tx.tx && tx.carrier === false);
+  $("txcarrier").textContent = !tx.tx ? "—" : !keyed ? "on" : tx.carrier ? "keyed on" : "keyed off";
+  showCw(s);
   const describe = (t) => ({
     mode: `${t.band || "?"}-band · ${t.mode || "?"}`,
     power: `${(+t.watts).toFixed(2)} W (${t.dbm} dBm)`,

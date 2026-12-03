@@ -29,6 +29,12 @@ KEYMAP = {
 # lower the frequency / the volume, so clockwise (positive clicks here = up) is the other way.
 # That clockwise is "up" on the real knobs is the manual's convention, not something measured.
 KNOBMAP = {"DIAL": ("dial", -1), "VOL": ("vol", -1)}
+# External key jacks (for the CW mod, docs/cw-mod/hooks.md section 1).  "KEY" (a straight key)
+# and "PADDLE_DIT" close the microphone jack's PTT line, the same PF7 the PTT key drives;
+# "PADDLE_DAH" pulls the DATA jack's serial input RxD4 = P6.1 to ground (idle high).  The stock
+# firmware sees the first two as PTT and takes the third as a break on an idle serial line.
+JACKS = ("KEY", "PADDLE_DIT", "PADDLE_DAH")
+DAH_PIN = ("6", 1)
 
 SLICE = 50e-6          # seconds of virtual time each CPU runs before the other catches up
 
@@ -39,6 +45,7 @@ class Radio:
     KEYS = ("PTT", "MONI", "SQL", "POWER", "F_MENU", "A_B", "BAND", "GM_X", "V_M", "PMG", "BACK")
     KNOBS = ("DIAL", "VOL")
     AUDIO_RATE = 16000
+    JACKS = JACKS
 
     def __init__(self, nvram=None, log=False, main_image=None, sub_image=None):
         """nvram: the settings EEPROM, a file to load and save, or its contents as bytes
@@ -53,6 +60,14 @@ class Radio:
                 d = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "ft5dr-sim")
             os.makedirs(d, exist_ok=True)
             nvram = os.path.join(d, "nvram.bin")
+        # What status() reports as running: "stock", or the patched image's path.
+        self.firmware = {
+            "main": "stock" if main_image is None else os.path.abspath(main_image)
+            if isinstance(main_image, (str, os.PathLike)) else f"patched ({len(main_image)} bytes, not from a file)",
+            "sub": "stock" if not sub_image else os.path.abspath(sub_image)
+            if isinstance(sub_image, (str, os.PathLike)) else "patched (not from a file)"}
+        self._ptt_key = False                    # the PTT key on the radio's side
+        self._jacks = {name: False for name in JACKS}
         if isinstance(main_image, (str, os.PathLike)):
             with open(main_image, "rb") as f:
                 main_image = f.read()
@@ -129,8 +144,34 @@ class Radio:
     def key(self, name, down):
         if name == "POWER":
             self.main.power_key(down)
+        elif name == "PTT":
+            self._ptt_key = bool(down)
+            self._ptt_line()
         elif name in KEYMAP:
             self.board.key(KEYMAP[name], down)
+
+    def _ptt_line(self):
+        """PF7 is closed while the PTT key, the straight key or the dit paddle is: releasing
+        one does not release the others."""
+        self.board.key(KEYMAP["PTT"], self._ptt_key or self._jacks["KEY"] or self._jacks["PADDLE_DIT"])
+
+    def jack(self, name, closed):
+        """Close (True) or open (False) a contact plugged into a jack, one of JACKS: "KEY" and
+        "PADDLE_DIT" on the microphone jack's PTT line, "PADDLE_DAH" on the DATA jack's RxD."""
+        if name not in self._jacks:
+            raise KeyError(name)
+        self._jacks[name] = bool(closed)
+        if name == "PADDLE_DAH":
+            self.main.set_pin(*DAH_PIN, not closed)
+        else:
+            self._ptt_line()
+
+    def _jacks_idle(self):
+        self._ptt_key = False
+        for name in self._jacks:
+            self._jacks[name] = False
+        self.main.set_pin(*DAH_PIN, True)
+        self._ptt_line()
 
     def touch(self, x, y, down):
         if down:
@@ -158,14 +199,17 @@ class Radio:
             self.sub.lcd.__init__()              # dark panel
             self.sub.lcd.on_update = cb
             self.board.reset()
+            self._jacks_idle()
 
     def reset(self):
         """Battery out and in again: both CPUs restart from their reset vectors with cleared RAM
-        and on-chip registers; the EEPROM, the SD card and the clock are kept.  No key is down."""
+        and on-chip registers; the EEPROM, the SD card and the clock are kept.  No key is down
+        and no jack contact is closed."""
         main, sub = self.main, self.sub
         main.save_nvram()
         for name in KEYMAP.values():
             self.board.key(name, False)
+        self._jacks_idle()
         main.power_key(False)
         self._edges.clear()
         main.reset()
@@ -208,6 +252,11 @@ class Radio:
     def tx_state(self):
         return self.rf.tx_state()
 
+    def tx_envelope(self):
+        """Remove and return the carrier's on/off transitions since the last call:
+        [(virtual seconds, carrier on), ...] in order (RfModel.tx_envelope)."""
+        return self.rf.tx_envelope()
+
     def status(self):
         on = bool(self.board.power_hold) and self.battery
         return {"on": on,
@@ -215,6 +264,8 @@ class Radio:
                 # panel is off.  The page dims the picture by it.
                 "backlight": self.board.backlight() if on and self.sub.lcd.display_on else 0.0,
                 "battery": self.battery,
+                "firmware": dict(self.firmware),
+                "jacks": dict(self._jacks),
                 "peripherals": self.peripherals.status(),
                 "receivers": self.rf.receivers(),
                 "note": "real MAIN and SUB firmware; RF, audio, GPS, SD and Bluetooth are stand-ins"}

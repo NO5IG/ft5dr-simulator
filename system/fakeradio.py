@@ -20,6 +20,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 KEYS = ("PTT", "MONI", "SQL", "POWER", "F_MENU", "A_B", "BAND", "GM_X", "V_M", "PMG", "BACK")
 KNOBS = ("DIAL", "VOL")
+JACKS = ("KEY", "PADDLE_DIT", "PADDLE_DAH")
 HOLD = 1.0                      # seconds: "press and hold for over one second"
 MODES = ("AMS", "DN", "FM", "AM")
 BAND_STARTS = {"A": (145.000e6, 433.000e6, 118.000e6, 88.000e6, 0.999e6),
@@ -62,6 +63,7 @@ class FakeRadio:
     AUDIO_RATE = 16000
     KEYS = KEYS
     KNOBS = KNOBS
+    JACKS = JACKS
     BANDS = ("A", "B")
 
     def __init__(self):
@@ -75,6 +77,8 @@ class FakeRadio:
         self._serial = bytearray()
         self._audio = bytearray()
         self._frac = 0.0
+        self._env = []                      # (time, carrier on) transitions not yet collected
+        self._carrier = False
         self._boot()
 
     def _boot(self):
@@ -82,6 +86,7 @@ class FakeRadio:
         self.on = False
         self.on_at = None
         self.keys = {}                      # name -> time it went down
+        self.jacks = {name: False for name in JACKS}
         self.held = set()                   # keys whose hold action has fired
         self.touch_at = None                # (x, y) while the screen is touched
         self.last_touch = None
@@ -146,13 +151,43 @@ class FakeRadio:
         if down:
             if name not in self.keys:
                 self.keys[name] = self.now
+            self._key_carrier()
             return
         t0 = self.keys.pop(name, None)
+        self._key_carrier()
         was_held = name in self.held
         self.held.discard(name)
         if t0 is None or was_held or not self.on:
             return
         self._press(name)
+
+    def jack(self, name, closed):
+        """A contact on a jack.  "KEY" and "PADDLE_DIT" close the PTT line, as on the radio, and
+        so key the fake transmitter's carrier directly (there is no keyer here); "PADDLE_DAH"
+        is only shown."""
+        if name not in self.jacks:
+            raise KeyError(name)
+        if not self.battery:
+            return
+        self.jacks[name] = bool(closed)
+        self._dirty = True
+        self._key_carrier()
+
+    def _ptt(self):
+        return "PTT" in self.keys or self.jacks["KEY"] or self.jacks["PADDLE_DIT"]
+
+    def _key_carrier(self):
+        """Note the carrier's transitions at the moment an input changes."""
+        self._tx = bool(self.on and self._ptt() and _amateur(self.bands[self.op].hz))
+        if self._tx != self._carrier:
+            self._carrier = self._tx
+            self._env.append((self.now, self._tx))
+            del self._env[:-20000]
+
+    def tx_envelope(self):
+        """Remove and return the carrier's transitions since the last call: (time, on) pairs."""
+        out, self._env = self._env, []
+        return out
 
     def _press(self, name):
         """A short press, acted on at release."""
@@ -279,8 +314,8 @@ class FakeRadio:
         n = self._frac + seconds * self.AUDIO_RATE
         count = int(n)
         self._frac = n - count
-        self._tx = bool(self.on and "PTT" in self.keys and _amateur(self.bands[self.op].hz))
-        if self.on and "PTT" in self.keys and not self._tx and self.message[0] != "TX INHIBIT":
+        self._key_carrier()
+        if self.on and self._ptt() and not self._tx and self.message[0] != "TX INHIBIT":
             self.message = ("TX INHIBIT", self.now + 1.0)
             self._dirty = True
         out = np.zeros(count)
@@ -379,7 +414,7 @@ class FakeRadio:
         if not self._tx:
             return {"tx": False}
         mode = "DN" if b.mode == "DN" else "FM"
-        return {"tx": True, "band": b.name, "hz": b.hz, "watts": 5.0, "mode": mode,
+        return {"tx": True, "carrier": True, "band": b.name, "hz": b.hz, "watts": 5.0, "mode": mode,
                 "dev_hz": round(5000.0 * min(1.0, self.mic_peak / 32768.0 * 2), 1),
                 "tone_hz": None if self.mic_tone is None else round(self.mic_tone, 1), "ctcss_hz": None}
 
@@ -401,6 +436,8 @@ class FakeRadio:
     def status(self):
         a, b = self.bands["A"], self.bands["B"]
         return {"on": self.on, "battery": self.battery, "backlight": 1.0 if self.on else 0.0,
+                "firmware": {"main": "none (fake radio)", "sub": "none (fake radio)"},
+                "jacks": dict(self.jacks),
                 "sd": self.sd, "note": f"fake radio: {self.op}-band operating, A {a.hz / 1e6:.4f} MHz {a.mode}, "
                                        f"B {b.hz / 1e6:.4f} MHz {b.mode}, {self.events} input events"}
 
@@ -470,9 +507,10 @@ class FakeRadio:
                 for i, text in enumerate(("M>V", "TX AUTO", "MODE")):
                     d.rectangle((2 + 107 * i, 198, 104 + 107 * i, 237), fill=(30, 34, 42), outline=(110, 118, 132))
                     d.text((53 + 107 * i, 218), text, font=mid, fill=(255, 255, 255), anchor="mm")
-        if self.keys:
+        closed = [name for name, c in self.jacks.items() if c]
+        if self.keys or closed:
             d.rectangle((0, 180, W, 195), fill=(0, 0, 0))
-            d.text((4, 181), "keys: " + " ".join(k + ("(held)" if k in self.held else "") for k in self.keys),
+            d.text((4, 181), "keys: " + " ".join([k + ("(held)" if k in self.held else "") for k in self.keys] + closed),
                    font=small, fill=(255, 210, 90))
         if self.message[0]:
             d.rectangle((50, 92, 270, 136), fill=(20, 30, 70), outline=(200, 210, 255))

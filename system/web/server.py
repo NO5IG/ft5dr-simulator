@@ -9,7 +9,8 @@ library, numpy and Pillow.
 
     GET  /               the page (index.html beside this file)
     GET  /config         JSON: key and knob names, LCD size, audio rate
-    GET  /state          JSON: time, speed, LEDs, keys down, transmit monitor, bench settings, log
+    GET  /state          JSON: time, speed, LEDs, keys down, transmit monitor, bench settings, log,
+                         and "cw": the transmitter's keying (trace, decoded Morse), see Sim._cw_public()
     GET  /lcd.png        the LCD, 320x240 (state["frame"] counts the changes)
     GET  /audio/stream   speaker audio: raw 16-bit little-endian mono PCM from sample
                          ?since=N (or from "now"); headers X-Audio-Start, X-Audio-Next,
@@ -45,6 +46,10 @@ KEYS   "PTT"     side: push to talk (hold to transmit)
        "BACK"    front: BACK
 KNOBS  "DIAL"    top, inner: detented encoder; +1 is one click clockwise (frequency up)
        "VOL"     top, outer ring: encoder; +1 is one click clockwise (louder)
+JACKS  optional (for the CW mod; a radio without `JACKS` simply has none):
+       "KEY"         a straight key on the microphone jack's PTT line
+       "PADDLE_DIT"  a paddle's dit contact, on the same line
+       "PADDLE_DAH"  a paddle's dah contact, on the DATA jack's serial input
 BANDS  "A", "B"  the two receivers
 LEDS   "BUSY_A", "BUSY_B"   the two TX/BUSY indicators above the LCD
        "STROBE"             the white LED (LED LIGHT, APRS message flash)
@@ -81,6 +86,10 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
+sys.path.insert(0, HERE)
+import cwkey                                    # noqa: E402
+
+CW_IMAGE = os.path.join(os.path.dirname(os.path.dirname(HERE)), "mods", "cw", "build", "FT5D_MAIN_v1.21_cw.bin")
 
 MODULATIONS = ("none", "fm", "am", "c4fm", "file")
 
@@ -167,12 +176,22 @@ class RadioAPI(Protocol):
             mode      "FM", "DN", "VW", "DW" (as the radio names them)
             dev_hz    peak deviation measured over the last moments, or None
             tone_hz   strongest audio tone in the modulation, or None
-            ctcss_hz  sub-audible tone, or None"""
+            ctcss_hz  sub-audible tone, or None
+        and, optionally, "carrier": False while the radio is in transmit with the carrier
+        keyed off (CW between elements)."""
+
+    def jack(self, name: str, closed: bool) -> None:
+        """Optional.  Close (True) or open (False) the contact of one of JACKS."""
+
+    def tx_envelope(self) -> list:
+        """Optional.  Remove and return the carrier's on/off transitions since the last call:
+        [(virtual seconds, carrier_on), ...] in order."""
 
     def status(self) -> dict:
         """For the page's readout.  Must have "on" (the radio is switched on)
-        and "backlight" (0..1); may have "note" (a line of text) and anything
-        else worth showing (shown as JSON)."""
+        and "backlight" (0..1); may have "note" (a line of text), "firmware"
+        ({"main": "stock" or the patched image's path, "sub": ...}), "jacks"
+        ({name: closed}) and anything else worth showing."""
 
     def serial_out(self) -> bytes:
         """Remove and return what the radio sent on the DATA terminal's serial
@@ -272,6 +291,11 @@ def clean_signal(s):
 class Sim(threading.Thread):
     SLICE = 0.02                # virtual seconds per step
     KEY_MIN = 0.08              # a key or touch stays down at least this long (virtual seconds)
+    JACK_MIN = 0.03             # a key-jack contact stays closed at least this long (a 40 WPM dit)
+    CW_TRACE = 30.0             # seconds of keying history published for the page's trace
+    CW_PAUSE = 3.0              # carrier off this long: what was decoded so far is settled
+    CW_WINDOW = 60.0            # most keying, in seconds, decoded as one piece
+    CW_TEXT = 2000              # characters of decoded text kept
     TURN_MAX = 4                # encoder clicks handed over per step
     PUBLISH = 0.05              # real seconds between snapshots for the page
 
@@ -292,6 +316,17 @@ class Sim(threading.Thread):
         self.releases = []                  # (virtual time, callback)
         self.down = {}                      # key -> virtual time it went down
         self.touch_down = None              # virtual time the finger landed
+        self.jacks = {}                     # jack -> virtual time its contact closed
+        self.cw_encode, self.cw_decode, self.cw_codec = cwkey.codec()
+        self.cw_plan = []                   # text being sent: (virtual time, KEY closed), in order
+        self.cw_key = False                 # the sender is holding the KEY jack closed
+        self.cw_trace = []                  # [t, on]: the carrier's transitions, last CW_TRACE s
+        self.cw_window = []                 # (t, on): transitions not yet settled into cw_done
+        self.cw_done = ""                   # decoded text that will not change any more
+        self.cw_tail = ""                   # decoded text of cw_window
+        self.cw_on = False                  # the carrier, by the last transition
+        self.cw_wpm = None
+        self.cw_error = None
         self.pending_turns = {}
         self.signals = [clean_signal(s) for s in signals]
         self.antenna = {"A": 0.0, "B": 0.0}
@@ -330,6 +365,109 @@ class Sim(threading.Thread):
             wait = self.down[name] + self.KEY_MIN - r.now
             self.later(wait, up) if wait > 0 else up()
 
+    def _jack(self, name, closed):
+        r = self.radio
+        if closed:
+            if name not in self.jacks:
+                self.jacks[name] = r.now
+                self._set_jack(name)
+        elif name in self.jacks:
+            def up():
+                if self.jacks.pop(name, None) is not None:
+                    self._set_jack(name)
+            wait = self.jacks[name] + self.JACK_MIN - r.now
+            self.later(wait, up) if wait > 0 else up()
+
+    def _set_jack(self, name):
+        """The contact as the radio sees it: closed by the page, or (KEY) by the text sender."""
+        self.radio.jack(name, name in self.jacks or (name == "KEY" and self.cw_key))
+
+    # ---- Morse: sending text, and watching the transmitter ------------------
+    def _cw_send(self, text, wpm):
+        r = self.radio
+        plan = self.cw_encode(text, wpm)
+        if not plan:
+            return self.say("CW: nothing to send")
+        unit = 1.2 / wpm
+        # After what is already queued (a word space later), or a moment from now.
+        t = self.cw_plan[-1][0] + 7 * unit if self.cw_plan else r.now + 0.05
+        for down, seconds in plan:
+            self.cw_plan.append((t, bool(down)))
+            t += float(seconds)
+        if self.cw_plan[-1][1]:
+            self.cw_plan.append((t, False))
+        self.say(f"CW send at {wpm:g} WPM: {text}")
+
+    def _cw_stop(self):
+        self.cw_plan = []
+        if self.cw_key:
+            self.cw_key = False
+            self._set_jack("KEY")
+
+    def _cw_play(self):
+        """Do the sender's key movements that are due; returns the time to the next one."""
+        r = self.radio
+        while self.cw_plan and self.cw_plan[0][0] <= r.now + 25e-6:
+            self.cw_key = self.cw_plan.pop(0)[1]
+            self._set_jack("KEY")
+        return self.cw_plan[0][0] - r.now if self.cw_plan else None
+
+    def _cw_clear(self):
+        self.cw_window = []
+        self.cw_done = self.cw_tail = ""
+        self.cw_wpm = None
+
+    def _cw_decode(self, transitions):
+        try:
+            return self.cw_decode(list(transitions), None).strip()
+        except Exception as e:                      # a decoder fault must not stop the radio
+            if self.cw_error != repr(e):
+                self.cw_error = repr(e)
+                self.say(f"CW decoder error: {e!r}")
+            return ""
+
+    def _cw_watch(self):
+        """Collect the carrier's transitions; keep the trace and the decoded text up to date."""
+        r = self.radio
+        new = [(float(t), bool(on)) for t, on in r.tx_envelope()] if hasattr(r, "tx_envelope") else []
+        now = r.now
+        if new:
+            self.cw_on = new[-1][1]
+            self.cw_trace += [[round(t, 4), on] for t, on in new]
+            self.cw_window += new
+            while self.cw_window and not self.cw_window[0][1]:      # start at a key-down
+                del self.cw_window[0]
+            # Longer than CW_WINDOW without a pause: settle the older half.
+            if self.cw_window and now - self.cw_window[0][0] > self.CW_WINDOW:
+                cut = next((i for i, (t, on) in enumerate(self.cw_window)
+                            if on and t >= now - self.CW_WINDOW / 2), len(self.cw_window))
+                self.cw_done = (self.cw_done + " " + self._cw_decode(self.cw_window[:cut])).strip()
+                del self.cw_window[:cut]
+            whole = self.cw_window if not self.cw_on else self.cw_window[:-1]   # finished elements
+            self.cw_tail = self._cw_decode(whole)
+            self.cw_wpm = cwkey.wpm_estimate(whole) or self.cw_wpm
+        elif self.cw_window and not self.cw_on and now - self.cw_window[-1][0] > self.CW_PAUSE:
+            self.cw_done = (self.cw_done + " " + self.cw_tail).strip()
+            self.cw_window, self.cw_tail = [], ""
+        self.cw_done = self.cw_done[-self.CW_TEXT:]
+        while self.cw_trace and self.cw_trace[0][0] < now - self.CW_TRACE:
+            del self.cw_trace[0]
+
+    def _cw_public(self):
+        """state["cw"]:
+            carrier   the carrier is on now (by its last transition)
+            wpm_est   keying speed measured from the elements, or null
+            text      what the decoder made of the keying since the last "cw_clear"
+            trace     [[virtual seconds, on], ...]: the carrier's transitions in the last 30 s
+                      (before the first one the carrier was the opposite of it)
+            sending   a "cw_send" text is being keyed
+            decoder   where encode / decode come from: "mods/cw/morse.py" or "built-in"
+        """
+        return {"carrier": self.cw_on, "wpm_est": self.cw_wpm,
+                "text": (self.cw_done + " " + self.cw_tail).strip(),
+                "trace": list(self.cw_trace), "sending": bool(self.cw_plan) or self.cw_key,
+                "decoder": self.cw_codec}
+
     def apply(self, a):
         """One action from POST /input:
 
@@ -346,6 +484,13 @@ class Sim(threading.Thread):
         {"type": "erase"}                              blank the settings memory, then power on: a new radio (call sign prompt)
         {"type": "sd", "path": DIR} / {"type": "sd", "action": "eject"}
         {"type": "serial", "text": "..."}              send a line to the DATA terminal
+        {"type": "jack", "name": J, "closed": bool}    close or open a key-jack contact (see JACKS);
+                                                       "tap": seconds closes it for that long
+        {"type": "cw_send", "text": "...", "wpm": N, "mode": "straight"}
+                                                       key the text in Morse on the KEY jack, timed in
+                                                       virtual time (queued behind a text still going out)
+        {"type": "cw_stop"}                            stop sending, key up
+        {"type": "cw_clear"}                           forget the decoded text
         """
         r = self.radio
         kind = a.get("type")
@@ -358,6 +503,27 @@ class Sim(threading.Thread):
                 self.later(max(self.KEY_MIN, float(a["tap"])), lambda: self._key(name, False))
             else:
                 self._key(name, bool(a["down"]))
+        elif kind == "jack":
+            name = a["name"]
+            if name not in getattr(r, "JACKS", ()):
+                return self.say(f"unknown jack {name}")
+            if "tap" in a:
+                self._jack(name, True)
+                self.later(max(self.JACK_MIN, float(a["tap"])), lambda: self._jack(name, False))
+            else:
+                self._jack(name, bool(a["closed"]))
+        elif kind == "cw_send":
+            if "KEY" not in getattr(r, "JACKS", ()):
+                return self.say("this radio has no KEY jack")
+            if a.get("mode", "straight") != "straight":
+                return self.say("CW send: only mode \"straight\" (the KEY jack) is implemented")
+            self._cw_send(str(a.get("text", ""))[:500], max(5.0, min(60.0, float(a.get("wpm", 20)))))
+        elif kind == "cw_stop":
+            if self.cw_plan or self.cw_key:
+                self.say("CW send stopped")
+            self._cw_stop()
+        elif kind == "cw_clear":
+            self._cw_clear()
         elif kind == "touch":
             x, y = max(0, min(319, int(a["x"]))), max(0, min(239, int(a["y"])))
             if a.get("down", True):
@@ -404,6 +570,10 @@ class Sim(threading.Thread):
             for name in list(self.down):
                 r.key(name, False)
             self.down.clear()
+            self._cw_stop()
+            for name in list(self.jacks):
+                del self.jacks[name]
+                r.jack(name, False)
             self.releases = []
             self.battery = True
             r.power(True)
@@ -487,6 +657,7 @@ class Sim(threading.Thread):
             "radio": r.status(), "battery": self.battery,
             "leds": {k: list(v) for k, v in r.leds().items()},
             "keys": sorted(self.down), "touch": self.touch_down is not None,
+            "jacks": sorted(self.jacks), "cw": self._cw_public(),
             "tx": tx, "last_tx": self.last_tx,
             "signals": self.signals, "antenna": self.antenna, "mic": self.mic.public(),
             "sd": self.sd_path or "",
@@ -542,10 +713,14 @@ class Sim(threading.Thread):
                 for fn in due:
                     fn()
                 self._turn()
-                owed += self.SLICE * self.rate
+                # A text being sent moves the key at its own times, not at slice boundaries.
+                wait = self._cw_play() if self.cw_plan else None
+                dt = self.SLICE if wait is None else max(50e-6, min(self.SLICE, wait))
+                owed += dt * self.rate
                 r.mic_in(self.mic.take(int(owed)))
                 owed -= int(owed)
-                why = r.step(self.SLICE)
+                why = r.step(dt)
+                self._cw_watch()
                 if why:
                     self.status = f"stopped: {why}"
                 pcm = r.audio_out(self.rate)
@@ -597,6 +772,7 @@ class Handler(BaseHTTPRequestHandler):
         elif url.path == "/config":
             r = sim.radio
             self._json({"keys": list(r.KEYS), "knobs": list(r.KNOBS), "bands": ["A", "B"], "lcd": [320, 240],
+                        "jacks": list(getattr(r, "JACKS", ())),
                         "audio_rate": sim.rate, "modulations": list(MODULATIONS), "radio": type(r).__name__})
         elif url.path == "/state":
             with sim.lock:
@@ -659,7 +835,21 @@ def main():
                     help="a signal on the air at start-up, e.g. 145000000:-90:fm:1000 (more from the page)")
     ap.add_argument("--main-image", metavar="FILE", help="MAIN firmware image to run instead of FT5D_MAIN_v1.21.bin")
     ap.add_argument("--sub-image", metavar="FILE", help="SUB firmware image to run instead of FT5D_SUB_v1.10.bin")
+    ap.add_argument("--cw", action="store_true",
+                    help="run the CW-patched MAIN firmware, mods/cw/build/FT5D_MAIN_v1.21_cw.bin "
+                         "(build it with: nix develop -c make -C mods/cw)")
+    ap.add_argument("--nvram", metavar="FILE",
+                    help="settings EEPROM file to load and save instead of state/nvram.bin (created if missing)")
     args = ap.parse_args()
+    if args.cw:
+        if args.main_image:
+            sys.exit("--cw and --main-image both name the MAIN firmware image; give one of them")
+        if args.fake:
+            sys.exit("--cw runs patched firmware; the fake radio (--fake) has none")
+        if not os.path.exists(CW_IMAGE):
+            sys.exit(f"the CW-patched firmware {CW_IMAGE} has not been built; run\n"
+                     "    nix develop -c make -C mods/cw\nand start the server again")
+        args.main_image = CW_IMAGE
     if args.fake:
         from fakeradio import FakeRadio as make_radio
     else:
@@ -670,7 +860,7 @@ def main():
                      "run with --fake for the stand-in radio")
 
         def make_radio():
-            return Radio(main_image=args.main_image, sub_image=args.sub_image)
+            return Radio(nvram=args.nvram, main_image=args.main_image, sub_image=args.sub_image)
     signals = []
     for s in args.signal:
         hz, dbm, *rest = s.split(":")
