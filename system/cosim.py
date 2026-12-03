@@ -64,6 +64,8 @@ class Radio:
         self.signals = []
         self.antenna = {"A": 0.0, "B": 0.0}
         self.battery = True
+        from rfmodel import RfModel              # RF and audio hardware, driven by MAIN's pins
+        self.rf = RfModel(self.main, self.board)
         import peripherals                       # SD card, GPS receiver, Bluetooth module
         self.peripherals = peripherals.attach_all(self, sd_dir=None, gps=True)
 
@@ -102,6 +104,7 @@ class Radio:
                 main.step()
             while sub.now < self.now and not sub.stopped:
                 sub.step()
+        self.rf.update(self.now, seconds)
         if self.now - self._saved > 1.0:
             self._saved = self.now
             main.save_nvram()
@@ -181,21 +184,21 @@ class Radio:
         return out
 
     def audio_out(self, n):
-        k = min(n, int((self.now - self._audio_t) * self.AUDIO_RATE))
-        self._audio_t += k / self.AUDIO_RATE
-        return bytes(2 * k)                      # no audio chain yet: silence, in step with time
+        return self.rf.audio(n).astype("<i2").tobytes()
 
     def mic_in(self, samples):
-        pass
+        self.rf.mic(samples)
 
     def set_signals(self, signals):
         self.signals = list(signals)
+        self.rf.set_signals(self.signals)
 
     def set_antenna(self, band, loss_db):
         self.antenna[band] = loss_db
+        self.rf.set_antenna(band, loss_db)
 
     def tx_state(self):
-        return {"tx": False}
+        return self.rf.tx_state()
 
     def status(self):
         on = bool(self.board.power_hold) and self.battery
@@ -205,7 +208,8 @@ class Radio:
                 "backlight": self.board.backlight() if on and self.sub.lcd.display_on else 0.0,
                 "battery": self.battery,
                 "peripherals": self.peripherals.status(),
-                "note": "real MAIN and SUB firmware; RF and audio not connected yet"}
+                "receivers": self.rf.receivers(),
+                "note": "real MAIN and SUB firmware; RF, audio, GPS, SD and Bluetooth are stand-ins"}
 
     def serial_out(self):
         out, self._data = bytes(self._data), bytearray()
@@ -213,6 +217,13 @@ class Radio:
 
     def serial_in(self, data):
         self.main.sci[4].feed(bytes(data))
+
+    def erase_settings(self):
+        """Blank the EEPROM (all FF, as a new part).  At the next power-on the firmware writes
+        its defaults and asks for the call sign."""
+        import ctypes
+        ctypes.memset(self.main.nvram, 0xFF, len(self.main.nvram))
+        self.main.save_nvram()
 
     def insert_sd(self, path):
         self.peripherals.insert_sd(path)
