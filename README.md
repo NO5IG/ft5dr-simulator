@@ -346,7 +346,6 @@ There is no instruction-level test for the RX core.
 [`ft5dr-firmware/firmware/`](ft5dr-firmware/) holds the two images as the processors load them: `FT5D_MAIN_v1.21.bin` (1 MiB, loaded at address 0) and `FT5D_SUB_v1.10.bin` (4 MiB, loaded at FFC00000).
 Yaesu ships them encrypted inside the Windows updater; [ft5dr-firmware/README.md](ft5dr-firmware/README.md) describes the container and the cipher (DES in ECB mode, keyed from a time stamp in the file) and has the script that decrypts them.
 The updater package itself is not in the repository; to reproduce the extraction, get `FT5D_USA_MAIN_Ver1.21_SUB_Ver1.10_Firmware_Update_2025_11.zip` from Yaesu.
-That README calls the MAIN processor an H8S/2370; the register use says H8SX/1668R ([main/README.md](main/README.md#the-chip)).
 
 ### Disassembling
 
