@@ -154,16 +154,20 @@ def main():
           flag() == 0 and count() == 0 and screen()[:2] == b"\xf1\x00", (flag(), count()))
     r.key("BACK", True); run(1.5)
     rms, f = heard(0.5)
-    check("key hook: BACK held 1 s (the firmware's long-press timer, still 1 s) switches CW on while the key is still down",
-          flag() == 1 and count() == 1, (flag(), count()))
+    check("key hook: BACK held 1.5 s: nothing while the key is down (no mode change, no beep)",
+          flag() == 0 and count() == 0 and rms < 20, (flag(), count(), round(rms)))
+    r.key("BACK", False); run(0.3)
+    rms, f = heard(0.25)
+    check("key hook: ... CW goes on when the key is released, once", flag() == 1 and count() == 1 and screen()[:2] == b"\xf1\x00", (flag(), count()))
     check("key hook: the firmware sounds the beep the patch requested (1302 Hz)", rms > 100 and abs(f - 1302) < 30, (round(rms), round(f)))
-    r.key("BACK", False); run(1.0)
-    check("key hook: no second event on release", flag() == 1 and count() == 1 and screen()[:2] == b"\xf1\x00", (flag(), count()))
+    run(0.7)
     r.key("BACK", True); run(0.9)
-    early = flag()
-    run(0.6)
     r.key("BACK", False); run(1.0)
-    check("key hook: held again: next mode (IAMBIC), not before 0.9 s", early == 1 and flag() == 2 and count() == 2, (early, flag(), count()))
+    early = flag()
+    r.key("BACK", True); run(1.5)
+    r.key("BACK", False); run(1.0)
+    check("key hook: a 0.9 s hold is a short press (the firmware's long-press timer is still 1 s); held again: next mode (IAMBIC)",
+          early == 1 and flag() == 2 and count() == 2, (early, flag(), count()))
     press("BACK", 1.5, 1.0)
     check("key hook: held a third time: CW off, for the rest of the test", flag() == 0 and count() == 3, (flag(), count()))
 

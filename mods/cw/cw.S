@@ -15,6 +15,7 @@
 ;   cw_moni      MONI scanner, in place of the PF4 read at 0x10786    main loop
 ;   cw_sql       SQL scanner, in place of the PF5 test at 0x10A0A     main loop
 ;   cw_key_back  VFO key table entry 9 (BACK)                         main loop
+;   cw_dial      vector 74, IRQ10 (DIAL encoder)                      interrupt
 ;   cw_frame     top of the frame sender 0xBBAC                       main loop
 ;   cw_loop      main loop, in place of the DAC flush call at 0x2D36  main loop
 ;   cw_txflush   transmit start, in place of the flush call at 0x37102 main loop
@@ -46,6 +47,11 @@
         .equ    BEEP_OFF, 0x18                  ; mode announcements, see README ("Mode key")
         .equ    BEEP_STRAIGHT, 0x04
         .equ    BEEP_IAMBIC, 0x1A
+        .equ    BEEP_SPEED, 0x04                ; speed changed by one or more WPM
+        .equ    BEEP_REJECT, 0x1D               ; the firmware's "not accepted"
+        .equ    WPM_MIN, 5                      ; 1200 / 5 = 240 ms still fits the dit byte
+        .equ    WPM_MAX, 50
+        .equ    BACK_UP, 20                     ; ms BACK must be up before a hold counts as released
 
 ; ---- variables: RAM the firmware never touches, zero after reset and wake-up ------------------
         .equ    cw_mode,   cw_ram + 0x00        ; 0 off, 1 straight, 2 iambic        (main writes)
@@ -74,6 +80,11 @@
         .equ    cw_hang,   cw_ram + 0x18        ; word: hang time, ms
         .equ    cw_hcnt,   cw_ram + 0x1A        ; word: ms the delayed key has been up
         .equ    cw_ticks,  cw_ram + 0x1C        ; long: 1 ms interrupts since reset / wake-up
+        .equ    cw_tickl,  cw_ram + 0x1E        ; its low word
+        .equ    cw_bk,     cw_ram + 0x20        ; BACK hold: bit 0 down, bit 1 long press seen, bit 2 DIAL turned
+        .equ    cw_dd,     cw_ram + 0x21        ; signed: DIAL clicks with BACK down, not yet applied (dial irq writes)
+        .equ    cw_wpm,    cw_ram + 0x22        ; speed in WPM, 0 until first mode change
+        .equ    cw_bkt,    cw_ram + 0x24        ; word: cw_ticks (low word) when BACK was last seen down
         .equ    cw_buf,    cw_ram + 0x100       ; 256 bytes: key samples, 1 ms each
 
         .equ    S_IDLE, 0                       ; receiving, waiting for a key
@@ -478,14 +489,34 @@ cw_frame:
 
 ; =============================================================================================
 ; BACK key on the VFO screen.  Called by the dispatcher with er0 = the operating band's record,
-; the event (9) in fw_key_event and fw_key_flags bit 7 set for a long press.  May use every
-; register except er0 and er7.  Long press: OFF -> STRAIGHT -> IAMBIC -> OFF.
+; the event (9) in fw_key_event and fw_key_flags bit 7 set for a long press (which the firmware
+; reports after one second, with the key still down, and then nothing on release).  May use
+; every register except er0 and er7.
+;   short press                 what the firmware did before
+;   long press                  noted in cw_bk; the mode steps when the key is released (cw_back)
+;   either, after DIAL turned   nothing: that hold was a speed adjustment
         .global cw_key_back
 cw_key_back:
+        btst    #2, @cw_bk:32
+        bne     kb_ignore:16
         btst    #7, @fw_key_flags:32
         bne     1f:16
-        jmp     @fw_key_back_vfo:24             ; short press: what the firmware did before
-1:      mov.b   @fw_tx:32, r4l
+        jmp     @fw_key_back_vfo:24
+1:      btst    #0, @cw_bk:32
+        beq     2f:16
+        bset    #1, @cw_bk:32
+kb_ignore:
+        jmp     @fw_key_ignore:24               ; no beep, event consumed
+2:      bsr     cw_step:16                      ; already released (cw_back has seen it): step now
+        mov.b   #0xFF, r4l
+        mov.b   r4l, @fw_key_event:32           ; event consumed
+        rts
+
+; ---------------------------------------------------------------------------------------------
+; Step the mode: OFF -> STRAIGHT -> IAMBIC -> OFF, with the announcing beep, or the reject beep
+; when the change is refused.  Main loop.  Uses r4, r5, r6l.
+cw_step:
+        mov.b   @fw_tx:32, r4l
         bne     kb_reject:16
         mov.b   @cw_mode:32, r5l                ; r5l = old mode, r5h = new mode
         mov.b   r5l, r5h
@@ -538,6 +569,8 @@ cw_key_back:
         bne     8f:16
         mov.b   #DIT_MS, r4l                    ; first use since power-on: default speed and hang
         mov.b   r4l, @cw_dit:32
+        mov.b   #CW_WPM, r4l
+        mov.b   r4l, @cw_wpm:32
         mov.w   #HANG_MS, r4
         mov.w   r4, @cw_hang:32
 8:      mov.b   @fw_ptt_state:32, r4l           ; a PTT / key held across the change does nothing
@@ -558,11 +591,122 @@ cw_key_back:
         mov.b   #BEEP_IAMBIC, r4l
 10:     mov.b   r4l, @fw_beep_req:32
         bset    #1, @fw_disp_dirty:32
-        mov.b   #0xFF, r4l
-        mov.b   r4l, @fw_key_event:32           ; event consumed
         rts
 kb_reject:
-        jmp     @fw_key_reject:24               ; reject beep, event consumed
+        mov.b   #BEEP_REJECT, r4l
+        mov.b   r4l, @fw_beep_req:32
+        rts
+
+; ---------------------------------------------------------------------------------------------
+; BACK hold and speed, every main-loop pass (from cw_loop).  Uses r1, r2, r3, r6l.
+;   BACK down (edge)            a new hold: flags cleared
+;   BACK up for BACK_UP ms      the hold is over; after a long press without DIAL: step the mode
+;   cw_dd not zero              DIAL clicks collected by cw_dial: change the speed
+cw_back:
+        mov.b   @cw_bk:32, r1l
+        btst    #0, @PORTD:32
+        bne     2f:16
+        mov.w   @cw_tickl:32, r2
+        mov.w   r2, @cw_bkt:32
+        btst    #0, r1l
+        bne     b_speed:16
+        mov.b   #1, r1l
+        mov.b   r1l, @cw_bk:32
+        bra     b_speed:16
+2:      btst    #0, r1l
+        beq     b_speed:16
+        mov.w   @cw_tickl:32, r2
+        mov.w   @cw_bkt:32, r3
+        sub.w   r3, r2
+        cmp.w   #BACK_UP, r2
+        bcs     b_speed:16
+        bclr    #0, @cw_bk:32                   ; bit 2 stays for the short-press event, if one comes
+        btst    #1, r1l
+        beq     b_speed:16
+        bclr    #1, @cw_bk:32
+        btst    #2, r1l
+        bne     b_speed:16
+        mov.l   er4, @-er7
+        mov.l   er5, @-er7
+        bsr     cw_step:16
+        mov.l   @er7+, er5
+        mov.l   @er7+, er4
+b_speed:
+        mov.b   @cw_dd:32, r1l
+        beq     b_ret:16
+        stc     ccr, r6l
+        orc     #0x80, ccr
+        mov.b   @cw_dd:32, r1l
+        sub.b   r1h, r1h
+        mov.b   r1h, @cw_dd:32
+        ldc     r6l, ccr
+        mov.b   @cw_wpm:32, r1h
+        beq     b_ret:16
+        mov.b   r1h, r2h                        ; r2h = old speed
+        add.b   r1l, r1h
+        cmp.b   #WPM_MIN, r1h
+        bge     3f:16
+        mov.b   #WPM_MIN, r1h
+3:      cmp.b   #WPM_MAX, r1h
+        ble     4f:16
+        mov.b   #WPM_MAX, r1h
+4:      mov.b   #BEEP_REJECT, r1l               ; already at the limit
+        cmp.b   r2h, r1h
+        beq     5f:16
+        mov.b   r1h, @cw_wpm:32
+        mov.w   #1200, r2
+        divxu.b r1h, r2                         ; r2l = dit in ms
+        mov.b   r2l, r3l
+        mov.b   #CW_HANG, r1l
+        mulxu.b r1l, r3                         ; r3 = hang in ms
+        stc     ccr, r6l
+        orc     #0x80, ccr
+        mov.b   r2l, @cw_dit:32
+        mov.w   r3, @cw_hang:32
+        ldc     r6l, ccr
+        mov.b   #BEEP_SPEED, r1l
+5:      mov.b   r1l, @fw_beep_req:32
+b_ret:  rts
+
+; =============================================================================================
+; Interrupt: IRQ10, one edge of the DIAL encoder (vector 74, was the firmware's handler).  With
+; CW on and BACK held the click changes the keyer speed instead of the frequency: this does what
+; the firmware's handler does (acknowledge, read phase B on PF1, wait for the other edge next)
+; but counts the click in cw_dd instead of posting the firmware's dial event.
+        .global cw_dial
+cw_dial:
+        btst    #0, @PORTD:32                   ; BACK, low = pressed
+        bne     1f:16
+        mov.w   r4, @-er7
+        mov.b   @cw_mode:32, r4l
+        bne     2f:16
+        mov.w   @er7+, r4
+1:      jmp     @fw_dial_isr:24
+2:      mov.w   @ISR:32, r4
+        bclr    #2, r4h                         ; IRQ10F
+        mov.w   r4, @ISR:32
+        mov.b   @PORTF:32, r4l
+        btst    #1, @fw_enc_edge:32
+        bne     3f:16
+        btst    #1, r4l
+        beq     5f:16
+        bra     4f:16
+3:      btst    #1, r4l
+        bne     5f:16
+4:      mov.b   @cw_dd:32, r4l                  ; the firmware's event 0x80: frequency up, faster
+        inc.b   r4l
+        bra     6f:16
+5:      mov.b   @cw_dd:32, r4l                  ; the firmware's event 0x81: frequency down, slower
+        dec.b   r4l
+6:      mov.b   r4l, @cw_dd:32
+        bset    #2, @cw_bk:32
+        mov.w   @ISCRH:32, r4
+        bnot    #5, r4l
+        bnot    #4, r4l
+        mov.w   r4, @ISCRH:32
+        bnot    #1, @fw_enc_edge:32
+        mov.w   @er7+, r4
+        rte
 
 ; =============================================================================================
 ; Transmit start: in place of "jsr @0x35d8" at 0x37102, the flush with which the firmware sends
@@ -584,6 +728,7 @@ cw_txflush:
 cw_loop:
         mov.b   #ALIVE, r1l
         mov.b   r1l, @cw_alive:32
+        bsr     cw_back:16
         mov.b   @cw_onair:32, r1l
         bne     l_held:16
         mov.b   @cw_vptt:32, r1l

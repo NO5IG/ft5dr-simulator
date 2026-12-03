@@ -3,6 +3,7 @@
    stream continues or a routine lives.  RAM / registers: 24-bit addresses, use them with @sym:32. */
 
 /* --- code --- */
+fw_dial_isr      = 0x002AAE;   /* IRQ10 handler (vector 74): one DIAL encoder edge, posts 0x80 / 0x81 to FFBC17 */
 fw_tick_isr      = 0x002A7E;   /* TPU5 compare match A handler (vector 110): the firmware's 5 ms tick */
 fw_dac_flush     = 0x0035D8;   /* sends every DAC channel whose shadow byte changed; clobbers er1, r2, r6l */
 fw_ptt_scan      = 0x01068E;   /* PTT scanner: reads PORTF bit 7 into r2l */
@@ -29,6 +30,7 @@ fw_frame_len     = 0xFF3D72;   /* word: length of the frame in fw_frame */
 fw_frame         = 0xFF3D74;   /* frame to SUB: type, screen, LEN, header sum, payload from +6 */
 fw_frame_mode_a  = 0xFF3DD3;   /* F1 00 frame, payload 89: band A mode icon */
 fw_frame_mode_b  = 0xFF3E1F;   /* F1 00 frame, payload 165: band B mode icon */
+fw_enc_edge      = 0xFF8170;   /* bit 1: which IRQ10 edge the DIAL handler waits for */
 fw_tx            = 0xFF94C0;   /* 0 receive, 1 transmit, 2 transmission refused */
 fw_tx_state      = 0xFFAADD;   /* transmit state machine: 2 = on the air, 3 = unlocked */
 fw_tx_auto       = 0xFFAADB;   /* requests for firmware-initiated transmissions (APRS beacon) */
@@ -56,6 +58,8 @@ PORTD   = 0xFFFF4C;            /* bits 0-6: BACK PMG V/M GM/X BAND A/B F-MENU, l
 PEDR    = 0xFFFF5D;            /* port E data: synthesizer bus */
 PEDDR   = 0xFFFB8D;
 DADR1   = 0xFFFF69;            /* on-chip D/A channel 1 (sub-tone) */
+ISR     = 0xFFFF36;            /* word: IRQ status, bit 10 = IRQ10F */
+ISCRH   = 0xFFFD68;            /* word: IRQ sense control, bits 5:4 = IRQ10 edge */
 SCR4    = 0xFFFE92;            /* SCI4 (DATA jack): bit 6 RIE, bit 4 RE */
 TSR5    = 0xFFFEF5;            /* TPU5 status: bit 0 TGFA */
 TCSR_3  = 0xFFFEC3;            /* TMR3: bits 1:0 = 3 -> TMO3 toggles at compare match A (beep) */

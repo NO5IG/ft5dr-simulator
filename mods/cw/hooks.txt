@@ -2,6 +2,8 @@
 #
 # Vector 110 (TPU5 TGIA, the tick), table entry at 110 * 4.  Was the firmware's handler 0x2A7E.
 0x0001B8  00002A7E  long:cw_tick
+# Vector 74 (IRQ10, the DIAL encoder).  Was the firmware's handler 0x2AAE.
+0x000128  00002AAE  long:cw_dial
 # TPU5 period (the immediate of "mov.w #0x4e20,r4" at 0x24BA): 20000 counts = 5 ms -> 4000 = 1 ms.
 # cw_tick passes every fifth interrupt on to the firmware's handler.
 0x0024BC  4E20      0FA0

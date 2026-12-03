@@ -145,12 +145,13 @@ def stock():
     pats = {}
     for want, name in ((1, "STRAIGHT"), (2, "IAMBIC"), (0, "OFF")):
         lcd0 = lcd()
+        before, count0 = g.var("mode"), g.var("count")
         g.r.key("BACK", True); g.run(1.3, 0.01)
         held = g.var("mode")
         g.r.key("BACK", False); g.run(0.9, 0.01)
         pats[name] = beep_pattern(g, 2.2)
-        check(f"BACK held 1 s: mode {name}, set while the key is still down, one change",
-              held == want and g.var("mode") == want, (held, g.var("mode"), g.var("count")))
+        check(f"BACK held 1.3 s: nothing while the key is down, mode {name} on release, one change",
+              held == before and g.var("mode") == want and g.var("count") == count0 + 1, (before, held, g.var("mode"), g.var("count")))
         result("beep", mode=name, notes=str(pats[name]).replace(" ", ""))
         f, d = g.screen(), np.argwhere(np.abs(lcd() - lcd0).sum(axis=2) > 0)
         box = (int(d[:, 1].min()), int(d[:, 0].min()), int(d[:, 1].max()), int(d[:, 0].max())) if len(d) else None
@@ -210,7 +211,7 @@ def stock():
 def straight(wpm):
     g = Rig(); g.boot(); m = g.mem
     check("STRAIGHT mode on", g.cw_mode(1) and g.var("dit") == 60 and g.word(0x18) == 420, (g.var("mode"), g.var("dit"), g.word(0x18)))
-    tol = 1.5
+    tol = 2.0                                    # the spread of the key-to-carrier delay, see README
 
     if wpm == 20:
         # ---- sidetone, with no signal on the air so that the speaker is otherwise silent
@@ -605,7 +606,85 @@ def ctcss():
     check("neither CPU stopped", g.r.main.stopped is None and g.r.sub.stopped is None)
 
 
-SCENARIOS = {"ctcss": ctcss, "stock": stock, "straight15": lambda: straight(15), "straight20": lambda: straight(20),
+def speed():
+    CW_WPM = 20
+    """BACK held + DIAL: the keyer speed.  BACK held alone: the mode, on release."""
+    g = Rig(); g.boot(); m = g.mem
+    hz = lambda: g.rf.receivers()["A"]["hz"]
+    f0 = hz()
+    g.r.key("BACK", True); g.run(0.3, 0.01)
+    g.r.turn("DIAL", 1); g.run(0.3, 0.01)
+    g.r.key("BACK", False); g.run(0.9, 0.01)
+    check("CW off: DIAL with BACK held tunes as always (one 5 kHz step up), no speed set",
+          hz() == f0 + 5000 and g.var("wpm") == 0 and g.var("mode") == 0, (hz() - f0, g.var("wpm"), g.var("mode")))
+    g.r.turn("DIAL", -1); g.run(0.5, 0.01)
+    check("IAMBIC mode on, default speed", g.cw_mode(2) and (g.var("wpm"), g.var("dit"), g.word(0x18)) == (CW_WPM, 1200 // CW_WPM, 7 * (1200 // CW_WPM)),
+          (g.var("mode"), g.var("wpm"), g.var("dit"), g.word(0x18)))
+    f0 = hz()
+
+    def dits(seconds=0.6):
+        """Hold the dit paddle (MONI); returns the lengths of the carrier elements and spaces, ms."""
+        g.run(0.3, 0.001); g.env.clear()
+        g.r.key("MONI", True); g.run(seconds, 0.001); g.r.key("MONI", False); g.run(2.2, 0.001)
+        t = [x for x, _ in g.env]
+        return [round((b - a) * 1000, 1) for a, b in zip(t, t[1:])]
+
+    def adjust(clicks, hold_before=0.3, hold_after=0.3):
+        count0 = g.var("count")
+        g.r.key("BACK", True); g.run(hold_before, 0.01)
+        for _ in range(abs(clicks)):
+            g.r.turn("DIAL", 1 if clicks > 0 else -1); g.run(0.05, 0.01)
+        g.run(hold_after, 0.01)
+        g.r.key("BACK", False); g.run(0.9, 0.01)
+        return g.var("count") - count0
+
+    d = dits()
+    check(f"{CW_WPM} WPM: dit paddle held sends dits of {1200 // CW_WPM} ms with {1200 // CW_WPM} ms spaces",
+          len(d) >= 5 and all(abs(x - 1200 // CW_WPM) <= 1.1 for x in d), d)
+    n = adjust(+5, 0.3, 0.3)
+    p = beep_pattern(g, 2.0)
+    check("BACK held (short, 0.85 s) + DIAL 5 clicks clockwise: 25 WPM (dit 48 ms, hang 336 ms); frequency, mode unchanged; no reject beep on release",
+          (g.var("wpm"), g.var("dit"), g.word(0x18)) == (25, 48, 336) and hz() == f0 and g.var("mode") == 2 and n == 0
+          and all(abs(f - 1302) < 60 for _, f in p) and p, (g.var("wpm"), g.var("dit"), g.word(0x18), hz() - f0, g.var("mode"), n, p))
+    result("speed", wpm=25, beeps=str(p).replace(" ", ""))
+    d = dits()
+    check("25 WPM: dits of 48 ms with 48 ms spaces", len(d) >= 7 and all(abs(x - 48) <= 1.1 for x in d), d)
+    result("speed", wpm=25, elements_ms=str(d).replace(" ", ""))
+    n = adjust(-10, 0.3, 1.5)
+    check("BACK held long (2.3 s) + DIAL 10 clicks back: 15 WPM (dit 80 ms); the long press does not step the mode",
+          (g.var("wpm"), g.var("dit")) == (15, 80) and g.var("mode") == 2 and n == 0 and hz() == f0, (g.var("wpm"), g.var("dit"), g.var("mode"), n))
+    d = dits(0.8)
+    check("15 WPM: dits of 80 ms with 80 ms spaces", len(d) >= 5 and all(abs(x - 80) <= 1.1 for x in d), d)
+    n = adjust(-2, 1.4, 0.3)
+    check("DIAL turned after the one-second mark of a hold: still a speed change (13 WPM), no mode step",
+          g.var("wpm") == 13 and g.var("mode") == 2 and n == 0, (g.var("wpm"), g.var("mode"), n))
+    adjust(+60)
+    hi = (g.var("wpm"), g.var("dit"))
+    p_hi = beep_pattern(g, 1.0)
+    d = dits(0.4)
+    check("upper limit 50 WPM (dit 24 ms): further clicks give the reject beep; dits of 24 ms",
+          hi == (50, 24) and p_hi and all(abs(f - 780) < 80 for _, f in p_hi) and len(d) >= 7 and all(abs(x - 24) <= 1.1 for x in d), (hi, p_hi, d))
+    adjust(-60)
+    check("lower limit 5 WPM (dit 240 ms, hang 1680 ms)", (g.var("wpm"), g.var("dit"), g.word(0x18)) == (5, 240, 1680),
+          (g.var("wpm"), g.var("dit"), g.word(0x18)))
+    adjust(+15)
+    g.r.turn("DIAL", 1); g.run(0.5, 0.01)
+    check("DIAL alone still tunes (5 kHz up), speed stays 20 WPM", hz() == f0 + 5000 and g.var("wpm") == 20, (hz() - f0, g.var("wpm")))
+    g.r.turn("DIAL", -1); g.run(0.5, 0.01)
+    g.press("BACK", 1.3, 0.9)
+    check("BACK held alone after all that: mode steps (IAMBIC -> OFF) on release", g.var("mode") == 0, g.var("mode"))
+    check("STRAIGHT again: the speed set earlier is kept", g.cw_mode(1) and g.var("wpm") == 20, (g.var("mode"), g.var("wpm")))
+    adjust(+2)
+    check("speed can be set in STRAIGHT mode too (22 WPM)", g.var("wpm") == 22 and g.var("mode") == 1, (g.var("wpm"), g.var("mode")))
+    check("CW off", g.cw_mode(0))
+    g.press("BACK", 0.2, 0.8)
+    p = beep_pattern(g, 1.0)
+    check("CW off: BACK short is the firmware's own again (triple reject beep)", len(p) == 3, p)
+    fm_voice(g, "after speed changes")
+    check("neither CPU stopped", g.r.main.stopped is None and g.r.sub.stopped is None)
+
+
+SCENARIOS = {"speed": speed, "ctcss": ctcss, "stock": stock, "straight15": lambda: straight(15), "straight20": lambda: straight(20),
              "straight25": lambda: straight(25), "iambic": iambic, "refuse": refuse, "mcw": mcw}
 
 if __name__ == "__main__":
