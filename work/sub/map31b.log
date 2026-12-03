@@ -1,0 +1,75 @@
+waiting for another Nix process to finish fetching input 'git+file:///home/grahamc/ft5dr'......
+error (ignored): SQLite database '/home/grahamc/.cache/nix/eval-cache-v6/de7484b530855b89aa70ba5808e1de1f0b438db38d45a0193418192c4600ad8f.sqlite' is busy
+145 val=31 no change
+146 val=31 no change
+147 val=31 no change
+148 val=31 no change
+149 val=31 changed      3 px bbox x 292-294 y 143-143
+  baseline not restored
+150 val=31 changed   4806 px bbox x 41-254 y 123-160
+151 val=31 changed   3084 px bbox x 107-254 y 123-160
+152 val=31 changed   1284 px bbox x 187-247 y 123-160
+153 val=31 changed    354 px bbox x 253-285 y 141-160
+154 val=31 no change
+155 val=31 changed      3 px bbox x 292-294 y 143-143
+  baseline not restored
+156 val=31 no change
+157 val=31 no change
+158 val=31 no change
+159 val=31 no change
+160 val=31 no change
+161 val=31 no change
+162 val=31 no change
+163 val=31 no change
+164 val=31 no change
+165 val=31 changed    847 px bbox x 276-319 y 121-160
+166 val=31 changed    450 px bbox x 228-317 y 175-179
+167 val=31 no change
+168 val=31 no change
+169 val=31 changed    800 px bbox x 28-176 y 172-179
+170 val=31 no change
+171 val=31 no change
+172 val=31 no change
+173 val=31 no change
+174 val=31 changed    579 px bbox x 270-319 y 121-138
+  baseline not restored
+175 val=31 changed    500 px bbox x 273-319 y 121-138
+  baseline not restored
+176 val=31 no change
+177 val=31 no change
+178 val=31 no change
+  baseline not restored
+179 val=31 changed   4399 px bbox x 0-319 y 125-181
+  baseline not restored
+180 val=31 no change
+181 val=31 no change
+182 val=31 no change
+183 val=31 no change
+184 val=31 no change
+185 val=31 no change
+186 val=31 no change
+187 val=31 no change
+188 val=31 no change
+189 val=31 no change
+190 val=31 no change
+191 val=31 no change
+192 val=31 no change
+193 val=31 no change
+194 val=31 no change
+195 val=31 no change
+196 val=31 no change
+197 val=31 no change
+198 val=31 no change
+199 val=31 no change
+200 val=31 no change
+201 val=31 no change
+202 val=31 no change
+203 val=31 no change
+204 val=31 no change
+205 val=31 no change
+206 val=31 no change
+207 val=31 no change
+208 val=31 no change
+209 val=31 no change
+210 val=31 no change
+211 val=31 no change

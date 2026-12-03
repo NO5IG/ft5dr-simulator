@@ -1,0 +1,257 @@
+== bab0
+   1074a:	6a	#0x3,@0xbab0:16
+   10752:	6a	#0x3,@0xbab0:16
+   49d6e:	6a	#0x0,@0xbab0:16
+   49e66:	6a	#0x1,@0xbab0:16
+   49f4a:	6a	#0x2,@0xbab0:16
+   4a042:	6a	#0x5,@0xbab0:16
+   4a156:	6a	#0x3,@0xbab0:16
+   4a16c:	6a	#0x3,@0xbab0:16
+   4a18a:	6a	#0x3,@0xbab0:16
+   4a262:	6a	#0x4,@0xbab0:16
+   715f0:	6a	#0x0,@0xbab0:16
+   715fa:	6a	#0x0,@0xbab0:16
+   716bc:	6a	#0x0,@0xbab0:16
+   716c4:	6a	#0x0,@0xbab0:16
+   71776:	6a	#0x0,@0xbab0:16
+   71780:	6a	#0x0,@0xbab0:16
+   717c2:	6a	#0x0,@0xbab0:16
+   717cc:	6a	#0x0,@0xbab0:16
+   71806:	6a	#0x0,@0xbab0:16
+   71810:	6a	#0x0,@0xbab0:16
+   7184a:	6a	#0x0,@0xbab0:16
+   71854:	6a	#0x0,@0xbab0:16
+   71896:	6a	#0x0,@0xbab0:16
+   7189e:	6a	#0x0,@0xbab0:16
+   7196c:	6a	#0x0,@0xbab0:16
+   71974:	6a	#0x0,@0xbab0:16
+   71ac0:	6a	#0x0,@0xbab0:16
+   71ac8:	6a	#0x0,@0xbab0:16
+   71b52:	6a	#0x0,@0xbab0:16
+   71b5a:	6a	#0x0,@0xbab0:16
+   71d7a:	6a	#0x1,@0xbab0:16
+   71d84:	6a	#0x1,@0xbab0:16
+   71de0:	6a	#0x1,@0xbab0:16
+   71de8:	6a	#0x1,@0xbab0:16
+   74940:	6a	#0x2,@0xbab0:16
+   74948:	6a	#0x2,@0xbab0:16
+   749c4:	6a	#0x2,@0xbab0:16
+   749cc:	6a	#0x2,@0xbab0:16
+   74ada:	6a	#0x2,@0xbab0:16
+   74ae2:	6a	#0x2,@0xbab0:16
+== bab1
+    df2a:	6a	#0x1,@0xbab1:16
+    df32:	6a	#0x1,@0xbab1:16
+   2cad4:	6a	#0x2,@0xbab1:16
+   2d6e6:	6a	#0x6,@0xbab1:16
+   2d6f6:	6a	#0x6,@0xbab1:16
+   2d76e:	6a	#0x6,@0xbab1:16
+   2d77e:	6a	#0x6,@0xbab1:16
+   2d95a:	6a	#0x6,@0xbab1:16
+   2d96a:	6a	#0x6,@0xbab1:16
+   49aa2:	6a	#0x6,@0xbab1:16
+   49cf6:	6a	#0x6,@0xbab1:16
+   66c7c:	6a	#0x6,@0xbab1:16
+   66d2c:	6a	#0x6,@0xbab1:16
+   66dc4:	6a	#0x6,@0xbab1:16
+   66e10:	6a	#0x6,@0xbab1:16
+   66ff8:	6a	#0x6,@0xbab1:16
+   67046:	6a	#0x6,@0xbab1:16
+   670ac:	6a	#0x6,@0xbab1:16
+   670ca:	6a	#0x6,@0xbab1:16
+   6711e:	6a	#0x6,@0xbab1:16
+   671f6:	6a	#0x6,@0xbab1:16
+   67290:	6a	#0x6,@0xbab1:16
+   672c0:	6a	#0x6,@0xbab1:16
+   6a68c:	6a	#0x6,@0xbab1:16
+   6a698:	6a	#0x6,@0xbab1:16
+   6a6c6:	6a	#0x6,@0xbab1:16
+   6a6e8:	6a	#0x6,@0xbab1:16
+   6afec:	6a	#0x6,@0xbab1:16
+   7070e:	6a	#0x6,@0xbab1:16
+   707da:	6a	#0x6,@0xbab1:16
+   7093c:	6a	#0x6,@0xbab1:16
+   70a22:	6a	#0x6,@0xbab1:16
+   71072:	6a	#0x6,@0xbab1:16
+   71122:	6a	#0x6,@0xbab1:16
+   71130:	6a	#0x6,@0xbab1:16
+   711f6:	6a	#0x6,@0xbab1:16
+   714bc:	6a	#0x2,@0xbab1:16
+   714e6:	6a	#0x2,@0xbab1:16
+   715b2:	6ab	r4l,@0xbab1:16
+   71628:	6a	#0x0,@0xbab1:16
+== 813e
+    7e70:	6ab	@0x813e:16,r4l
+   4654c:	6ab	r4l,@0x813e:16
+   493c6:	6ab	@0x813e:16,r4l
+   496b4:	6ab	@0x813e:16,r4l
+   496d4:	6ab	r4l,@0x813e:16
+   497c4:	6ab	r4l,@0x813e:16
+   51996:	6ab	@0x813e:16,r4l
+   7493a:	6ab	@0x813e:16,r4l
+== 813f
+    a1bc:	7al	#0xff813f,er5
+   46552:	6ab	r4l,@0x813f:16
+   496c4:	7al	#0xff813f,er6
+   497b4:	7al	#0xff813f,er6
+   5199c:	7al	#0xff813f,er5
+   76680:	7al	#0xff813f,er5
+== bbfc
+   27fae:	6bw	@0xbbfc:16,r4
+   27ffc:	6bw	r4,@0xbbfc:16
+   496a4:	7al	#0xffbbfc,er6
+== bbfd
+== bbfe
+== bbff
+== bc00
+== bc01
+== bc02
+   496be:	7al	#0xffbc02,er5
+== bc03
+== bc04
+== bc05
+   28008:	6ab	@0xbc05:16,r4h
+   28024:	6ab	@0xbc05:16,r4h
+   2c7d6:	6ab	@0xbc05:16,r4h
+   2c86a:	6ab	@0xbc05:16,r4h
+   2c8ae:	6ab	@0xbc05:16,r4h
+== bc06
+   2800c:	6ab	@0xbc06:16,r4l
+   28028:	6ab	@0xbc06:16,r4l
+   2c7da:	6ab	@0xbc06:16,r4l
+   2c86e:	6ab	@0xbc06:16,r4l
+   2c8b2:	6ab	@0xbc06:16,r4l
+== bc07
+   28000:	6ab	@0xbc07:16,r2l
+== bc08
+   28016:	01l	@0xbc08:16,er2
+   2805a:	01l	@0xbc08:16,er2
+== bc09
+== bc0a
+== bc0b
+== bc0c
+== bc0d
+== bc14
+    489a:	6a	#0x1,@0xbc14:16
+    8efa:	6a	#0x0,@0xbc14:16
+    96be:	6a	#0x2,@0xbc14:16
+   116c2:	6a	#0x2,@0xbc14:16
+   2a400:	6a	#0x2,@0xbc14:16
+   2a41a:	6a	#0x2,@0xbc14:16
+   2a432:	6a	#0x2,@0xbc14:16
+   2aff2:	6a	#0x1,@0xbc14:16
+   2b004:	6a	#0x1,@0xbc14:16
+   34b0c:	6a	#0x1,@0xbc14:16
+   49352:	6a	#0x2,@0xbc14:16
+   49b70:	6a	#0x2,@0xbc14:16
+   49baa:	6a	#0x2,@0xbc14:16
+== bc18
+    4710:	6ab	@0xbc18:16,r4l
+    4756:	6ab	@0xbc18:16,r4l
+    577a:	6ab	@0xbc18:16,r4l
+    6aba:	6ab	@0xbc18:16,r4l
+    82f8:	6ab	@0xbc18:16,r4l
+    b490:	6ab	@0xbc18:16,r4l
+    bb0a:	6ab	@0xbc18:16,r4l
+    bcac:	6ab	r4l,@0xbc18:16
+    dbfc:	6ab	@0xbc18:16,r4l
+   464ca:	6ab	r4l,@0xbc18:16
+   4a2e8:	6ab	r4l,@0xbc18:16
+   57f80:	6ab	@0xbc18:16,r4l
+   58002:	6ab	@0xbc18:16,r4l
+   5807e:	6ab	@0xbc18:16,r4l
+   5822c:	6ab	@0xbc18:16,r4l
+   58286:	6ab	@0xbc18:16,r4l
+   74964:	6ab	@0xbc18:16,r4l
+   74d94:	6ab	@0xbc18:16,r4l
+   752cc:	6ab	@0xbc18:16,r4l
+   756ce:	6ab	@0xbc18:16,r4l
+   756fe:	6ab	@0xbc18:16,r4l
+   75750:	6ab	@0xbc18:16,r4l
+== 9548
+   4935a:	6ab	@0x9548:16,r4l
+   49368:	6ab	r4l,@0x9548:16
+== bac6
+   493b4:	6bw	r4,@0xbac6:16
+== bc94
+   498a6:	6bw	r4,@0xbc94:16
+== bbaf
+   10758:	6ab	@0xbbaf:16,r4l
+   4a160:	6ab	r4l,@0xbbaf:16
+   4a17e:	6ab	r4h,@0xbbaf:16
+   4a192:	6ab	r4l,@0xbbaf:16
+== bbb0
+   4a26c:	6ab	r4l,@0xbbb0:16
+== bbb9
+   49f6c:	6ab	r4l,@0xbbb9:16
+   4a078:	6ab	r4l,@0xbbb9:16
+   74d68:	6ab	@0xbbb9:16,r4l
+   75636:	6ab	r4l,@0xbbb9:16
+   7566c:	6ab	r4l,@0xbbb9:16
+   75678:	6ab	@0xbbb9:16,r4l
+   756aa:	6ab	r4l,@0xbbb9:16
+   75706:	6ab	r4l,@0xbbb9:16
+   7571c:	6ab	@0xbbb9:16,r4l
+   7577a:	6ab	@0xbbb9:16,r4l
+== baf5
+   49e70:	6ab	r4l,@0xbaf5:16
+   71da6:	6ab	@0xbaf5:16,r4l
+   71db6:	6ab	@0xbaf5:16,r4l
+   71dc6:	6ab	@0xbaf5:16,r4l
+   71df4:	6ab	@0xbaf5:16,r4l
+== aaf2
+    dc9c:	6ab	@0xaaf2:16,r3l
+    dd4c:	6ab	@0xaaf2:16,r3l
+    dd6e:	6ab	@0xaaf2:16,r3l
+    dda6:	6ab	@0xaaf2:16,r3l
+    ddc8:	6ab	@0xaaf2:16,r4l
+    dde0:	6ab	@0xaaf2:16,r4l
+    ec68:	6ab	r4l,@0xaaf2:16
+   164fc:	6ab	@0xaaf2:16,r4l
+   19e8e:	6ab	@0xaaf2:16,r2l
+   2e024:	6ab	@0xaaf2:16,r4l
+   2e14c:	6ab	@0xaaf2:16,r4l
+   3f30a:	7al	#0xffaaf2,er1
+   3f328:	7al	#0xffaaf2,er1
+   4a04c:	6ab	r4l,@0xaaf2:16
+   4a058:	6ab	r4l,@0xaaf2:16
+   74a50:	6ab	@0xaaf2:16,r4l
+   74a82:	6ab	@0xaaf2:16,r4l
+   74a88:	6ab	r4l,@0xaaf2:16
+   74aba:	6ab	r4l,@0xaaf2:16
+   74bd0:	6ab	@0xaaf2:16,r4l
+   74bd8:	6ab	r4l,@0xaaf2:16
+   750e4:	6ab	@0xaaf2:16,r4l
+   750ec:	6ab	r4l,@0xaaf2:16
+   7516e:	6ab	r4l,@0xaaf2:16
+== bb8f
+   49f5a:	7al	#0xffbb8f,er6
+   748fa:	6ab	r4l,@0xbb8f:16
+   7494e:	6ab	@0xbb8f:16,r4l
+   749d2:	6ab	@0xbb8f:16,r4l
+   74ae8:	6ab	@0xbb8f:16,r4l
+   74b30:	6ab	@0xbb8f:16,r4l
+   74b78:	6ab	@0xbb8f:16,r4l
+   74bc2:	6ab	@0xbb8f:16,r4l
+   74f92:	6ab	@0xbb8f:16,r4l
+   7501e:	6ab	@0xbb8f:16,r4l
+   75028:	6ab	@0xbb8f:16,r4l
+   7505e:	6ab	@0xbb8f:16,r4l
+   75068:	6ab	@0xbb8f:16,r4l
+   7511c:	6ab	@0xbb8f:16,r4l
+   75162:	6ab	@0xbb8f:16,r4l
+   751ca:	6ab	@0xbb8f:16,r4l
+   7524c:	6ab	@0xbb8f:16,r4l
+== 5010
+   49d7a:	7al	#0xff5010,er6
+   57f4c:	7al	#0xff5010,er2
+   57f6c:	7al	#0xff5010,er4
+   61856:	7al	#0xff5010,er2
+   61886:	7al	#0xff5010,er4
+   70e52:	7al	#0xff5010,er5
+   71606:	7al	#0xff5010,er5
+   7178e:	7al	#0xff5010,er5
+   717da:	7al	#0xff5010,er5
+   71862:	7al	#0xff5010,er5
+   71982:	7al	#0xff5010,er5
+   71bc6:	7al	#0xff5010,er5

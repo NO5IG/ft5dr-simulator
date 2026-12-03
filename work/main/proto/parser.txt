@@ -1,0 +1,5449 @@
+   46800: cmp.b #0x5,r3h
+   46802: bcs .+2 (0x46806)
+   46804: inc r3l
+   46806: mov.l #0x0,er4
+   4680c: mov.b r3l,r4l
+   4680e: mov.l @er7+,er2
+   46812: mov.l er4,@-er7
+   46816: jsr @0x4d90c:24
+   4681a: mov.w #0xa,r4
+   4681e: mulxu.w r4,er3
+   46820: mov.l @er7+,er4
+   46824: add.l er4,er3
+   46826: mov.b @0xa91d:16,r4l
+   4682a: cmp.b #0x2,r4l
+   4682c: beq .+8 (0x46836)
+   4682e: mov.l #0x73c,er4
+   46834: bra .+6 (0x4683c)
+   46836: mov.l #0x47e,er4
+   4683c: jsr @0x42054:24
+   46840: mov.w #0x2710,r4
+   46844: divxu.w r4,er3
+   46846: cmp.w #0x1388,e3
+   4684a: bcs .+2 (0x4684e)
+   4684c: inc.w #1,r3
+   4684e: mov.w #0x0,e3
+   46852: rts 
+   46854: mov.b @0xa903:16,r4l
+   46858: bne .+8 (0x46862)
+   4685a: jsr @0x46730:24
+   4685e: jsr @0x466bc:24
+   46862: rts 
+   46864: stm.l er4-er5,@-sp
+   46868: mov.b @0xf614:16,r5l
+   4686c: mov.b r5l,r5h
+   4686e: and.b #0x38,r5l
+   46870: bne .+46 (0x468a0)
+   46872: and.b #0x87,r5h
+   46874: mov.b r5h,@0xf614:16
+   46878: mov.b @0xf615:16,r5l
+   4687c: mov.l @0x8146:16,er4
+   46882: mov.b r5l,@er4
+   46884: adds #1,er4
+   46886: cmp.l #0xff3c6b,er4
+   4688c: bcs .+6 (0x46894)
+   4688e: mov.l #0xff306a,er4
+   46894: mov.l er4,@0x8146:16
+   4689a: ldm.l @sp+,er4-er5
+   4689e: rte 
+   468a0: mov.b r5h,r5l
+   468a2: and.b #0xc7,r5l
+   468a4: mov.b r5l,@0xf614:16
+   468a8: mov.b r5h,r5l
+   468aa: and.b #0x40,r5l
+   468ac: bne .+4 (0x468b2)
+   468ae: and.b #0x10,r5h
+   468b0: beq .+4 (0x468b6)
+   468b2: mov.b @0xf615:16,r5l
+   468b6: ldm.l @sp+,er4-er5
+   468ba: rte 
+   468bc: bnot #0x7,@0x8abe:16
+   468c2: mov.w #0xffff,r4
+   468c6: mov.w r4,@0x9d34:16
+   468ca: jsr @0x19abe:24
+   468ce: rts 
+   468d0: bld #0x0,@0xa9f3:16
+   468d6: bist #0x0,@0xa9f4:16
+   468dc: bra .+16 (0x468ee)
+   468de: jsr @0x158a8:24
+   468e2: beq .+26 (0x468fe)
+   468e4: mov.b #0x0,r4l
+   468e6: btst #0x5,@0x8abe:16
+   468ec: bne .+12 (0x468fa)
+   468ee: mov.l #0x46900,er6
+   468f4: jsr @0x41d2c:24
+   468f8: bra .+4 (0x468fe)
+   468fa: jsr @0x426e4:24
+   468fe: rts 
+   46900: .word H'0,H'1
+   46902: .word H'0,H'ff
+   46904: addx #0x2e,r5l
+   46906: bnot #0x5,@0x8abe:16
+   4690c: jsr @0x19abe:24
+   46910: bra .+22 (0x46928)
+   46912: btst #0x5,@0x8abe:16
+   46918: beq .+10 (0x46924)
+   4691a: bclr #0x5,@0x8abe:16
+   46920: jsr @0x19abe:24
+   46924: jsr @0x426e4:24
+   46928: rts 
+   4692a: rts 
+   4692c: mov.l #0x46a68,er5
+   46932: mov.l #0xffb062,er6
+   46938: mov.w @er5+,r4
+   4693a: mov.b #0x0,r3h
+   4693c: mov.b @0xa91f:16,r3l
+   46940: mulxu.w r4,er3
+   46942: add.l er3,er5
+   46944: eepmov.w 
+   46948: mov.w r4,r4
+   4694a: bne .-8 (0x46944)
+   4694c: mov.b #0x20,r4l
+   4694e: mov.b r4l,@0x9c7b:16
+   46952: mov.b @0x9c86:16,r3l
+   46956: mov.l #0xff9c7b,er5
+   4695c: bra .+42 (0x46988)
+   4695e: mov.l #0x46a86,er5
+   46964: mov.l #0xffb062,er6
+   4696a: mov.w @er5+,r4
+   4696c: mov.b #0x0,r3h
+   4696e: mov.b @0xa91f:16,r3l
+   46972: mulxu.w r4,er3
+   46974: add.l er3,er5
+   46976: eepmov.w 
+   4697a: mov.w r4,r4
+   4697c: bne .-8 (0x46976)
+   4697e: mov.b @0x9c93:16,r3l
+   46982: mov.l #0xff9c88,er5
+   46988: btst #0x7,@0x9d2c:16
+   4698e: beq .+116 (0x46a04)
+   46990: mov.w @0x9c68:16,r4
+   46994: bmi .+110 (0x46a04)
+   46996: btst #0x5,@0x9d2c:16
+   4699c: bne .+28 (0x469ba)
+   4699e: bclr #0x7,@0xa9fd:16
+   469a4: btst #0x0,@0xa9fd:16
+   469aa: beq .+88 (0x46a04)
+   469ac: mov.b @0x9c95:16,r4l
+   469b0: cmp.b #0x30,r4l
+   469b2: beq .+6 (0x469ba)
+   469b4: bset #0x5,@0x9d2c:16
+   469ba: mov.b r3l,@0xb062:16
+   469be: mov.l #0xffb064,er6
+   469c4: mov.b @er5+,r3l
+   469c6: mov.b r3l,@er6
+   469c8: adds #1,er6
+   469ca: mov.b @er5+,r3l
+   469cc: mov.b r3l,@er6
+   469ce: adds #1,er6
+   469d0: mov.b @er5+,r3l
+   469d2: mov.b r3l,@er6
+   469d4: adds #1,er6
+   469d6: mov.l #0xffb068,er6
+   469dc: mov.b @er5+,r3l
+   469de: mov.b r3l,@er6
+   469e0: adds #1,er6
+   469e2: mov.b @er5+,r3l
+   469e4: mov.b r3l,@er6
+   469e6: adds #1,er6
+   469e8: adds #1,er5
+   469ea: mov.l er5,er2
+   469ec: jsr @0x4d92a:24
+   469f0: mov.l #0xffb06b,er6
+   469f6: mov.b @0xa91f:16,r4l
+   469fa: beq .+4 (0x46a00)
+   469fc: bsr .+8 (0x46a06)
+   469fe: bra .+4 (0x46a04)
+   46a00: jsr @0x54abc:24
+   46a04: rts 
+   46a06: mov.w r3,r3
+   46a08: beq .+26 (0x46a24)
+   46a0a: mov.w #0x3c,r4
+   46a0e: mulxu.w r4,er3
+   46a10: mov.w #0x3e8,r4
+   46a14: divxu.w r4,er3
+   46a16: cmp.w #0x3b,r3
+   46a1a: beq .+8 (0x46a24)
+   46a1c: cmp.w #0x1f4,e3
+   46a20: bcs .+2 (0x46a24)
+   46a22: inc.w #1,r3
+   46a24: jsr @0x54aac:24
+   46a28: rts 
+   46a2a: mov.w r3,r3
+   46a2c: beq .+26 (0x46a48)
+   46a2e: mov.w #0x3c,r4
+   46a32: mulxu.w r4,er3
+   46a34: mov.w #0x3e8,r4
+   46a38: divxu.w r4,er3
+   46a3a: cmp.w #0x3b,r3
+   46a3e: beq .+8 (0x46a48)
+   46a40: cmp.w #0x1f4,e3
+   46a44: bcs .+2 (0x46a48)
+   46a46: inc.w #1,r3
+   46a48: rts 
+   46a4a: .word H'0,H'e
+   46a4c: mov.b @0x20:8,r0h
+   46a4e: mov.b @0x20:8,r0h
+   46a50: mov.b @0x6:8,r0h
+   46a52: mov.b @0x20:8,r0h
+   46a54: mov.b @0x20:8,r6l
+   46a56: mov.b @0x20:8,r0h
+   46a58: mov.b @0xff:8,r7h
+   46a5a: mov.b @0x20:8,r0h
+   46a5c: mov.b @0x20:8,r0h
+   46a5e: mov.b @0x6:8,r0h
+   46a60: mov.b @0x20:8,r0h
+   46a62: mov.b @0x20:8,r7h
+   46a64: mov.b @0x22:8,r0h
+   46a66: mov.b @0xff:8,r0h
+   46a68: .word H'0,H'e
+   46a6a: mov.b @0x20:8,r0h
+   46a6c: mov.b @0x2d:8,r0h
+   46a6e: mov.b @0x6:8,r5l
+   46a70: mov.b @0x2d:8,r5l
+   46a72: mov.b @0x2d:8,r6l
+   46a74: mov.b @0x2d:8,r5l
+   46a76: mov.b @0xff:8,r7h
+   46a78: mov.b @0x20:8,r0h
+   46a7a: mov.b @0x2d:8,r0h
+   46a7c: mov.b @0x6:8,r5l
+   46a7e: mov.b @0x2d:8,r5l
+   46a80: mov.b @0x2d:8,r7h
+   46a82: mov.b @0x22:8,r5l
+   46a84: mov.b @0xff:8,r0h
+   46a86: .word H'0,H'e
+   46a88: mov.b @0x20:8,r0h
+   46a8a: mov.b @0x2d:8,r5l
+   46a8c: mov.b @0x6:8,r5l
+   46a8e: mov.b @0x2d:8,r5l
+   46a90: mov.b @0x2d:8,r6l
+   46a92: mov.b @0x2d:8,r5l
+   46a94: mov.b @0xff:8,r7h
+   46a96: mov.b @0x20:8,r0h
+   46a98: mov.b @0x2d:8,r5l
+   46a9a: mov.b @0x6:8,r5l
+   46a9c: mov.b @0x2d:8,r5l
+   46a9e: mov.b @0x2d:8,r7h
+   46aa0: mov.b @0x22:8,r5l
+   46aa2: mov.b @0xff:8,r0h
+   46aa4: bclr #0x1,@0x9d2c:16
+   46aaa: bclr #0x2,@0x9d2c:16
+   46ab0: mov.l #0xff9c71,er2
+   46ab6: jsr @0x4d948:24
+   46aba: mov.w r3,e1
+   46abc: mov.l #0xff9c73,er2
+   46ac2: jsr @0x4d948:24
+   46ac6: mov.w r3,r1
+   46ac8: mov.b @0x8bc9:16,r3l
+   46acc: shll.b r3l
+   46ace: and.l #0xff,er3
+   46ad4: mov.w @(0x46f10:32,er3),r2
+   46adc: mov.b @0x8bc9:16,r4l
+   46ae0: cmp.b #0x1a,r4l
+   46ae2: bcs .+78 (0x46b32)
+   46ae4: beq .+152 (0x46b80)
+   46ae8: mov.b r2l,r4l
+   46aea: beq .+40 (0x46b14)
+   46aec: add.w #0x1e,r1
+   46af0: cmp.w #0x3c,r1
+   46af4: bcs .+30 (0x46b14)
+   46af6: sub.w #0x3c,r1
+   46afa: add.w #0x1,e1
+   46afe: cmp.w #0x18,e1
+   46b02: bcs .+16 (0x46b14)
+   46b04: sub.w #0x18,e1
+   46b08: bset #0x1,@0x9d2c:16
+   46b0e: bclr #0x2,@0x9d2c:16
+   46b14: mov.b r2h,r4l
+   46b16: mov.b #0x0,r4h
+   46b18: add.w r4,e1
+   46b1a: cmp.w #0x18,e1
+   46b1e: bcs .+96 (0x46b80)
+   46b20: sub.w #0x18,e1
+   46b24: bset #0x1,@0x9d2c:16
+   46b2a: bclr #0x2,@0x9d2c:16
+   46b30: bra .+78 (0x46b80)
+   46b32: mov.b r2l,r4l
+   46b34: beq .+44 (0x46b62)
+   46b36: sub.w #0x1e,r1
+   46b3a: bpl .+38 (0x46b62)
+   46b3c: neg.w r1
+   46b3e: mov.w #0x3c,r4
+   46b42: sub.w r1,r4
+   46b44: mov.w r4,r1
+   46b46: sub.w #0x1,e1
+   46b4a: bpl .+22 (0x46b62)
+   46b4c: neg.w e1
+   46b4e: mov.w #0x18,r4
+   46b52: sub.w e1,r4
+   46b54: mov.w r4,e1
+   46b56: bset #0x1,@0x9d2c:16
+   46b5c: bset #0x2,@0x9d2c:16
+   46b62: mov.b r2h,r4l
+   46b64: mov.b #0x0,r4h
+   46b66: sub.w r4,e1
+   46b68: bpl .+22 (0x46b80)
+   46b6a: neg.w e1
+   46b6c: mov.w #0x18,r4
+   46b70: sub.w e1,r4
+   46b72: mov.w r4,e1
+   46b74: bset #0x1,@0x9d2c:16
+   46b7a: bset #0x2,@0x9d2c:16
+   46b80: mov.w e1,r3
+   46b82: mov.b r3l,@0x9de0:16
+   46b86: mov.w r1,r3
+   46b88: mov.b r3l,@0x9de1:16
+   46b8c: mov.l #0xff9c75,er2
+   46b92: jsr @0x4d948:24
+   46b96: mov.b r3l,@0x9de2:16
+   46b9a: rts 
+   46b9c: jsr @0x46aa4:24
+   46ba0: mov.b #0x8,r4l
+   46ba2: mov.b #0x0,r4h
+   46ba4: mov.l #0xffa9ca,er5
+   46baa: mov.l #0xffa9d2,er6
+   46bb0: eepmov.w 
+   46bb4: mov.w r4,r4
+   46bb6: bne .-8 (0x46bb0)
+   46bb8: btst #0x1,@0x9d2c:16
+   46bbe: bne .+8 (0x46bc8)
+   46bc0: btst #0x0,@0x9d2c:16
+   46bc6: bne .+36 (0x46bec)
+   46bc8: jsr @0x46c4e:24
+   46bcc: mov.l #0xff9ddc,er5
+   46bd2: bsr .+94 (0x46c32)
+   46bd4: mov.b #0x3,r4l
+   46bd6: mov.b #0x0,r4h
+   46bd8: mov.l #0xff9ddc,er5
+   46bde: mov.l #0xffa9d2,er6
+   46be4: eepmov.w 
+   46be8: mov.w r4,r4
+   46bea: bne .-8 (0x46be4)
+   46bec: mov.l #0xff9de0,er5
+   46bf2: bsr .+62 (0x46c32)
+   46bf4: mov.b #0x0,r4l
+   46bf6: mov.b r4l,@0x9de3:16
+   46bfa: mov.b #0x4,r4l
+   46bfc: mov.b #0x0,r4h
+   46bfe: mov.l #0xff9de0,er5
+   46c04: mov.l #0xffa9d6,er6
+   46c0a: eepmov.w 
+   46c0e: mov.w r4,r4
+   46c10: bne .-8 (0x46c0a)
+   46c12: mov.b #0x7,r6l
+   46c14: mov.b #0x64,r2l
+   46c16: mov.l #0xffa9d2,er5
+   46c1c: jsr @0x40e50:24
+   46c20: mov.l #0xffa9ca,er5
+   46c26: jsr @0x40d6e:24
+   46c2a: bset #0x0,@0x9d2c:16
+   46c30: rts 
+   46c32: mov.b #0xa,r4l
+   46c34: mov.b #0x3,r6l
+   46c36: mov.b @er5,r3l
+   46c38: beq .+10 (0x46c44)
+   46c3a: mov.b #0x0,r3h
+   46c3c: divxu.b r4l,r3
+   46c3e: shll.b #2,r3l
+   46c40: shll.b #2,r3l
+   46c42: or.b r3h,r3l
+   46c44: mov.b r3l,@er5
+   46c46: adds #1,er5
+   46c48: dec.b r6l
+   46c4a: bne .-22 (0x46c36)
+   46c4c: rts 
+   46c4e: mov.l #0xff9d0c,er2
+   46c54: jsr @0x4d948:24
+   46c58: mov.b r3l,@0x9ddc:16
+   46c5c: mov.l #0xff9d0a,er2
+   46c62: jsr @0x4d948:24
+   46c66: mov.b r3l,@0x9ddd:16
+   46c6a: mov.l #0xff9d08,er2
+   46c70: jsr @0x4d948:24
+   46c74: mov.b r3l,@0x9dde:16
+   46c78: btst #0x1,@0x9d2c:16
+   46c7e: beq .+152 (0x46d1a)
+   46c82: bclr #0x1,@0x9d2c:16
+   46c88: mov.b @0x9ddd:16,r5l
+   46c8c: and.l #0xff,er5
+   46c92: btst #0x2,@0x9d2c:16
+   46c98: bne .+60 (0x46cd6)
+   46c9a: mov.b @(0x46d34:32,er5),r4l
+   46ca2: cmp.b #0x1d,r4l
+   46ca4: bne .+2 (0x46ca8)
+   46ca6: bsr .+116 (0x46d1c)
+   46ca8: cmp.b r4l,r3l
+   46caa: bcs .+34 (0x46cce)
+   46cac: mov.b @0x9ddd:16,r5l
+   46cb0: cmp.b #0xc,r5l
+   46cb2: bcs .+18 (0x46cc6)
+   46cb4: mov.b @0x9ddc:16,r5h
+   46cb8: cmp.b #0x63,r5h
+   46cba: bcs .+2 (0x46cbe)
+   46cbc: mov.b #0x7,r5h
+   46cbe: inc r5h
+   46cc0: mov.b r5h,@0x9ddc:16
+   46cc4: mov.b #0x0,r5l
+   46cc6: inc r5l
+   46cc8: mov.b r5l,@0x9ddd:16
+   46ccc: mov.b #0x0,r3l
+   46cce: inc r3l
+   46cd0: mov.b r3l,@0x9dde:16
+   46cd4: bra .+68 (0x46d1a)
+   46cd6: cmp.b #0x2,r3l
+   46cd8: bcc .+58 (0x46d14)
+   46cda: mov.b @(0x46d33:32,er5),r4l
+   46ce2: cmp.b #0x1d,r4l
+   46ce4: bne .+2 (0x46ce8)
+   46ce6: bsr .+52 (0x46d1c)
+   46ce8: mov.b r4l,@0x9dde:16
+   46cec: mov.b @0x9ddd:16,r5l
+   46cf0: cmp.b #0x2,r5l
+   46cf2: bcc .+24 (0x46d0c)
+   46cf4: mov.b #0xc,r5l
+   46cf6: mov.b r5l,@0x9ddd:16
+   46cfa: mov.b @0x9ddc:16,r5h
+   46cfe: cmp.b #0x8,r5h
+   46d00: bcc .+2 (0x46d04)
+   46d02: mov.b #0x8,r5h
+   46d04: dec.b r5h
+   46d06: mov.b r5h,@0x9ddc:16
+   46d0a: bra .+14 (0x46d1a)
+   46d0c: dec.b r5l
+   46d0e: mov.b r5l,@0x9ddd:16
+   46d12: bra .+6 (0x46d1a)
+   46d14: dec.b r3l
+   46d16: mov.b r3l,@0x9dde:16
+   46d1a: rts 
+   46d1c: mov.b #0x1c,r4l
+   46d1e: mov.b @0x9ddc:16,r6l
+   46d22: beq .+14 (0x46d32)
+   46d24: mov.b #0x0,r6h
+   46d26: mov.b #0x4,r4l
+   46d28: divxu.b r4l,r6
+   46d2a: mov.b #0x1c,r4l
+   46d2c: mov.b r6h,r6h
+   46d2e: bne .+2 (0x46d32)
+   46d30: mov.b #0x1d,r4l
+   46d32: rts 
+   46d34: cmp.w #0x1,e7
+   46d36: cmp.w r1,e7
+   46d38: subx r1h,r7l
+   46d3a: subx r1h,r7l
+   46d3c: cmp.w #0x1,e6
+   46d3e: cmp.w #0x1,e6
+   46d40: das r0h
+   46d42: btst #0x7,@0x9d2c:16
+   46d48: beq .+72 (0x46d92)
+   46d4a: mov.w @0x9c68:16,r4
+   46d4e: bmi .+66 (0x46d92)
+   46d50: mov.b @0x9c95:16,r4l
+   46d54: cmp.b #0x30,r4l
+   46d56: beq .+58 (0x46d92)
+   46d58: mov.b @0x959b:16,r4l
+   46d5c: beq .+52 (0x46d92)
+   46d5e: mov.b @0x9c97:16,r4l
+   46d62: cmp.b #0x30,r4l
+   46d64: bne .+8 (0x46d6e)
+   46d66: mov.b @0x9c98:16,r4l
+   46d6a: cmp.b #0x30,r4l
+   46d6c: beq .+36 (0x46d92)
+   46d6e: mov.l #0xff9c97,er2
+   46d74: jsr @0x4d948:24
+   46d78: cmp.b #0x3,r3l
+   46d7a: bcs .+22 (0x46d92)
+   46d7c: mov.b @0xbc1b:16,r4l
+   46d80: bne .+12 (0x46d8e)
+   46d82: mov.b #0x3,r4l
+   46d84: mov.b r4l,@0xbc1b:16
+   46d88: bset #0x1,@0x817e:16
+   46d8e: mov.w r3,r3
+   46d90: bra .+20 (0x46da6)
+   46d92: mov.b @0xbc1b:16,r4l
+   46d96: beq .+12 (0x46da4)
+   46d98: mov.b #0x0,r4l
+   46d9a: mov.b r4l,@0xbc1b:16
+   46d9e: bset #0x1,@0x817e:16
+   46da4: mov.b #0x0,r3l
+   46da6: rts 
+   46da8: .word H'1,H'1
+   46daa: .word H'1,H'1
+   46dac: .word H'1,H'1
+   46dae: .word H'1,H'1
+   46db0: .word H'1,H'1
+   46db2: .word H'1,H'1
+   46db4: stc ccr,r2h
+   46db6: stc ccr,r2h
+   46db8: stc ccr,r2h
+   46dba: stc ccr,r2h
+   46dbc: stc ccr,r2h
+   46dbe: stc ccr,r2h
+   46dc0: stc ccr,r2h
+   46dc2: stc ccr,r2h
+   46dc4: stc ccr,r2h
+   46dc6: stc ccr,r2h
+   46dc8: stc ccr,r2h
+   46dca: ldc r3h,ccr
+   46dcc: ldc r3h,ccr
+   46dce: ldc r3h,ccr
+   46dd0: ldc r3h,ccr
+   46dd2: ldc r3h,ccr
+   46dd4: ldc r3h,ccr
+   46dd6: ldc r3h,ccr
+   46dd8: ldc r3h,ccr
+   46dda: ldc r3h,ccr
+   46ddc: ldc r3h,ccr
+   46dde: ldc r3h,ccr
+   46de0: orc #0x4,ccr
+   46de2: orc #0x4,ccr
+   46de4: orc #0x4,ccr
+   46de6: orc #0x4,ccr
+   46de8: orc #0x4,ccr
+   46dea: orc #0x4,ccr
+   46dec: orc #0x4,ccr
+   46dee: orc #0x4,ccr
+   46df0: orc #0x4,ccr
+   46df2: orc #0x4,ccr
+   46df4: orc #0x4,ccr
+   46df6: xorc #0x5,ccr
+   46df8: xorc #0x5,ccr
+   46dfa: xorc #0x5,ccr
+   46dfc: xorc #0x5,ccr
+   46dfe: xorc #0x5,ccr
+   46e00: xorc #0x5,ccr
+   46e02: xorc #0x5,ccr
+   46e04: xorc #0x5,ccr
+   46e06: xorc #0x5,ccr
+   46e08: xorc #0x5,ccr
+   46e0a: xorc #0x5,ccr
+   46e0c: xorc #0x5,ccr
+   46e0e: andc #0x6,ccr
+   46e10: andc #0x6,ccr
+   46e12: andc #0x6,ccr
+   46e14: andc #0x6,ccr
+   46e16: andc #0x6,ccr
+   46e18: andc #0x6,ccr
+   46e1a: andc #0x6,ccr
+   46e1c: andc #0x6,ccr
+   46e1e: andc #0x6,ccr
+   46e20: andc #0x6,ccr
+   46e22: andc #0x6,ccr
+   46e24: ldc #0x7,ccr
+   46e26: ldc #0x7,ccr
+   46e28: ldc #0x7,ccr
+   46e2a: ldc #0x7,ccr
+   46e2c: ldc #0x7,ccr
+   46e2e: ldc #0x7,ccr
+   46e30: ldc #0x7,ccr
+   46e32: ldc #0x7,ccr
+   46e34: ldc #0x7,ccr
+   46e36: ldc #0x7,ccr
+   46e38: ldc #0x7,ccr
+   46e3a: add.b r0h,r0l
+   46e3c: add.b r0h,r0l
+   46e3e: add.b r0h,r0l
+   46e40: add.b r0h,r0l
+   46e42: add.b r0h,r0l
+   46e44: add.b r0h,r0l
+   46e46: add.b r0h,r0l
+   46e48: add.b r0h,r0l
+   46e4a: add.b r0h,r0l
+   46e4c: add.b r0h,r0l
+   46e4e: add.b r0h,r0l
+   46e50: add.w r0,e1
+   46e52: add.w r0,e1
+   46e54: add.w r0,e1
+   46e56: add.w r0,e1
+   46e58: add.w r0,e1
+   46e5a: add.w r0,e1
+   46e5c: add.w r0,e1
+   46e5e: add.w r0,e1
+   46e60: add.w r0,e1
+   46e62: add.w r0,e1
+   46e64: add.w r0,e1
+   46e66: add.w r0,e1
+   46e68: inc r2l
+   46e6a: inc r2l
+   46e6c: inc r2l
+   46e6e: inc r2l
+   46e70: inc r2l
+   46e72: inc r2l
+   46e74: inc r2l
+   46e76: inc r2l
+   46e78: inc r2l
+   46e7a: inc r2l
+   46e7c: inc r2l
+   46e7e: adds #1,er3
+   46e80: adds #1,er3
+   46e82: adds #1,er3
+   46e84: adds #1,er3
+   46e86: adds #1,er3
+   46e88: adds #1,er3
+   46e8a: adds #1,er3
+   46e8c: adds #1,er3
+   46e8e: adds #1,er3
+   46e90: adds #1,er3
+   46e92: adds #1,er3
+   46e94: mov.b r0h,r4l
+   46e96: mov.b r0h,r4l
+   46e98: mov.b r0h,r4l
+   46e9a: mov.b r0h,r4l
+   46e9c: mov.b r0h,r4l
+   46e9e: mov.b r0h,r4l
+   46ea0: mov.b r0h,r4l
+   46ea2: mov.b r0h,r4l
+   46ea4: mov.b r0h,r4l
+   46ea6: mov.b r0h,r4l
+   46ea8: mov.b r0h,r4l
+   46eaa: mov.w r0,e5
+   46eac: mov.w r0,e5
+   46eae: mov.w r0,e5
+   46eb0: mov.w r0,e5
+   46eb2: mov.w r0,e5
+   46eb4: mov.w r0,e5
+   46eb6: mov.w r0,e5
+   46eb8: mov.w r0,e5
+   46eba: mov.w r0,e5
+   46ebc: mov.w r0,e5
+   46ebe: mov.w r0,e5
+   46ec0: mov.w r0,e5
+   46ec2: addx r0h,r6l
+   46ec4: addx r0h,r6l
+   46ec6: addx r0h,r6l
+   46ec8: addx r0h,r6l
+   46eca: addx r0h,r6l
+   46ecc: addx r0h,r6l
+   46ece: addx r0h,r6l
+   46ed0: addx r0h,r6l
+   46ed2: addx r0h,r6l
+   46ed4: addx r0h,r6l
+   46ed6: addx r0h,r6l
+   46ed8: daa r7l
+   46eda: daa r7l
+   46edc: daa r7l
+   46ede: daa r7l
+   46ee0: daa r7l
+   46ee2: daa r7l
+   46ee4: daa r7l
+   46ee6: daa r7l
+   46ee8: daa r7l
+   46eea: daa r7l
+   46eec: daa r7l
+   46eee: shll.w r0
+   46ef0: shll.w r0
+   46ef2: shll.w r0
+   46ef4: shll.w r0
+   46ef6: shll.w r0
+   46ef8: shll.w r0
+   46efa: shll.w r0
+   46efc: shll.w r0
+   46efe: shll.w r0
+   46f00: shll.w r0
+   46f02: shll.w r0
+   46f04: .word H'1,H'1
+   46f06: .word H'1,H'1
+   46f08: .word H'1,H'1
+   46f0a: .word H'1,H'1
+   46f0c: .word H'1,H'1
+   46f0e: .word H'1,H'1
+   46f10: mov.w r0,r0
+   46f12: mov.b r1h,r6l
+   46f14: mov.b r0h,r0h
+   46f16: .word H'b,H'1e
+   46f18: adds #1,er0
+   46f1a: add.w #0x1,e6
+   46f1c: inc r0h
+   46f1e: add.w r1,e6
+   46f20: add.w r0,r0
+   46f22: add.b r1h,r6l
+   46f24: add.b r0h,r0h
+   46f26: ldc #0x1e,ccr
+   46f28: ldc #0x0,ccr
+   46f2a: andc #0x1e,ccr
+   46f2c: andc #0x0,ccr
+   46f2e: xorc #0x1e,ccr
+   46f30: xorc #0x0,ccr
+   46f32: orc #0x1e,ccr
+   46f34: orc #0x0,ccr
+   46f36: ldc r6l,exr
+   46f38: ldc r0h,ccr
+   46f3a: stc exr,r6l
+   46f3c: stc ccr,r0h
+   46f3e: .word H'1,H'1e
+   46f40: .word H'1,H'0
+   46f42: .word H'0,H'1e
+   46f44: nop 
+   46f46: .word H'0,H'1e
+   46f48: .word H'1,H'0
+   46f4a: .word H'1,H'1e
+   46f4c: stc ccr,r0h
+   46f4e: stc exr,r6l
+   46f50: ldc r0h,ccr
+   46f52: ldc r6l,exr
+   46f54: orc #0x0,ccr
+   46f56: orc #0x1e,ccr
+   46f58: xorc #0x0,ccr
+   46f5a: xorc #0x1e,ccr
+   46f5c: andc #0x0,ccr
+   46f5e: andc #0x1e,ccr
+   46f60: ldc #0x0,ccr
+   46f62: ldc #0x1e,ccr
+   46f64: add.b r0h,r0h
+   46f66: add.b r1h,r6l
+   46f68: add.w r0,r0
+   46f6a: add.w r1,e6
+   46f6c: inc r0h
+   46f6e: add.w #0x1,e6
+   46f70: adds #1,er0
+   46f72: .word H'b,H'1e
+   46f74: mov.b r0h,r0h
+   46f76: mov.b r1h,r6l
+   46f78: mov.w r0,r0
+   46f7a: mov.b @0x8dde:16,r4l
+   46f7e: bne .+100 (0x46fe4)
+   46f80: mov.b #0x0,r4l
+   46f82: mov.b r4l,@0xfe92:16
+   46f86: bset #0x1,@0xfb95:16
+   46f8c: mov.b r4l,@0xfe90:16
+   46f90: mov.b @0x8c27:16,r4l
+   46f94: and.l #0xff,er4
+   46f9a: mov.b @(0x470b6:32,er4),r4l
+   46fa2: mov.b r4l,@0xfe91:16
+   46fa6: bclr #0x7,@0x817f:16
+   46fac: mov.l #0xff27c8,er4
+   46fb2: mov.l er4,@0xb03e:16
+   46fb8: mov.l er4,@0xb042:16
+   46fbe: mov.l #0xff29c8,er4
+   46fc4: mov.l er4,@0xb046:16
+   46fca: mov.l er4,@0xb04a:16
+   46fd0: mov.b #0x30,r4l
+   46fd2: mov.b r4l,@0xfe92:16
+   46fd6: nop 
+   46fd8: nop 
+   46fda: nop 
+   46fdc: bset #0x6,@0xfe92:16
+   46fe2: rts 
+   46fe4: bsr .+70 (0x4702c)
+   46fe6: jsr @0x6d708:24
+   46fea: mov.b #0x0,r4l
+   46fec: mov.b r4l,@0xfe92:16
+   46ff0: bset #0x1,@0xfb95:16
+   46ff6: mov.b r4l,@0xfe90:16
+   46ffa: mov.b #0xc,r4l
+   46ffc: mov.b r4l,@0xfe91:16
+   47000: bclr #0x7,@0x817f:16
+   47006: mov.l #0xff27c8,er4
+   4700c: mov.l er4,@0xb03e:16
+   47012: mov.l er4,@0xb042:16
+   47018: mov.b #0x30,r4l
+   4701a: mov.b r4l,@0xfe92:16
+   4701e: nop 
+   47020: nop 
+   47022: nop 
+   47024: bset #0x6,@0xfe92:16
+   4702a: rts 
+   4702c: mov.b #0x0,r4l
+   4702e: mov.b r4l,@0x8c26:16
+   47032: mov.b #0x0,r4l
+   47034: mov.b r4l,@0x89b1:16
+   47038: mov.b #0x0,r4l
+   4703a: mov.b r4l,@0x8993:16
+   4703e: mov.b #0x6,r4l
+   47040: mov.b r4l,@0x89ba:16
+   47044: mov.b #0x2,r4l
+   47046: mov.b r4l,@0x89ab:16
+   4704a: mov.b #0x0,r4l
+   4704c: mov.b r4l,@0x89d0:16
+   47050: mov.b #0x0,r4l
+   47052: mov.b r4l,@0x8aa0:16
+   47056: bclr #0x0,@0x89c0:16
+   4705c: bclr #0x6,@0x89c1:16
+   47062: bclr #0x7,@0x89c1:16
+   47068: bclr #0x7,@0x8ea0:16
+   4706e: bclr #0x6,@0x8ea0:16
+   47074: bset #0x0,@0x8ea0:16
+   4707a: bset #0x1,@0x8ea0:16
+   47080: jsr @0x1ce7c:24
+   47084: mov.b @0x8dde:16,r4l
+   47088: bmi .+20 (0x4709e)
+   4708a: mov.b @0x8de1:16,r4l
+   4708e: mov.b r4l,@(0x6c:16,er0)
+   47092: jsr @0x3541e:24
+   47096: jsr @0x1c0ca:24
+   4709a: jsr @0x1ce7c:24
+   4709e: rts 
+   470a0: jsr @0x3ba38:24
+   470a4: jsr @0x3f8ca:24
+   470a8: jsr @0x3faa6:24
+   470ac: jsr @0x3ba6a:24
+   470b0: jsr @0xf76a:24
+   470b4: rts 
+   470b6: bst #0x3,r3h
+   470b8: sub.w r0,e4
+   470ba: mov.b #0x0,r4l
+   470bc: mov.b r4l,@0xfe92:16
+   470c0: mov.b @0xfb95:16,r4l
+   470c4: bclr #0x0,r4l
+   470c6: bclr #0x1,r4l
+   470c8: mov.b r4l,@0xfb95:16
+   470cc: mov.b #0x0,r4l
+   470ce: mov.b r4l,@0xfe90:16
+   470d2: mov.b r4l,@0xfe90:16
+   470d6: mov.b @0xfe94:16,r4h
+   470da: mov.b r4l,@0xfe94:16
+   470de: rts 
+   470e0: btst #0x7,@0x8c26:16
+   470e6: beq .+24 (0x47100)
+   470e8: mov.b @0x8c28:16,r4l
+   470ec: cmp.b #0x6,r4l
+   470ee: bne .+16 (0x47100)
+   470f0: btst #0x0,@0xaa3d:16
+   470f6: bne .+8 (0x47100)
+   470f8: mov.l #0x47102,er3
+   470fe: bsr .+14 (0x4710e)
+   47100: rts 
+   47102: .word H'59,H'41
+   47104: .word H'45,H'53
+   47106: bsr .+32 (0x47128)
+   47108: bne .+84 (0x4715e)
+   4710a: mov.b r1h,@0x44:8
+   4710c: mov.w r0,e2
+   4710e: mov.l @0xb04a:16,er5
+   47114: mov.w @0xb048:16,r6
+   47118: mov.b @er3+,r4l
+   4711a: mov.b r4l,@er5
+   4711c: adds #1,er5
+   4711e: cmp.w r5,r6
+   47120: beq .+44 (0x4714e)
+   47122: cmp.w #0x2dc8,r5
+   47126: bcs .+6 (0x4712e)
+   47128: mov.l #0xff29c8,er5
+   4712e: cmp.b #0xa,r4l
+   47130: bne .-26 (0x47118)
+   47132: mov.l er5,@0xb04a:16
+   47138: btst #0x0,@0xb056:16
+   4713e: bne .+20 (0x47154)
+   47140: mov.b @0xfe94:16,r4l
+   47144: and.b #0x80,r4l
+   47146: beq .+12 (0x47154)
+   47148: jsr @0x471d0:24
+   4714c: bra .+6 (0x47154)
+   4714e: bset #0x7,@0xb056:16
+   47154: rts 
+   47156: mov.b @0x959c:16,r4l
+   4715a: bne .+64 (0x4719c)
+   4715c: bclr #0x5,@0xfe92:16
+   47162: bclr #0x7,@0xfe92:16
+   47168: mov.l #0xff29c8,er4
+   4716e: mov.l er4,@0xb046:16
+   47174: mov.l er4,@0xb04a:16
+   4717a: bset #0x5,@0xfe92:16
+   47180: bset #0x6,@0xb056:16
+   47186: mov.b #0xd,r4l
+   47188: mov.b r4l,@0xfe93:16
+   4718c: mov.b @0xfe94:16,r4h
+   47190: and.b #0x7f,r4h
+   47192: mov.b r4h,@0xfe94:16
+   47196: bclr #0x0,@0xb056:16
+   4719c: rts 
+   4719e: btst #0x7,@0x8c26:16
+   471a4: beq .-10 (0x4719c)
+   471a6: mov.b @0x8c28:16,r4l
+   471aa: beq .-16 (0x4719c)
+   471ac: btst #0x0,@0xaa3d:16
+   471b2: bne .-24 (0x4719c)
+   471b4: btst #0x0,@0xb056:16
+   471ba: bne .-102 (0x47156)
+   471bc: mov.b @0xfe94:16,r4l
+   471c0: and.b #0x80,r4l
+   471c2: beq .-110 (0x47156)
+   471c4: mov.w @0xb04c:16,r5
+   471c8: mov.w @0xb048:16,r6
+   471cc: cmp.w r5,r6
+   471ce: beq .-52 (0x4719c)
+   471d0: bset #0x0,@0xb056:16
+   471d6: mov.b #0x32,r4l
+   471d8: mov.b r4l,@0x959c:16
+   471dc: mov.l @0xb046:16,er5
+   471e2: mov.b @er5+,r4l
+   471e4: cmp.w #0x2dc8,r5
+   471e8: bcs .+6 (0x471f0)
+   471ea: mov.l #0xff29c8,er5
+   471f0: mov.l er5,@0xb046:16
+   471f6: mov.b r4l,@0xfe93:16
+   471fa: mov.b @0xfe94:16,r4h
+   471fe: and.b #0x7f,r4h
+   47200: mov.b r4h,@0xfe94:16
+   47204: bset #0x7,@0xfe92:16
+   4720a: rts 
+   4720c: stm.l er4-er5,@-sp
+   47210: mov.b @0x8dde:16,r4l
+   47214: bne .+76 (0x47262)
+   47216: mov.l @0xb046:16,er5
+   4721c: mov.b @er5+,r4l
+   4721e: cmp.w #0x2dc8,r5
+   47222: bcs .+6 (0x4722a)
+   47224: mov.l #0xff29c8,er5
+   4722a: mov.l er5,@0xb046:16
+   47230: cmp.b #0xa,r4l
+   47232: beq .+20 (0x47248)
+   47234: mov.b r4l,@0xfe93:16
+   47238: mov.b @0xfe94:16,r4h
+   4723c: and.b #0x7f,r4h
+   4723e: mov.b r4h,@0xfe94:16
+   47242: ldm.l @sp+,er4-er5
+   47246: rte 
+   47248: bclr #0x7,@0xfe92:16
+   4724e: mov.b r4l,@0xfe93:16
+   47252: mov.b @0xfe94:16,r4h
+   47256: and.b #0x7f,r4h
+   47258: mov.b r4h,@0xfe94:16
+   4725c: bclr #0x0,@0xb056:16
+   47262: ldm.l @sp+,er4-er5
+   47266: rte 
+   47268: stm.l er4-er5,@-sp
+   4726c: mov.b @0xfe94:16,r5l
+   47270: mov.b r5l,r5h
+   47272: and.b #0x38,r5l
+   47274: bne .+86 (0x472cc)
+   47276: and.b #0x87,r5h
+   47278: mov.b r5h,@0xfe94:16
+   4727c: mov.b @0xfe95:16,r5l
+   47280: btst #0x7,@0x817f:16
+   47286: bne .+34 (0x472aa)
+   47288: mov.l @0xb042:16,er4
+   4728e: mov.b r5l,@er4
+   47290: adds #1,er4
+   47292: cmp.w #0x29c8,r4
+   47296: bcs .+6 (0x4729e)
+   47298: mov.l #0xff27c8,er4
+   4729e: mov.l er4,@0xb042:16
+   472a4: ldm.l @sp+,er4-er5
+   472a8: rte 
+   472aa: mov.l @0x8136:16,er4
+   472b0: mov.b r5l,@er4
+   472b2: adds #1,er4
+   472b4: cmp.w #0x96fe,r4
+   472b8: bcs .+6 (0x472c0)
+   472ba: mov.l #0xff95fe,er4
+   472c0: mov.l er4,@0x8136:16
+   472c6: ldm.l @sp+,er4-er5
+   472ca: rte 
+   472cc: mov.b r5h,r5l
+   472ce: and.b #0xc7,r5l
+   472d0: mov.b r5l,@0xfe94:16
+   472d4: mov.b r5h,r5l
+   472d6: and.b #0x40,r5l
+   472d8: bne .+4 (0x472de)
+   472da: and.b #0x10,r5h
+   472dc: beq .+4 (0x472e2)
+   472de: mov.b @0xfe95:16,r5l
+   472e2: ldm.l @sp+,er4-er5
+   472e6: rte 
+   472e8: stm.l er4-er5,@-sp
+   472ec: mov.w @0xb0dc:16,r5
+   472f0: extu.l er5
+   472f2: mov.b @(0x95fe:16,er5),r4l
+   472f6: mov.b r4l,@0x63:8
+   472f8: inc.w #1,r5
+   472fa: mov.w r5,@0xb0dc:16
+   472fe: mov.w @0xb0da:16,r4
+   47302: dec.w #1,r4
+   47304: mov.w r4,@0xb0da:16
+   47308: beq .+12 (0x47316)
+   4730a: mov.b @0x64:8,r4h
+   4730c: and.b #0x7f,r4h
+   4730e: mov.b r4h,@0x64:8
+   47310: ldm.l @sp+,er4-er5
+   47314: rte 
+   47316: bclr #0x7,@0x62:8
+   4731a: mov.b @0x64:8,r4h
+   4731c: and.b #0x7f,r4h
+   4731e: mov.b r4h,@0x64:8
+   47320: ldm.l @sp+,er4-er5
+   47324: rte 
+   47326: stm.l er4-er5,@-sp
+   4732a: mov.b @0x64:8,r5l
+   4732c: mov.b r5l,r5h
+   4732e: and.b #0x38,r5l
+   47330: bne .+42 (0x4735c)
+   47332: and.b #0x87,r5h
+   47334: mov.b r5h,@0x64:8
+   47336: mov.b @0x65:8,r5l
+   47338: mov.l @0x814e:16,er4
+   4733e: mov.b r5l,@er4
+   47340: adds #1,er4
+   47342: cmp.l #0xff23c8,er4
+   47348: bcs .+6 (0x47350)
+   4734a: mov.l #0xff1ac8,er4
+   47350: mov.l er4,@0x814e:16
+   47356: ldm.l @sp+,er4-er5
+   4735a: rte 
+   4735c: mov.b r5h,r5l
+   4735e: and.b #0xc7,r5l
+   47360: mov.b r5l,@0x64:8
+   47362: mov.b r5h,r5l
+   47364: and.b #0x40,r5l
+   47366: bne .+4 (0x4736c)
+   47368: and.b #0x10,r5h
+   4736a: beq .+2 (0x4736e)
+   4736c: mov.b @0x65:8,r5l
+   4736e: ldm.l @sp+,er4-er5
+   47372: rte 
+   47374: mov.b #0x0,r4l
+   47376: mov.b r4l,@0x62:8
+   47378: bset #0x1,@0xfb90:16
+   4737e: mov.b r4l,@0x60:8
+   47380: mov.b #0xc,r4l
+   47382: mov.b r4l,@0x61:8
+   47384: mov.b #0x30,r4l
+   47386: mov.b r4l,@0x62:8
+   47388: nop 
+   4738a: nop 
+   4738c: nop 
+   4738e: bset #0x6,@0x62:8
+   47392: rts 
+   47394: mov.b #0x0,r4l
+   47396: mov.b r4l,@0xbc1d:16
+   4739a: mov.b @0x9e05:16,r3l
+   4739e: and.l #0xff,er3
+   473a4: mov.b @(0x3fd0:16,er3),r4l
+   473a8: mov.b @(0x3fee:16,er3),r3l
+   473ac: bmi .+428 (0x4755c)
+   473b0: btst r4l,@0x8c2a:16
+   473b6: beq .+418 (0x4755c)
+   473ba: mov.b #0x1c,r4l
+   473bc: mov.b #0x0,r4h
+   473be: mov.l #0x476de,er5
+   473c4: mov.l #0xff9c26,er6
+   473ca: eepmov.w 
+   473ce: mov.w r4,r4
+   473d0: bne .-8 (0x473ca)
+   473d2: mov.w #0x3030,r4
+   473d6: mov.w r4,@0xb064:16
+   473da: and.l #0xff,er3
+   473e0: shll.l #2,er3
+   473e2: mov.l @(0x4755e:32,er3),er6
+   473ea: jmp @er6
+   473ec: mov.b #0x30,r4l
+   473ee: mov.b r4l,@0xb06c:16
+   473f2: mov.b r4l,@0xb06d:16
+   473f6: jsr @0x4f2e8:24
+   473fa: mov.b #0xc,r4l
+   473fc: mov.b #0x0,r4h
+   473fe: mov.l #0xffb06a,er5
+   47404: mov.l #0xff9c5a,er6
+   4740a: eepmov.w 
+   4740e: mov.w r4,r4
+   47410: bne .-8 (0x4740a)
+   47412: mov.b #0x30,r4l
+   47414: mov.b r4l,@0xb06c:16
+   47418: mov.b r4l,@0xb06d:16
+   4741c: jsr @0x4f508:24
+   47420: jsr @0x4756e:24
+   47424: bra .+212 (0x474fc)
+   47428: jsr @0x4f752:24
+   4742c: beq .+300 (0x4755c)
+   47430: mov.b #0xc,r4l
+   47432: mov.b #0x0,r4h
+   47434: mov.l #0xffb062,er5
+   4743a: mov.l #0xff9c5a,er6
+   47440: eepmov.w 
+   47444: mov.w r4,r4
+   47446: bne .-8 (0x47440)
+   47448: mov.w #0x3030,r4
+   4744c: mov.w r4,@0xb064:16
+   47450: jsr @0x4f9e0:24
+   47454: beq .+260 (0x4755c)
+   47458: bra .+48 (0x4748a)
+   4745a: jsr @0x4dd60:24
+   4745e: beq .+250 (0x4755c)
+   47462: mov.b #0xc,r4l
+   47464: mov.b #0x0,r4h
+   47466: mov.l #0xffb062,er5
+   4746c: mov.l #0xff9c5a,er6
+   47472: eepmov.w 
+   47476: mov.w r4,r4
+   47478: bne .-8 (0x47472)
+   4747a: mov.w #0x3030,r4
+   4747e: mov.w r4,@0xb064:16
+   47482: jsr @0x4e310:24
+   47486: beq .+210 (0x4755c)
+   4748a: mov.l #0xff9c5d,er5
+   47490: mov.b @er5+,r4h
+   47492: mov.b r4h,@0x9c2d:16
+   47496: mov.b @er5+,r4h
+   47498: mov.b r4h,@0x9c2e:16
+   4749c: adds #1,er5
+   4749e: mov.b @er5+,r4h
+   474a0: mov.b r4h,@0x9c2f:16
+   474a4: mov.b @er5+,r4h
+   474a6: mov.b r4h,@0x9c30:16
+   474aa: adds #1,er5
+   474ac: mov.b @er5+,r4h
+   474ae: mov.b r4h,@0x9c32:16
+   474b2: mov.b @er5+,r4h
+   474b4: mov.b r4h,@0x9c33:16
+   474b8: mov.b @0x9c5a:16,r4l
+   474bc: mov.b r4l,@0x9c35:16
+   474c0: mov.l #0xffb064,er5
+   474c6: mov.b @er5+,r4h
+   474c8: mov.b r4h,@0x9c37:16
+   474cc: mov.b @er5+,r4h
+   474ce: mov.b r4h,@0x9c38:16
+   474d2: mov.b @er5+,r4h
+   474d4: mov.b r4h,@0x9c39:16
+   474d8: adds #1,er5
+   474da: mov.b @er5+,r4h
+   474dc: mov.b r4h,@0x9c3a:16
+   474e0: mov.b @er5+,r4h
+   474e2: mov.b r4h,@0x9c3b:16
+   474e6: adds #1,er5
+   474e8: mov.b @er5+,r4h
+   474ea: mov.b r4h,@0x9c3d:16
+   474ee: mov.b @er5+,r4h
+   474f0: mov.b r4h,@0x9c3e:16
+   474f4: mov.b @0xb062:16,r4l
+   474f8: mov.b r4l,@0x9c40:16
+   474fc: mov.l #0xff9c42,er6
+   47502: jsr @0x475e2:24
+   47506: mov.b #0x2a,r4l
+   47508: mov.b r4l,@er6
+   4750a: mov.l #0xff9c27,er5
+   47510: mov.b #0x0,r3l
+   47512: mov.b @er5+,r4l
+   47514: cmp.b #0xa,r4l
+   47516: beq .+8 (0x47520)
+   47518: cmp.b #0x2a,r4l
+   4751a: beq .+10 (0x47526)
+   4751c: xor.b r4l,r3l
+   4751e: bra .-14 (0x47512)
+   47520: mov.w #0xffff,r3
+   47524: bra .+24 (0x4753e)
+   47526: mov.l #0x0,er4
+   4752c: mov.b r3l,r4l
+   4752e: shlr.b #2,r4l
+   47530: shlr.b #2,r4l
+   47532: mov.b @(0x4670:16,er4),r3h
+   47536: mov.b r3l,r4l
+   47538: and.b #0xf,r4l
+   4753a: mov.b @(0x4670:16,er4),r3l
+   4753e: mov.b r3h,@er5
+   47540: adds #1,er5
+   47542: mov.b r3l,@er5
+   47544: adds #1,er5
+   47546: mov.b #0xd,r4l
+   47548: mov.b r4l,@er5
+   4754a: adds #1,er5
+   4754c: mov.b #0xa,r4l
+   4754e: mov.b r4l,@er5
+   47550: adds #1,er5
+   47552: mov.l #0xff9c26,er3
+   47558: jsr @0x4710e:24
+   4755c: rts 
+   4755e: .word H'0,H'4
+   47560: bor #0x5,r2l
+   47562: .word H'0,H'4
+   47564: bor #0x2,r0l
+   47566: .word H'0,H'4
+   47568: .word H'73,H'ec
+   4756a: .word H'0,H'4
+   4756c: bior #0x7,r4l
+   4756e: mov.l #0xff9c5d,er5
+   47574: mov.b @er5+,r4h
+   47576: mov.b r4h,@0x9c2d:16
+   4757a: mov.b @er5+,r4h
+   4757c: mov.b r4h,@0x9c2e:16
+   47580: adds #1,er5
+   47582: mov.b @er5+,r4h
+   47584: mov.b r4h,@0x9c2f:16
+   47588: mov.b @er5+,r4h
+   4758a: mov.b r4h,@0x9c30:16
+   4758e: adds #1,er5
+   47590: mov.b @er5+,r4h
+   47592: mov.b r4h,@0x9c32:16
+   47596: mov.b @er5+,r4h
+   47598: mov.b r4h,@0x9c33:16
+   4759c: mov.b @0x9c5a:16,r4l
+   475a0: mov.b r4l,@0x9c35:16
+   475a4: mov.l #0xffb06c,er5
+   475aa: mov.b @er5+,r4h
+   475ac: mov.b r4h,@0x9c37:16
+   475b0: mov.b @er5+,r4h
+   475b2: mov.b r4h,@0x9c38:16
+   475b6: mov.b @er5+,r4h
+   475b8: mov.b r4h,@0x9c39:16
+   475bc: adds #1,er5
+   475be: mov.b @er5+,r4h
+   475c0: mov.b r4h,@0x9c3a:16
+   475c4: mov.b @er5+,r4h
+   475c6: mov.b r4h,@0x9c3b:16
+   475ca: adds #1,er5
+   475cc: mov.b @er5+,r4h
+   475ce: mov.b r4h,@0x9c3d:16
+   475d2: mov.b @er5+,r4h
+   475d4: mov.b r4h,@0x9c3e:16
+   475d8: mov.b @0xb06a:16,r4l
+   475dc: mov.b r4l,@0x9c40:16
+   475e0: rts 
+   475e2: mov.b @0x9e05:16,r3l
+   475e6: and.l #0xff,er3
+   475ec: mov.b @(0x400c:16,er3),r3l
+   475f0: beq .+64 (0x47634)
+   475f4: cmp.b #0x1,r3l
+   475f6: beq .+4 (0x475fc)
+   475f8: cmp.b #0x2,r3l
+   475fa: bne .+56 (0x47634)
+   475fc: mov.l #0xff9dfe,er5
+   47602: mov.b #0x9,r4l
+   47604: mov.b @er5,r3l
+   47606: subs #1,er5
+   47608: cmp.b #0x20,r3l
+   4760a: bne .+6 (0x47612)
+   4760c: dec.b r4l
+   4760e: bne .-12 (0x47604)
+   47610: mov.b #0x1,r4l
+   47612: mov.b #0x0,r1l
+   47614: mov.l #0x0,er3
+   4761a: mov.l #0xff9df6,er2
+   47620: mov.l #0xffb064,er5
+   47626: mov.b @er2+,r3l
+   47628: inc r1l
+   4762a: mov.b r3l,@er5
+   4762c: adds #1,er5
+   4762e: dec.b r4l
+   47630: bne .-12 (0x47626)
+   47632: bra .+122 (0x476ae)
+   47634: mov.l #0xff9df6,er2
+   4763a: mov.b #0x6,r4l
+   4763c: mov.b #0x0,r1l
+   4763e: mov.l #0x0,er3
+   47644: mov.l #0xffb064,er5
+   4764a: mov.b @er2+,r3l
+   4764c: cmp.b #0x20,r3l
+   4764e: beq .+52 (0x47684)
+   47650: inc r1l
+   47652: mov.b r3l,@er5
+   47654: adds #1,er5
+   47656: dec.b r4l
+   47658: bne .-16 (0x4764a)
+   4765a: mov.l #0xff9dfc,er2
+   47660: mov.b @er2+,r3l
+   47662: cmp.b #0x20,r3l
+   47664: beq .+72 (0x476ae)
+   47666: cmp.b #0x2d,r3l
+   47668: beq .+42 (0x47694)
+   4766a: inc r1l
+   4766c: mov.b r3l,@er5
+   4766e: adds #1,er5
+   47670: mov.b #0x2,r4h
+   47672: mov.b @er2+,r3l
+   47674: cmp.b #0x20,r3l
+   47676: beq .+54 (0x476ae)
+   47678: inc r1l
+   4767a: mov.b r3l,@er5
+   4767c: adds #1,er5
+   4767e: dec.b r4h
+   47680: bne .-16 (0x47672)
+   47682: bra .+42 (0x476ae)
+   47684: mov.l #0xff9dfc,er2
+   4768a: mov.b @er2+,r3l
+   4768c: cmp.b #0x20,r3l
+   4768e: beq .+30 (0x476ae)
+   47690: cmp.b #0x2d,r3l
+   47692: bne .+72 (0x476dc)
+   47694: inc r1l
+   47696: mov.b r3l,@er5
+   47698: adds #1,er5
+   4769a: mov.b @er2+,r3l
+   4769c: cmp.b #0x20,r3l
+   4769e: beq .+6 (0x476a6)
+   476a0: inc r1l
+   476a2: mov.b r3l,@er5
+   476a4: adds #1,er5
+   476a6: mov.b @er2+,r3l
+   476a8: inc r1l
+   476aa: mov.b r3l,@er5
+   476ac: adds #1,er5
+   476ae: cmp.b #0x6,r1l
+   476b0: bcs .+24 (0x476ca)
+   476b2: mov.b @0x8c29:16,r4l
+   476b6: add.b #0x6,r4l
+   476b8: mov.b r4l,r3l
+   476ba: cmp.b r4l,r1l
+   476bc: bcs .+12 (0x476ca)
+   476be: beq .+10 (0x476ca)
+   476c0: and.l #0xff,er3
+   476c6: sub.l er3,er5
+   476c8: bra .+8 (0x476d2)
+   476ca: mov.b r1l,r4l
+   476cc: mov.l #0xffb064,er5
+   476d2: mov.b #0x0,r4h
+   476d4: eepmov.w 
+   476d8: mov.w r4,r4
+   476da: bne .-8 (0x476d4)
+   476dc: rts 
+   476de: mov.b @0x47:8,r4h
+   476e0: mulxu.b r5h,r7
+   476e2: mulxu.b r4h,e4
+   476e4: mov.b @0x30:8,r4l
+   476e6: mov.b r0h,@0x30:8
+   476e8: mov.b r0h,@0x2e:8
+   476ea: mov.b r0h,@0x30:8
+   476ec: mov.b @0x4e:8,r4l
+   476ee: mov.b @0x30:8,r4l
+   476f0: mov.b r0h,@0x30:8
+   476f2: mov.b r0h,@0x30:8
+   476f4: mov.b @0x30:8,r6l
+   476f6: mov.b r0h,@0x2c:8
+   476f8: bcs .+44 (0x47726)
+   476fa: mov.w #0x45,r4
+   476fe: mov.w r4,@0x9c06:16
+   47702: mov.l #0x481ee,er5
+   47708: mov.l #0xff9c08,er6
+   4770e: mov.b #0x0,r4h
+   47710: eepmov.w 
+   47714: mov.w r4,r4
+   47716: bne .-8 (0x47710)
+   47718: mov.l #0xff9807,er5
+   4771e: mov.b #0x0,r3l
+   47720: mov.b @er5+,r4l
+   47722: cmp.b #0xa,r4l
+   47724: beq .+8 (0x4772e)
+   47726: cmp.b #0x2a,r4l
+   47728: beq .+10 (0x47734)
+   4772a: xor.b r4l,r3l
+   4772c: bra .-14 (0x47720)
+   4772e: mov.w #0xffff,r3
+   47732: bra .+24 (0x4774c)
+   47734: mov.l #0x0,er4
+   4773a: mov.b r3l,r4l
+   4773c: shlr.b #2,r4l
+   4773e: shlr.b #2,r4l
+   47740: mov.b @(0x4670:16,er4),r3h
+   47744: mov.b r3l,r4l
+   47746: and.b #0xf,r4l
+   47748: mov.b @(0x4670:16,er4),r3l
+   4774c: bmi .+272 (0x47860)
+   47750: mov.w r3,@0xb04e:16
+   47754: mov.l #0xff980c,er1
+   4775a: mov.b #0x30,r2l
+   4775c: mov.b @er1+,r3l
+   4775e: cmp.b #0x2c,r3l
+   47760: bne .+252 (0x47860)
+   47764: mov.l #0xff9c0f,er6
+   4776a: jsr @0x4786a:24
+   4776e: bne .+238 (0x47860)
+   47772: mov.l #0xff9c1a,er6
+   47778: mov.b @er1+,r3l
+   4777a: cmp.b #0x2c,r3l
+   4777c: beq .+20 (0x47792)
+   4777e: cmp.b #0x41,r3l
+   47780: beq .+6 (0x47788)
+   47782: cmp.b #0x56,r3l
+   47784: bne .+216 (0x47860)
+   47788: mov.b r3l,@er6
+   4778a: mov.b @er1+,r3l
+   4778c: cmp.b #0x2c,r3l
+   4778e: bne .+206 (0x47860)
+   47792: mov.l #0xff9c1c,er6
+   47798: jsr @0x47970:24
+   4779c: bne .+192 (0x47860)
+   477a0: mov.l #0xff9c26,er6
+   477a6: mov.b @er1+,r3l
+   477a8: cmp.b #0x2c,r3l
+   477aa: beq .+20 (0x477c0)
+   477ac: cmp.b #0x4e,r3l
+   477ae: beq .+6 (0x477b6)
+   477b0: cmp.b #0x53,r3l
+   477b2: bne .+170 (0x47860)
+   477b6: mov.b r3l,@er6
+   477b8: mov.b @er1+,r3l
+   477ba: cmp.b #0x2c,r3l
+   477bc: bne .+160 (0x47860)
+   477c0: mov.l #0xff9c28,er6
+   477c6: jsr @0x47a3e:24
+   477ca: bne .+146 (0x47860)
+   477ce: mov.l #0xff9c33,er6
+   477d4: mov.b @er1+,r3l
+   477d6: cmp.b #0x2c,r3l
+   477d8: beq .+20 (0x477ee)
+   477da: cmp.b #0x45,r3l
+   477dc: beq .+6 (0x477e4)
+   477de: cmp.b #0x57,r3l
+   477e0: bne .+124 (0x47860)
+   477e4: mov.b r3l,@er6
+   477e6: mov.b @er1+,r3l
+   477e8: cmp.b #0x2c,r3l
+   477ea: bne .+114 (0x47860)
+   477ee: mov.l #0xff9c35,er6
+   477f4: jsr @0x492ec:24
+   477f8: bne .+100 (0x47860)
+   477fc: mov.l #0xff9c3d,er6
+   47802: jsr @0x47c46:24
+   47806: bne .+88 (0x47860)
+   47808: mov.l #0xff9c44,er6
+   4780e: jsr @0x47cd0:24
+   47812: bne .+76 (0x47860)
+   47814: mov.l #0xff9c09,er5
+   4781a: mov.b #0x0,r3l
+   4781c: mov.b @er5+,r4l
+   4781e: cmp.b #0xa,r4l
+   47820: beq .+8 (0x4782a)
+   47822: cmp.b #0x2a,r4l
+   47824: beq .+10 (0x47830)
+   47826: xor.b r4l,r3l
+   47828: bra .-14 (0x4781c)
+   4782a: mov.w #0xffff,r3
+   4782e: bra .+24 (0x47848)
+   47830: mov.l #0x0,er4
+   47836: mov.b r3l,r4l
+   47838: shlr.b #2,r4l
+   4783a: shlr.b #2,r4l
+   4783c: mov.b @(0x4670:16,er4),r3h
+   47840: mov.b r3l,r4l
+   47842: and.b #0xf,r4l
+   47844: mov.b @(0x4670:16,er4),r3l
+   47848: mov.b r3h,@er5
+   4784a: adds #1,er5
+   4784c: mov.b r3l,@er5
+   4784e: adds #1,er5
+   47850: mov.b #0xd,r4l
+   47852: mov.b r4l,@er5
+   47854: adds #1,er5
+   47856: mov.b #0xa,r4l
+   47858: mov.b r4l,@er5
+   4785a: adds #1,er5
+   4785c: mov.b #0x0,r4l
+   4785e: bra .+8 (0x47868)
+   47860: mov.b #0x56,r4l
+   47862: mov.b r4l,@0x9c1a:16
+   47866: mov.b #0x1,r4l
+   47868: rts 
+   4786a: mov.b @er1,r3l
+   4786c: cmp.b #0x2c,r3l
+   4786e: beq .+244 (0x47966)
+   47872: mov.b @er1+,r3h
+   47874: cmp.b #0x30,r3h
+   47876: bcs .+242 (0x4796c)
+   4787a: cmp.b #0x3a,r3h
+   4787c: bcc .+236 (0x4796c)
+   47880: mov.b @er1+,r3l
+   47882: cmp.b #0x30,r3l
+   47884: bcs .+228 (0x4796c)
+   47888: cmp.b #0x3a,r3l
+   4788a: bcc .+222 (0x4796c)
+   4788e: mov.b r3h,r4l
+   47890: sub.b r2l,r4l
+   47892: mov.b #0xa,r5l
+   47894: mulxu.b r5l,r4
+   47896: mov.b r3l,r5l
+   47898: sub.b r2l,r5l
+   4789a: add.b r5l,r4l
+   4789c: cmp.b #0x18,r4l
+   4789e: bcc .+202 (0x4796c)
+   478a2: mov.b r3h,@er6
+   478a4: adds #1,er6
+   478a6: mov.b r3l,@er6
+   478a8: adds #1,er6
+   478aa: mov.b @er1+,r3h
+   478ac: cmp.b #0x30,r3h
+   478ae: bcs .+186 (0x4796c)
+   478b2: cmp.b #0x3a,r3h
+   478b4: bcc .+180 (0x4796c)
+   478b8: mov.b @er1+,r3l
+   478ba: cmp.b #0x30,r3l
+   478bc: bcs .+172 (0x4796c)
+   478c0: cmp.b #0x3a,r3l
+   478c2: bcc .+166 (0x4796c)
+   478c6: mov.b r3h,r4l
+   478c8: sub.b r2l,r4l
+   478ca: mov.b #0xa,r5l
+   478cc: mulxu.b r5l,r4
+   478ce: mov.b r3l,r5l
+   478d0: sub.b r2l,r5l
+   478d2: add.b r5l,r4l
+   478d4: cmp.b #0x3c,r4l
+   478d6: bcc .+146 (0x4796c)
+   478da: mov.b r3h,@er6
+   478dc: adds #1,er6
+   478de: mov.b r3l,@er6
+   478e0: adds #1,er6
+   478e2: mov.b @er1+,r3h
+   478e4: cmp.b #0x30,r3h
+   478e6: bcs .+130 (0x4796c)
+   478ea: cmp.b #0x3a,r3h
+   478ec: bcc .+124 (0x4796c)
+   478f0: mov.b @er1+,r3l
+   478f2: cmp.b #0x30,r3l
+   478f4: bcs .+116 (0x4796c)
+   478f8: cmp.b #0x3a,r3l
+   478fa: bcc .+110 (0x4796c)
+   478fe: mov.b r3h,r4l
+   47900: sub.b r2l,r4l
+   47902: mov.b #0xa,r5l
+   47904: mulxu.b r5l,r4
+   47906: mov.b r3l,r5l
+   47908: sub.b r2l,r5l
+   4790a: add.b r5l,r4l
+   4790c: cmp.b #0x3c,r4l
+   4790e: bcc .+90 (0x4796c)
+   47912: mov.b r3h,@er6
+   47914: adds #1,er6
+   47916: mov.b r3l,@er6
+   47918: adds #1,er6
+   4791a: mov.b @er1+,r3l
+   4791c: cmp.b #0x2c,r3l
+   4791e: beq .+78 (0x4796e)
+   47920: cmp.b #0x2e,r3l
+   47922: bne .+72 (0x4796c)
+   47924: adds #1,er6
+   47926: mov.w #0x6,e4
+   4792a: mov.w e4,r4
+   4792c: mov.l er1,er5
+   4792e: mov.b @er1+,r3h
+   47930: cmp.b #0x2c,r3h
+   47932: beq .+20 (0x47948)
+   47934: cmp.b #0x30,r3h
+   47936: bcs .+50 (0x4796c)
+   4793a: cmp.b #0x3a,r3h
+   4793c: bcc .+44 (0x4796c)
+   47940: dec.w #1,e4
+   47942: bpl .-22 (0x4792e)
+   47944: bra .+36 (0x4796c)
+   47948: cmp.w #0x6,e4
+   4794c: beq .+28 (0x4796c)
+   47950: sub.w e4,r4
+   47952: cmp.b #0x3,r4l
+   47954: bcs .+2 (0x47958)
+   47956: mov.b #0x3,r4l
+   47958: mov.b @er5+,r4h
+   4795a: mov.b r4h,@er6
+   4795c: adds #1,er6
+   4795e: dec.b r4l
+   47960: bne .-10 (0x47958)
+   47962: mov.b #0x0,r4l
+   47964: bra .+8 (0x4796e)
+   47966: adds #1,er1
+   47968: mov.b #0x0,r4l
+   4796a: bra .+2 (0x4796e)
+   4796c: mov.b #0x1,r4l
+   4796e: rts 
+   47970: mov.b @er1,r3l
+   47972: cmp.b #0x2c,r3l
+   47974: beq .+188 (0x47a34)
+   47978: mov.b @er1+,r3h
+   4797a: cmp.b #0x30,r3h
+   4797c: bcs .+186 (0x47a3a)
+   47980: cmp.b #0x3a,r3h
+   47982: bcc .+180 (0x47a3a)
+   47986: mov.b @er1+,r3l
+   47988: cmp.b #0x30,r3l
+   4798a: bcs .+172 (0x47a3a)
+   4798e: cmp.b #0x3a,r3l
+   47990: bcc .+166 (0x47a3a)
+   47994: mov.b r3h,r4l
+   47996: sub.b r2l,r4l
+   47998: mov.b #0xa,r5l
+   4799a: mulxu.b r5l,r4
+   4799c: mov.b r3l,r5l
+   4799e: sub.b r2l,r5l
+   479a0: add.b r5l,r4l
+   479a2: cmp.b #0x5a,r4l
+   479a4: bcc .+146 (0x47a3a)
+   479a8: mov.b r3h,@er6
+   479aa: adds #1,er6
+   479ac: mov.b r3l,@er6
+   479ae: adds #1,er6
+   479b0: mov.b @er1+,r3h
+   479b2: cmp.b #0x30,r3h
+   479b4: bcs .+130 (0x47a3a)
+   479b8: cmp.b #0x3a,r3h
+   479ba: bcc .+124 (0x47a3a)
+   479be: mov.b @er1+,r3l
+   479c0: cmp.b #0x30,r3l
+   479c2: bcs .+116 (0x47a3a)
+   479c6: cmp.b #0x3a,r3l
+   479c8: bcc .+110 (0x47a3a)
+   479cc: mov.b r3h,r4l
+   479ce: sub.b r2l,r4l
+   479d0: mov.b #0xa,r5l
+   479d2: mulxu.b r5l,r4
+   479d4: mov.b r3l,r5l
+   479d6: sub.b r2l,r5l
+   479d8: add.b r5l,r4l
+   479da: cmp.b #0x3c,r4l
+   479dc: bcc .+90 (0x47a3a)
+   479e0: mov.b r3h,@er6
+   479e2: adds #1,er6
+   479e4: mov.b r3l,@er6
+   479e6: adds #1,er6
+   479e8: mov.b @er1+,r3l
+   479ea: cmp.b #0x2c,r3l
+   479ec: beq .+78 (0x47a3c)
+   479ee: cmp.b #0x2e,r3l
+   479f0: bne .+72 (0x47a3a)
+   479f2: adds #1,er6
+   479f4: mov.w #0x6,e4
+   479f8: mov.w e4,r4
+   479fa: mov.l er1,er5
+   479fc: mov.b @er1+,r3h
+   479fe: cmp.b #0x2c,r3h
+   47a00: beq .+20 (0x47a16)
+   47a02: cmp.b #0x30,r3h
+   47a04: bcs .+50 (0x47a3a)
+   47a08: cmp.b #0x3a,r3h
+   47a0a: bcc .+44 (0x47a3a)
+   47a0e: dec.w #1,e4
+   47a10: bpl .-22 (0x479fc)
+   47a12: bra .+36 (0x47a3a)
+   47a16: cmp.w #0x6,e4
+   47a1a: beq .+28 (0x47a3a)
+   47a1e: sub.w e4,r4
+   47a20: cmp.b #0x4,r4l
+   47a22: bcs .+2 (0x47a26)
+   47a24: mov.b #0x4,r4l
+   47a26: mov.b @er5+,r4h
+   47a28: mov.b r4h,@er6
+   47a2a: adds #1,er6
+   47a2c: dec.b r4l
+   47a2e: bne .-10 (0x47a26)
+   47a30: mov.b #0x0,r4l
+   47a32: bra .+8 (0x47a3c)
+   47a34: adds #1,er1
+   47a36: mov.b #0x0,r4l
+   47a38: bra .+2 (0x47a3c)
+   47a3a: mov.b #0x1,r4l
+   47a3c: rts 
+   47a3e: mov.b @er1,r3l
+   47a40: cmp.b #0x2c,r3l
+   47a42: beq .+206 (0x47b14)
+   47a46: mov.b #0x3,r4h
+   47a48: mov.l er1,er5
+   47a4a: mov.b @er5+,r4l
+   47a4c: cmp.b #0x30,r4l
+   47a4e: bcs .+200 (0x47b1a)
+   47a52: cmp.b #0x3a,r4l
+   47a54: bcc .+194 (0x47b1a)
+   47a58: dec.b r4h
+   47a5a: bne .-18 (0x47a4a)
+   47a5c: mov.b @er1,r3l
+   47a5e: sub.b r2l,r3l
+   47a60: mov.b #0x64,r5l
+   47a62: mulxu.b r5l,r3
+   47a64: mov.w r3,e3
+   47a66: mov.b @(0x1:16,er1),r3l
+   47a6a: sub.b r2l,r3l
+   47a6c: mov.b #0xa,r5l
+   47a6e: mulxu.b r5l,r3
+   47a70: add.w r3,e3
+   47a72: mov.b @(0x2:16,er1),r3l
+   47a76: sub.b r2l,r3l
+   47a78: mov.b #0x0,r3h
+   47a7a: add.w e3,r3
+   47a7c: cmp.w #0xb4,r3
+   47a80: bcc .+150 (0x47b1a)
+   47a84: mov.b #0x3,r4h
+   47a86: mov.b @er1+,r3l
+   47a88: mov.b r3l,@er6
+   47a8a: adds #1,er6
+   47a8c: dec.b r4h
+   47a8e: bne .-10 (0x47a86)
+   47a90: mov.b @er1+,r3h
+   47a92: cmp.b #0x30,r3h
+   47a94: bcs .+130 (0x47b1a)
+   47a98: cmp.b #0x3a,r3h
+   47a9a: bcc .+124 (0x47b1a)
+   47a9e: mov.b @er1+,r3l
+   47aa0: cmp.b #0x30,r3l
+   47aa2: bcs .+116 (0x47b1a)
+   47aa6: cmp.b #0x3a,r3l
+   47aa8: bcc .+110 (0x47b1a)
+   47aac: mov.b r3h,r4l
+   47aae: sub.b r2l,r4l
+   47ab0: mov.b #0xa,r5l
+   47ab2: mulxu.b r5l,r4
+   47ab4: mov.b r3l,r5l
+   47ab6: sub.b r2l,r5l
+   47ab8: add.b r5l,r4l
+   47aba: cmp.b #0x3c,r4l
+   47abc: bcc .+90 (0x47b1a)
+   47ac0: mov.b r3h,@er6
+   47ac2: adds #1,er6
+   47ac4: mov.b r3l,@er6
+   47ac6: adds #1,er6
+   47ac8: mov.b @er1+,r3l
+   47aca: cmp.b #0x2c,r3l
+   47acc: beq .+78 (0x47b1c)
+   47ace: cmp.b #0x2e,r3l
+   47ad0: bne .+72 (0x47b1a)
+   47ad2: adds #1,er6
+   47ad4: mov.w #0x6,e4
+   47ad8: mov.w e4,r4
+   47ada: mov.l er1,er5
+   47adc: mov.b @er1+,r3h
+   47ade: cmp.b #0x2c,r3h
+   47ae0: beq .+20 (0x47af6)
+   47ae2: cmp.b #0x30,r3h
+   47ae4: bcs .+50 (0x47b1a)
+   47ae8: cmp.b #0x3a,r3h
+   47aea: bcc .+44 (0x47b1a)
+   47aee: dec.w #1,e4
+   47af0: bpl .-22 (0x47adc)
+   47af2: bra .+36 (0x47b1a)
+   47af6: cmp.w #0x6,e4
+   47afa: beq .+28 (0x47b1a)
+   47afe: sub.w e4,r4
+   47b00: cmp.b #0x4,r4l
+   47b02: bcs .+2 (0x47b06)
+   47b04: mov.b #0x4,r4l
+   47b06: mov.b @er5+,r4h
+   47b08: mov.b r4h,@er6
+   47b0a: adds #1,er6
+   47b0c: dec.b r4l
+   47b0e: bne .-10 (0x47b06)
+   47b10: mov.b #0x0,r4l
+   47b12: bra .+8 (0x47b1c)
+   47b14: adds #1,er1
+   47b16: mov.b #0x0,r4l
+   47b18: bra .+2 (0x47b1c)
+   47b1a: mov.b #0x1,r4l
+   47b1c: rts 
+   47b1e: mov.b @er1,r3l
+   47b20: cmp.b #0x2c,r3l
+   47b22: beq .+106 (0x47b8e)
+   47b24: mov.l er6,@-er7
+   47b28: mov.w #0x4,r4
+   47b2c: mov.w r4,@0xb050:16
+   47b30: mov.l #0x2710,er4
+   47b36: mov.l er4,@0xb052:16
+   47b3c: bsr .+94 (0x47b9c)
+   47b3e: bne .+84 (0x47b94)
+   47b40: mov.l @er7+,er6
+   47b44: cmp.b #0x2c,r3l
+   47b46: beq .+82 (0x47b9a)
+   47b48: add.l #0x5,er6
+   47b4e: mov.w #0x6,e4
+   47b52: mov.w e4,r4
+   47b54: mov.l er1,er5
+   47b56: mov.b @er1+,r3h
+   47b58: cmp.b #0x2c,r3h
+   47b5a: beq .+20 (0x47b70)
+   47b5c: cmp.b #0x30,r3h
+   47b5e: bcs .+54 (0x47b98)
+   47b62: cmp.b #0x3a,r3h
+   47b64: bcc .+48 (0x47b98)
+   47b68: dec.w #1,e4
+   47b6a: bpl .-22 (0x47b56)
+   47b6c: bra .+40 (0x47b98)
+   47b70: cmp.w #0x6,e4
+   47b74: beq .+32 (0x47b98)
+   47b78: sub.w e4,r4
+   47b7a: cmp.b #0x2,r4l
+   47b7c: bcs .+2 (0x47b80)
+   47b7e: mov.b #0x2,r4l
+   47b80: mov.b @er5+,r4h
+   47b82: mov.b r4h,@er6
+   47b84: adds #1,er6
+   47b86: dec.b r4l
+   47b88: bne .-10 (0x47b80)
+   47b8a: mov.b #0x0,r4l
+   47b8c: bra .+12 (0x47b9a)
+   47b8e: adds #1,er1
+   47b90: mov.b #0x0,r4l
+   47b92: bra .+6 (0x47b9a)
+   47b94: mov.l @er7+,er6
+   47b98: mov.b #0x1,r4l
+   47b9a: rts 
+   47b9c: mov.w #0x8,e4
+   47ba0: mov.w e4,r4
+   47ba2: mov.l er1,er5
+   47ba4: mov.b @er1+,r3l
+   47ba6: cmp.b #0x2c,r3l
+   47ba8: beq .+24 (0x47bc2)
+   47baa: cmp.b #0x2e,r3l
+   47bac: beq .+20 (0x47bc2)
+   47bae: cmp.b #0x30,r3l
+   47bb0: bcs .+142 (0x47c42)
+   47bb4: cmp.b #0x3a,r3l
+   47bb6: bcc .+136 (0x47c42)
+   47bba: dec.w #1,e4
+   47bbc: bpl .-26 (0x47ba4)
+   47bbe: bra .+128 (0x47c42)
+   47bc2: sub.w e4,r4
+   47bc4: mov.w r4,e4
+   47bc6: mov.l er1,@-er7
+   47bca: mov.l #0x0,er1
+   47bd0: mov.b @er5+,r4l
+   47bd2: sub.b r2l,r4l
+   47bd4: beq .+20 (0x47bea)
+   47bd6: mov.w e4,r3
+   47bd8: mov.w #0x0,e3
+   47bdc: shll.l #2,er3
+   47bde: mov.l @(0x3c22:16,er3),er3
+   47be4: add.l er3,er1
+   47be6: dec.b r4l
+   47be8: bne .-6 (0x47be4)
+   47bea: dec.w #1,e4
+   47bec: bne .-30 (0x47bd0)
+   47bee: mov.l @0xb052:16,er4
+   47bf4: mov.l er1,@0xb052:16
+   47bfa: beq .+48 (0x47c2c)
+   47bfc: mov.w @0xb050:16,e2
+   47c00: mov.l er6,er3
+   47c02: mov.l er1,er6
+   47c04: cmp.l er4,er6
+   47c06: bcs .+4 (0x47c0c)
+   47c08: mov.l er4,er6
+   47c0a: dec.l #1,er6
+   47c0c: mov.w e2,r4
+   47c0e: mov.w #0x0,e4
+   47c12: shll.l #2,er4
+   47c14: mov.l @(0x3c22:16,er4),er4
+   47c1a: jsr @0x41ecc:24
+   47c1e: add.b r2l,r6l
+   47c20: mov.b r6l,@er3
+   47c22: adds #1,er3
+   47c24: mov.l er5,er6
+   47c26: beq .+4 (0x47c2c)
+   47c28: dec.w #1,e2
+   47c2a: bne .-32 (0x47c0c)
+   47c2c: mov.l @er7+,er1
+   47c30: mov.l er1,er4
+   47c32: subs #1,er4
+   47c34: mov.b @er4,r3l
+   47c36: cmp.b #0x2c,r3l
+   47c38: beq .+4 (0x47c3e)
+   47c3a: cmp.b #0x2e,r3l
+   47c3c: bne .+4 (0x47c42)
+   47c3e: mov.b #0x0,r4l
+   47c40: bra .+2 (0x47c44)
+   47c42: mov.b #0x1,r4l
+   47c44: rts 
+   47c46: mov.b @er1,r3l
+   47c48: cmp.b #0x2c,r3l
+   47c4a: beq .+118 (0x47cc2)
+   47c4c: mov.l er6,@-er7
+   47c50: mov.w #0x3,r4
+   47c54: mov.w r4,@0xb050:16
+   47c58: mov.l #0x3e8,er4
+   47c5e: mov.l er4,@0xb052:16
+   47c64: jsr @0x47b9c:24
+   47c68: bne .+94 (0x47cc8)
+   47c6a: mov.l @0xb052:16,er4
+   47c70: cmp.l #0x168,er4
+   47c76: bcc .+80 (0x47cc8)
+   47c78: mov.l @er7+,er6
+   47c7c: cmp.b #0x2c,r3l
+   47c7e: beq .+78 (0x47cce)
+   47c80: adds #4,er6
+   47c82: mov.w #0x6,e4
+   47c86: mov.w e4,r4
+   47c88: mov.l er1,er5
+   47c8a: mov.b @er1+,r3h
+   47c8c: cmp.b #0x2c,r3h
+   47c8e: beq .+20 (0x47ca4)
+   47c90: cmp.b #0x30,r3h
+   47c92: bcs .+54 (0x47ccc)
+   47c96: cmp.b #0x3a,r3h
+   47c98: bcc .+48 (0x47ccc)
+   47c9c: dec.w #1,e4
+   47c9e: bpl .-22 (0x47c8a)
+   47ca0: bra .+40 (0x47ccc)
+   47ca4: cmp.w #0x6,e4
+   47ca8: beq .+32 (0x47ccc)
+   47cac: sub.w e4,r4
+   47cae: cmp.b #0x2,r4l
+   47cb0: bcs .+2 (0x47cb4)
+   47cb2: mov.b #0x2,r4l
+   47cb4: mov.b @er5+,r4h
+   47cb6: mov.b r4h,@er6
+   47cb8: adds #1,er6
+   47cba: dec.b r4l
+   47cbc: bne .-10 (0x47cb4)
+   47cbe: mov.b #0x0,r4l
+   47cc0: bra .+12 (0x47cce)
+   47cc2: adds #1,er1
+   47cc4: mov.b #0x0,r4l
+   47cc6: bra .+6 (0x47cce)
+   47cc8: mov.l @er7+,er6
+   47ccc: mov.b #0x1,r4l
+   47cce: rts 
+   47cd0: mov.b @er1,r3l
+   47cd2: cmp.b #0x2c,r3l
+   47cd4: beq .+172 (0x47d84)
+   47cd8: mov.b @er1+,r3h
+   47cda: cmp.b #0x30,r3h
+   47cdc: bcs .+170 (0x47d8a)
+   47ce0: cmp.b #0x3a,r3h
+   47ce2: bcc .+164 (0x47d8a)
+   47ce6: mov.b @er1+,r3l
+   47ce8: cmp.b #0x30,r3l
+   47cea: bcs .+156 (0x47d8a)
+   47cee: cmp.b #0x3a,r3l
+   47cf0: bcc .+150 (0x47d8a)
+   47cf4: mov.b r3h,r4l
+   47cf6: sub.b r2l,r4l
+   47cf8: mov.b #0xa,r5l
+   47cfa: mulxu.b r5l,r4
+   47cfc: mov.b r3l,r5l
+   47cfe: sub.b r2l,r5l
+   47d00: add.b r5l,r4l
+   47d02: cmp.b #0x20,r4l
+   47d04: bcc .+130 (0x47d8a)
+   47d08: mov.b r3h,@er6
+   47d0a: adds #1,er6
+   47d0c: mov.b r3l,@er6
+   47d0e: adds #1,er6
+   47d10: mov.b @er1+,r3h
+   47d12: cmp.b #0x30,r3h
+   47d14: bcs .+114 (0x47d8a)
+   47d18: cmp.b #0x3a,r3h
+   47d1a: bcc .+108 (0x47d8a)
+   47d1e: mov.b @er1+,r3l
+   47d20: cmp.b #0x30,r3l
+   47d22: bcs .+100 (0x47d8a)
+   47d26: cmp.b #0x3a,r3l
+   47d28: bcc .+94 (0x47d8a)
+   47d2c: mov.b r3h,r4l
+   47d2e: sub.b r2l,r4l
+   47d30: mov.b #0xa,r5l
+   47d32: mulxu.b r5l,r4
+   47d34: mov.b r3l,r5l
+   47d36: sub.b r2l,r5l
+   47d38: add.b r5l,r4l
+   47d3a: cmp.b #0xd,r4l
+   47d3c: bcc .+74 (0x47d8a)
+   47d40: mov.b r3h,@er6
+   47d42: adds #1,er6
+   47d44: mov.b r3l,@er6
+   47d46: adds #1,er6
+   47d48: mov.b @er1+,r3h
+   47d4a: cmp.b #0x30,r3h
+   47d4c: bcs .+58 (0x47d8a)
+   47d50: cmp.b #0x3a,r3h
+   47d52: bcc .+52 (0x47d8a)
+   47d56: mov.b @er1+,r3l
+   47d58: cmp.b #0x30,r3l
+   47d5a: bcs .+44 (0x47d8a)
+   47d5e: cmp.b #0x3a,r3l
+   47d60: bcc .+38 (0x47d8a)
+   47d64: mov.b r3h,r4l
+   47d66: sub.b r2l,r4l
+   47d68: mov.b #0xa,r5l
+   47d6a: mulxu.b r5l,r4
+   47d6c: mov.b r3l,r5l
+   47d6e: sub.b r2l,r5l
+   47d70: add.b r5l,r4l
+   47d72: cmp.b #0x64,r4l
+   47d74: bcc .+18 (0x47d8a)
+   47d78: mov.b r3h,@er6
+   47d7a: adds #1,er6
+   47d7c: mov.b r3l,@er6
+   47d7e: adds #1,er6
+   47d80: mov.b #0x0,r4l
+   47d82: bra .+8 (0x47d8c)
+   47d84: adds #1,er1
+   47d86: mov.b #0x0,r4l
+   47d88: bra .+2 (0x47d8c)
+   47d8a: mov.b #0x1,r4l
+   47d8c: rts 
+   47d8e: mov.b @er1+,r3l
+   47d90: cmp.b #0xa,r3l
+   47d92: beq .+40 (0x47dbc)
+   47d94: cmp.b #0x2a,r3l
+   47d96: bne .-10 (0x47d8e)
+   47d98: mov.b @er1+,r3h
+   47d9a: cmp.b #0xa,r3h
+   47d9c: beq .+30 (0x47dbc)
+   47d9e: mov.b @er1+,r3l
+   47da0: cmp.b #0xa,r3l
+   47da2: beq .+24 (0x47dbc)
+   47da4: mov.w @0xb04e:16,e3
+   47da8: cmp.w e3,r3
+   47daa: bne .+16 (0x47dbc)
+   47dac: mov.b @er1+,r3l
+   47dae: cmp.b #0xd,r3l
+   47db0: bne .+10 (0x47dbc)
+   47db2: mov.b @er1+,r3l
+   47db4: cmp.b #0xa,r3l
+   47db6: bne .+4 (0x47dbc)
+   47db8: mov.b #0x0,r4l
+   47dba: bra .+2 (0x47dbe)
+   47dbc: mov.b #0x1,r4l
+   47dbe: rts 
+   47dc0: mov.w #0x53,r4
+   47dc4: mov.w r4,@0x9c06:16
+   47dc8: mov.l #0x48234,er5
+   47dce: mov.l #0xff9c08,er6
+   47dd4: mov.b #0x0,r4h
+   47dd6: eepmov.w 
+   47dda: mov.w r4,r4
+   47ddc: bne .-8 (0x47dd6)
+   47dde: mov.l #0xff9807,er5
+   47de4: mov.b #0x0,r3l
+   47de6: mov.b @er5+,r4l
+   47de8: cmp.b #0xa,r4l
+   47dea: beq .+8 (0x47df4)
+   47dec: cmp.b #0x2a,r4l
+   47dee: beq .+10 (0x47dfa)
+   47df0: xor.b r4l,r3l
+   47df2: bra .-14 (0x47de6)
+   47df4: mov.w #0xffff,r3
+   47df8: bra .+24 (0x47e12)
+   47dfa: mov.l #0x0,er4
+   47e00: mov.b r3l,r4l
+   47e02: shlr.b #2,r4l
+   47e04: shlr.b #2,r4l
+   47e06: mov.b @(0x4670:16,er4),r3h
+   47e0a: mov.b r3l,r4l
+   47e0c: and.b #0xf,r4l
+   47e0e: mov.b @(0x4670:16,er4),r3l
+   47e12: bmi .+364 (0x47f82)
+   47e16: mov.w r3,@0xb04e:16
+   47e1a: mov.l #0xff980c,er1
+   47e20: mov.b #0x30,r2l
+   47e22: mov.b @er1+,r3l
+   47e24: cmp.b #0x2c,r3l
+   47e26: bne .+344 (0x47f82)
+   47e2a: mov.l #0xff9c0f,er6
+   47e30: jsr @0x4786a:24
+   47e34: bne .+330 (0x47f82)
+   47e38: mov.l #0xff9c1a,er6
+   47e3e: jsr @0x47970:24
+   47e42: bne .+316 (0x47f82)
+   47e46: mov.l #0xff9c24,er6
+   47e4c: mov.b @er1+,r3l
+   47e4e: cmp.b #0x2c,r3l
+   47e50: beq .+20 (0x47e66)
+   47e52: cmp.b #0x4e,r3l
+   47e54: beq .+6 (0x47e5c)
+   47e56: cmp.b #0x53,r3l
+   47e58: bne .+294 (0x47f82)
+   47e5c: mov.b r3l,@er6
+   47e5e: mov.b @er1+,r3l
+   47e60: cmp.b #0x2c,r3l
+   47e62: bne .+284 (0x47f82)
+   47e66: mov.l #0xff9c26,er6
+   47e6c: jsr @0x47a3e:24
+   47e70: bne .+270 (0x47f82)
+   47e74: mov.l #0xff9c31,er6
+   47e7a: mov.b @er1+,r3l
+   47e7c: cmp.b #0x2c,r3l
+   47e7e: beq .+20 (0x47e94)
+   47e80: cmp.b #0x45,r3l
+   47e82: beq .+6 (0x47e8a)
+   47e84: cmp.b #0x57,r3l
+   47e86: bne .+248 (0x47f82)
+   47e8a: mov.b r3l,@er6
+   47e8c: mov.b @er1+,r3l
+   47e8e: cmp.b #0x2c,r3l
+   47e90: bne .+238 (0x47f82)
+   47e94: mov.l #0xff9c33,er6
+   47e9a: jsr @0x47f8c:24
+   47e9e: bne .+224 (0x47f82)
+   47ea2: mov.l #0xff9c35,er6
+   47ea8: jsr @0x47fb0:24
+   47eac: bne .+210 (0x47f82)
+   47eb0: jsr @0x49206:24
+   47eb4: bne .+202 (0x47f82)
+   47eb8: mov.l #0xff9c3d,er6
+   47ebe: jsr @0x49266:24
+   47ec2: bne .+188 (0x47f82)
+   47ec6: bra .+110 (0x47f36)
+   47ec8: mov.l #0xff9c38,er6
+   47ece: jsr @0x48016:24
+   47ed2: bne .+172 (0x47f82)
+   47ed6: mov.l #0xff9c3d,er6
+   47edc: jsr @0x48096:24
+   47ee0: bne .+158 (0x47f82)
+   47ee4: mov.l #0xff9c45,er6
+   47eea: mov.b @er1+,r3l
+   47eec: cmp.b #0x2c,r3l
+   47eee: beq .+20 (0x47f04)
+   47ef0: cmp.b #0x4d,r3l
+   47ef2: beq .+6 (0x47efa)
+   47ef4: cmp.b #0x4d,r3l
+   47ef6: bne .+136 (0x47f82)
+   47efa: mov.b r3l,@er6
+   47efc: mov.b @er1+,r3l
+   47efe: cmp.b #0x2c,r3l
+   47f00: bne .+126 (0x47f82)
+   47f04: mov.l #0xff9c47,er6
+   47f0a: jsr @0x48142:24
+   47f0e: bne .+114 (0x47f82)
+   47f10: mov.l #0xff9c4e,er6
+   47f16: mov.b @er1+,r3l
+   47f18: cmp.b #0x2c,r3l
+   47f1a: beq .+20 (0x47f30)
+   47f1c: cmp.b #0x4d,r3l
+   47f1e: beq .+6 (0x47f26)
+   47f20: cmp.b #0x4d,r3l
+   47f22: bne .+92 (0x47f82)
+   47f26: mov.b r3l,@er6
+   47f28: mov.b @er1+,r3l
+   47f2a: cmp.b #0x2c,r3l
+   47f2c: bne .+82 (0x47f82)
+   47f30: jsr @0x47d8e:24
+   47f34: bne .+76 (0x47f82)
+   47f36: mov.l #0xff9c09,er5
+   47f3c: mov.b #0x0,r3l
+   47f3e: mov.b @er5+,r4l
+   47f40: cmp.b #0xa,r4l
+   47f42: beq .+8 (0x47f4c)
+   47f44: cmp.b #0x2a,r4l
+   47f46: beq .+10 (0x47f52)
+   47f48: xor.b r4l,r3l
+   47f4a: bra .-14 (0x47f3e)
+   47f4c: mov.w #0xffff,r3
+   47f50: bra .+24 (0x47f6a)
+   47f52: mov.l #0x0,er4
+   47f58: mov.b r3l,r4l
+   47f5a: shlr.b #2,r4l
+   47f5c: shlr.b #2,r4l
+   47f5e: mov.b @(0x4670:16,er4),r3h
+   47f62: mov.b r3l,r4l
+   47f64: and.b #0xf,r4l
+   47f66: mov.b @(0x4670:16,er4),r3l
+   47f6a: mov.b r3h,@er5
+   47f6c: adds #1,er5
+   47f6e: mov.b r3l,@er5
+   47f70: adds #1,er5
+   47f72: mov.b #0xd,r4l
+   47f74: mov.b r4l,@er5
+   47f76: adds #1,er5
+   47f78: mov.b #0xa,r4l
+   47f7a: mov.b r4l,@er5
+   47f7c: adds #1,er5
+   47f7e: mov.b #0x0,r4l
+   47f80: bra .+8 (0x47f8a)
+   47f82: mov.b #0x30,r4l
+   47f84: mov.b r4l,@0x9c33:16
+   47f88: mov.b #0x1,r4l
+   47f8a: rts 
+   47f8c: mov.b @er1+,r3l
+   47f8e: cmp.b #0x2c,r3l
+   47f90: beq .+20 (0x47fa6)
+   47f92: cmp.b #0x30,r3l
+   47f94: bcs .+22 (0x47fac)
+   47f96: cmp.b #0x39,r3l
+   47f98: bcc .+18 (0x47fac)
+   47f9a: mov.b r3l,@er6
+   47f9c: mov.b @er1+,r3l
+   47f9e: cmp.b #0x2c,r3l
+   47fa0: bne .+10 (0x47fac)
+   47fa2: mov.b #0x0,r4l
+   47fa4: bra .+8 (0x47fae)
+   47fa6: adds #1,er1
+   47fa8: mov.b #0x0,r4l
+   47faa: bra .+2 (0x47fae)
+   47fac: mov.b #0x1,r4l
+   47fae: rts 
+   47fb0: mov.b @er1,r3l
+   47fb2: cmp.b #0x2c,r3l
+   47fb4: beq .+84 (0x4800c)
+   47fb8: mov.b @er1+,r3h
+   47fba: cmp.b #0x30,r3h
+   47fbc: bcs .+82 (0x48012)
+   47fc0: cmp.b #0x3a,r3h
+   47fc2: bcc .+76 (0x48012)
+   47fc6: mov.b @er1+,r3l
+   47fc8: cmp.b #0x2c,r3l
+   47fca: beq .+42 (0x47ff6)
+   47fcc: cmp.b #0x30,r3l
+   47fce: bcs .+64 (0x48012)
+   47fd2: cmp.b #0x3a,r3l
+   47fd4: bcc .+58 (0x48012)
+   47fd8: mov.b r3h,r4l
+   47fda: sub.b r2l,r4l
+   47fdc: mov.b #0xa,r5l
+   47fde: mulxu.b r5l,r4
+   47fe0: mov.b r3l,r5l
+   47fe2: sub.b r2l,r5l
+   47fe4: add.b r5l,r4l
+   47fe6: cmp.b #0x63,r4l
+   47fe8: bcc .+38 (0x48012)
+   47fec: mov.b r3h,@er6
+   47fee: adds #1,er6
+   47ff0: mov.b r3l,@er6
+   47ff2: adds #1,er6
+   47ff4: bra .+12 (0x48002)
+   47ff6: subs #1,er1
+   47ff8: mov.b #0x30,r4l
+   47ffa: mov.b r4l,@er6
+   47ffc: adds #1,er6
+   47ffe: mov.b r3h,@er6
+   48000: adds #1,er6
+   48002: mov.b @er1+,r3l
+   48004: cmp.b #0x2c,r3l
+   48006: bne .+10 (0x48012)
+   48008: mov.b #0x0,r4l
+   4800a: bra .+8 (0x48014)
+   4800c: adds #1,er1
+   4800e: mov.b #0x0,r4l
+   48010: bra .+2 (0x48014)
+   48012: mov.b #0x1,r4l
+   48014: rts 
+   48016: mov.b @er1,r3l
+   48018: cmp.b #0x2c,r3l
+   4801a: beq .+108 (0x48088)
+   4801c: mov.l er6,@-er7
+   48020: mov.w #0x2,r4
+   48024: mov.w r4,@0xb050:16
+   48028: mov.l #0x64,er4
+   4802e: mov.l er4,@0xb052:16
+   48034: jsr @0x47b9c:24
+   48038: bne .+84 (0x4808e)
+   4803a: mov.l @er7+,er6
+   4803e: cmp.b #0x2c,r3l
+   48040: beq .+82 (0x48094)
+   48042: add.l #0x3,er6
+   48048: mov.w #0x6,e4
+   4804c: mov.w e4,r4
+   4804e: mov.l er1,er5
+   48050: mov.b @er1+,r3h
+   48052: cmp.b #0x2c,r3h
+   48054: beq .+20 (0x4806a)
+   48056: cmp.b #0x30,r3h
+   48058: bcs .+54 (0x48092)
+   4805c: cmp.b #0x3a,r3h
+   4805e: bcc .+48 (0x48092)
+   48062: dec.w #1,e4
+   48064: bpl .-22 (0x48050)
+   48066: bra .+40 (0x48092)
+   4806a: cmp.w #0x6,e4
+   4806e: beq .+32 (0x48092)
+   48072: sub.w e4,r4
+   48074: cmp.b #0x1,r4l
+   48076: bcs .+2 (0x4807a)
+   48078: mov.b #0x1,r4l
+   4807a: mov.b @er5+,r4h
+   4807c: mov.b r4h,@er6
+   4807e: adds #1,er6
+   48080: dec.b r4l
+   48082: bne .-10 (0x4807a)
+   48084: mov.b #0x0,r4l
+   48086: bra .+12 (0x48094)
+   48088: adds #1,er1
+   4808a: mov.b #0x0,r4l
+   4808c: bra .+6 (0x48094)
+   4808e: mov.l @er7+,er6
+   48092: mov.b #0x1,r4l
+   48094: rts 
+   48096: mov.b @er1,r3l
+   48098: cmp.b #0x2c,r3l
+   4809a: beq .+150 (0x48134)
+   4809e: cmp.b #0x2d,r3l
+   480a0: beq .+32 (0x480c2)
+   480a2: mov.l er6,@-er7
+   480a6: mov.w #0x5,r4
+   480aa: mov.w r4,@0xb050:16
+   480ae: mov.l #0x186a0,er4
+   480b4: mov.l er4,@0xb052:16
+   480ba: jsr @0x47b9c:24
+   480be: bne .+122 (0x4813a)
+   480c0: bra .+36 (0x480e6)
+   480c2: mov.l er6,@-er7
+   480c6: adds #1,er1
+   480c8: mov.b r3l,@er6
+   480ca: adds #1,er6
+   480cc: mov.w #0x4,r4
+   480d0: mov.w r4,@0xb050:16
+   480d4: mov.l #0x2710,er4
+   480da: mov.l er4,@0xb052:16
+   480e0: jsr @0x47b9c:24
+   480e4: bne .+84 (0x4813a)
+   480e6: mov.l @er7+,er6
+   480ea: cmp.b #0x2c,r3l
+   480ec: beq .+82 (0x48140)
+   480ee: add.l #0x6,er6
+   480f4: mov.w #0x6,e4
+   480f8: mov.w e4,r4
+   480fa: mov.l er1,er5
+   480fc: mov.b @er1+,r3h
+   480fe: cmp.b #0x2c,r3h
+   48100: beq .+20 (0x48116)
+   48102: cmp.b #0x30,r3h
+   48104: bcs .+54 (0x4813e)
+   48108: cmp.b #0x3a,r3h
+   4810a: bcc .+48 (0x4813e)
+   4810e: dec.w #1,e4
+   48110: bpl .-22 (0x480fc)
+   48112: bra .+40 (0x4813e)
+   48116: cmp.w #0x6,e4
+   4811a: beq .+32 (0x4813e)
+   4811e: sub.w e4,r4
+   48120: cmp.b #0x1,r4l
+   48122: bcs .+2 (0x48126)
+   48124: mov.b #0x1,r4l
+   48126: mov.b @er5+,r4h
+   48128: mov.b r4h,@er6
+   4812a: adds #1,er6
+   4812c: dec.b r4l
+   4812e: bne .-10 (0x48126)
+   48130: mov.b #0x0,r4l
+   48132: bra .+12 (0x48140)
+   48134: adds #1,er1
+   48136: mov.b #0x0,r4l
+   48138: bra .+6 (0x48140)
+   4813a: mov.l @er7+,er6
+   4813e: mov.b #0x1,r4l
+   48140: rts 
+   48142: mov.b @er1,r3l
+   48144: cmp.b #0x2c,r3l
+   48146: beq .+150 (0x481e0)
+   4814a: cmp.b #0x2d,r3l
+   4814c: beq .+32 (0x4816e)
+   4814e: mov.l er6,@-er7
+   48152: mov.w #0x4,r4
+   48156: mov.w r4,@0xb050:16
+   4815a: mov.l #0x2710,er4
+   48160: mov.l er4,@0xb052:16
+   48166: jsr @0x47b9c:24
+   4816a: bne .+122 (0x481e6)
+   4816c: bra .+36 (0x48192)
+   4816e: mov.l er6,@-er7
+   48172: adds #1,er1
+   48174: mov.b r3l,@er6
+   48176: adds #1,er6
+   48178: mov.w #0x3,r4
+   4817c: mov.w r4,@0xb050:16
+   48180: mov.l #0x3e8,er4
+   48186: mov.l er4,@0xb052:16
+   4818c: jsr @0x47b9c:24
+   48190: bne .+84 (0x481e6)
+   48192: mov.l @er7+,er6
+   48196: cmp.b #0x2c,r3l
+   48198: beq .+82 (0x481ec)
+   4819a: add.l #0x5,er6
+   481a0: mov.w #0x6,e4
+   481a4: mov.w e4,r4
+   481a6: mov.l er1,er5
+   481a8: mov.b @er1+,r3h
+   481aa: cmp.b #0x2c,r3h
+   481ac: beq .+20 (0x481c2)
+   481ae: cmp.b #0x30,r3h
+   481b0: bcs .+54 (0x481ea)
+   481b4: cmp.b #0x3a,r3h
+   481b6: bcc .+48 (0x481ea)
+   481ba: dec.w #1,e4
+   481bc: bpl .-22 (0x481a8)
+   481be: bra .+40 (0x481ea)
+   481c2: cmp.w #0x6,e4
+   481c6: beq .+32 (0x481ea)
+   481ca: sub.w e4,r4
+   481cc: cmp.b #0x1,r4l
+   481ce: bcs .+2 (0x481d2)
+   481d0: mov.b #0x1,r4l
+   481d2: mov.b @er5+,r4h
+   481d4: mov.b r4h,@er6
+   481d6: adds #1,er6
+   481d8: dec.b r4l
+   481da: bne .-10 (0x481d2)
+   481dc: mov.b #0x0,r4l
+   481de: bra .+12 (0x481ec)
+   481e0: adds #1,er1
+   481e2: mov.b #0x0,r4l
+   481e4: bra .+6 (0x481ec)
+   481e6: mov.l @er7+,er6
+   481ea: mov.b #0x1,r4l
+   481ec: rts 
+   481ee: mov.b @0x47:8,r4h
+   481f0: mulxu.b r5h,r2
+   481f2: .word H'4d,H'43
+   481f4: mov.b @0x30:8,r4l
+   481f6: mov.b r0h,@0x30:8
+   481f8: mov.b r0h,@0x30:8
+   481fa: mov.b r0h,@0x2e:8
+   481fc: mov.b r0h,@0x30:8
+   481fe: mov.b r0h,@0x2c:8
+   48200: .word H'56,H'2c
+   48202: mov.b r0h,@0x30:8
+   48204: mov.b r0h,@0x30:8
+   48206: mov.b @0x30:8,r6l
+   48208: mov.b r0h,@0x30:8
+   4820a: mov.b r0h,@0x2c:8
+   4820c: bgt .+44 (0x4823a)
+   4820e: mov.b r0h,@0x30:8
+   48210: mov.b r0h,@0x30:8
+   48212: mov.b r0h,@0x2e:8
+   48214: mov.b r0h,@0x30:8
+   48216: mov.b r0h,@0x30:8
+   48218: mov.b @0x45:8,r4l
+   4821a: mov.b @0x30:8,r4l
+   4821c: mov.b r0h,@0x30:8
+   4821e: mov.b r0h,@0x2e:8
+   48220: mov.b r0h,@0x30:8
+   48222: mov.b @0x30:8,r4l
+   48224: mov.b r0h,@0x30:8
+   48226: mov.b @0x30:8,r6l
+   48228: mov.b r0h,@0x2c:8
+   4822a: mov.b r0h,@0x30:8
+   4822c: mov.b r0h,@0x30:8
+   4822e: mov.b r0h,@0x30:8
+   48230: mov.b @0x2c:8,r4l
+   48232: mov.b @0x0:8,r2l
+   48234: mov.b @0x47:8,r4h
+   48236: mulxu.b r4h,r7
+   48238: .word H'47,H'41
+   4823a: mov.b @0x30:8,r4l
+   4823c: mov.b r0h,@0x30:8
+   4823e: mov.b r0h,@0x30:8
+   48240: mov.b r0h,@0x2e:8
+   48242: mov.b r0h,@0x30:8
+   48244: mov.b r0h,@0x2c:8
+   48246: mov.b r0h,@0x30:8
+   48248: mov.b r0h,@0x30:8
+   4824a: mov.b @0x30:8,r6l
+   4824c: mov.b r0h,@0x30:8
+   4824e: mov.b r0h,@0x2c:8
+   48250: bgt .+44 (0x4827e)
+   48252: mov.b r0h,@0x30:8
+   48254: mov.b r0h,@0x30:8
+   48256: mov.b r0h,@0x2e:8
+   48258: mov.b r0h,@0x30:8
+   4825a: mov.b r0h,@0x30:8
+   4825c: mov.b @0x45:8,r4l
+   4825e: mov.b @0x30:8,r4l
+   48260: mov.b @0x30:8,r4l
+   48262: mov.b r0h,@0x2c:8
+   48264: mov.b r0h,@0x30:8
+   48266: mov.b @0x30:8,r6l
+   48268: mov.b @0x30:8,r4l
+   4826a: mov.b r0h,@0x30:8
+   4826c: mov.b r0h,@0x30:8
+   4826e: mov.b @0x30:8,r6l
+   48270: mov.b @0x4d:8,r4l
+   48272: mov.b @0x30:8,r4l
+   48274: mov.b r0h,@0x30:8
+   48276: mov.b r0h,@0x2e:8
+   48278: mov.b r0h,@0x2c:8
+   4827a: blt .+44 (0x482a8)
+   4827c: mov.b r0h,@0x30:8
+   4827e: mov.b r0h,@0x2e:8
+   48280: mov.b r0h,@0x2c:8
+   48282: mov.b r0h,@0x30:8
+   48284: mov.b r0h,@0x30:8
+   48286: mov.b @0x0:8,r2l
+   48288: bclr #0x6,@0xaa3b:16
+   4828e: bra .+8 (0x48298)
+   48290: bclr #0x6,@0xaa3b:16
+   48296: bra .+46 (0x482c6)
+   48298: mov.l er3,er6
+   4829a: mov.l er3,er5
+   4829c: beq .+20 (0x482b2)
+   4829e: mov.l #0x989680,er4
+   482a4: jsr @0x41ecc:24
+   482a8: mov.l er6,er3
+   482aa: beq .+6 (0x482b2)
+   482ac: bset #0x6,@0xaa3b:16
+   482b2: mov.b r3l,r3l
+   482b4: bne .+8 (0x482be)
+   482b6: btst #0x6,@0xaa3b:16
+   482bc: beq .+4 (0x482c2)
+   482be: add.b #0x80,r3l
+   482c0: mov.b r3l,@er1
+   482c2: adds #1,er1
+   482c4: mov.l er5,er3
+   482c6: mov.l er3,er6
+   482c8: mov.l er3,er5
+   482ca: beq .+20 (0x482e0)
+   482cc: mov.l #0xf4240,er4
+   482d2: jsr @0x41ecc:24
+   482d6: mov.l er6,er3
+   482d8: beq .+6 (0x482e0)
+   482da: bset #0x6,@0xaa3b:16
+   482e0: mov.b r3l,r3l
+   482e2: bne .+8 (0x482ec)
+   482e4: btst #0x6,@0xaa3b:16
+   482ea: beq .+4 (0x482f0)
+   482ec: add.b #0x80,r3l
+   482ee: mov.b r3l,@er1
+   482f0: adds #1,er1
+   482f2: mov.l er5,er3
+   482f4: bra .+24 (0x4830e)
+   482f6: bclr #0x6,@0xaa3b:16
+   482fc: bra .+16 (0x4830e)
+   482fe: bclr #0x6,@0xaa3b:16
+   48304: bra .+54 (0x4833c)
+   48306: bclr #0x6,@0xaa3b:16
+   4830c: bra .+86 (0x48364)
+   4830e: mov.l er3,er6
+   48310: mov.l er3,er5
+   48312: beq .+20 (0x48328)
+   48314: mov.l #0x186a0,er4
+   4831a: jsr @0x41ecc:24
+   4831e: mov.l er6,er3
+   48320: beq .+6 (0x48328)
+   48322: bset #0x6,@0xaa3b:16
+   48328: mov.b r3l,r3l
+   4832a: bne .+8 (0x48334)
+   4832c: btst #0x6,@0xaa3b:16
+   48332: beq .+4 (0x48338)
+   48334: add.b #0x80,r3l
+   48336: mov.b r3l,@er1
+   48338: adds #1,er1
+   4833a: mov.l er5,er3
+   4833c: mov.l er3,er3
+   4833e: beq .+16 (0x48350)
+   48340: mov.w #0x2710,r4
+   48344: divxu.w r4,er3
+   48346: mov.w r3,r3
+   48348: beq .+6 (0x48350)
+   4834a: bset #0x6,@0xaa3b:16
+   48350: mov.b r3l,r3l
+   48352: bne .+8 (0x4835c)
+   48354: btst #0x6,@0xaa3b:16
+   4835a: beq .+4 (0x48360)
+   4835c: add.b #0x80,r3l
+   4835e: mov.b r3l,@er1
+   48360: adds #1,er1
+   48362: mov.w e3,r3
+   48364: and.l #0xffff,er3
+   4836a: beq .+16 (0x4837c)
+   4836c: mov.w #0x3e8,r4
+   48370: divxu.w r4,er3
+   48372: mov.w r3,r3
+   48374: beq .+6 (0x4837c)
+   48376: bset #0x6,@0xaa3b:16
+   4837c: mov.b r3l,r3l
+   4837e: bne .+8 (0x48388)
+   48380: btst #0x6,@0xaa3b:16
+   48386: beq .+4 (0x4838c)
+   48388: add.b #0x80,r3l
+   4838a: mov.b r3l,@er1
+   4838c: adds #1,er1
+   4838e: mov.l er1,er6
+   48390: mov.w e3,r3
+   48392: bra .+32 (0x483b4)
+   48394: bclr #0x6,@0xaa3b:16
+   4839a: bra .+24 (0x483b4)
+   4839c: bset #0x6,@0xaa3b:16
+   483a2: bra .+16 (0x483b4)
+   483a4: bclr #0x6,@0xaa3b:16
+   483aa: bra .+46 (0x483da)
+   483ac: bset #0x6,@0xaa3b:16
+   483b2: bra .+38 (0x483da)
+   483b4: mov.w r3,r3
+   483b6: beq .+14 (0x483c6)
+   483b8: mov.b #0x64,r4l
+   483ba: divxu.b r4l,r3
+   483bc: mov.b r3l,r3l
+   483be: beq .+6 (0x483c6)
+   483c0: bset #0x6,@0xaa3b:16
+   483c6: mov.b r3l,r3l
+   483c8: bne .+8 (0x483d2)
+   483ca: btst #0x6,@0xaa3b:16
+   483d0: beq .+4 (0x483d6)
+   483d2: add.b #0x80,r3l
+   483d4: mov.b r3l,@er6
+   483d6: adds #1,er6
+   483d8: mov.b r3h,r3l
+   483da: mov.b r3l,r3h
+   483dc: beq .+16 (0x483ee)
+   483de: mov.b #0xa,r4l
+   483e0: mov.b #0x0,r3h
+   483e2: divxu.b r4l,r3
+   483e4: mov.b r3l,r3l
+   483e6: beq .+6 (0x483ee)
+   483e8: bset #0x6,@0xaa3b:16
+   483ee: mov.b r3l,r3l
+   483f0: bne .+8 (0x483fa)
+   483f2: btst #0x6,@0xaa3b:16
+   483f8: beq .+4 (0x483fe)
+   483fa: add.b #0x80,r3l
+   483fc: mov.b r3l,@er6
+   483fe: adds #1,er6
+   48400: add.b #0x80,r3h
+   48402: mov.b r3h,@er6
+   48404: adds #1,er6
+   48406: rts 
+   48408: mov.l #0xffffffff,er4
+   4840e: mov.l er4,@0xa7de:16
+   48414: mov.w r4,@0xa7e2:16
+   48418: mov.l er4,@0xa7e4:16
+   4841e: mov.b r4l,@0x9d44:16
+   48422: mov.w #0xffff,r4
+   48426: mov.w r4,@0x9d40:16
+   4842a: mov.w r4,@0x9d3e:16
+   4842e: mov.b #0x0,r4l
+   48430: mov.b r4l,@0xa824:16
+   48434: mov.b r4l,@0xa840:16
+   48438: mov.b r4l,@0xa85c:16
+   4843c: mov.b r4l,@0xa878:16
+   48440: mov.b r4l,@0xa894:16
+   48444: mov.b r4l,@0xa7ea:16
+   48448: mov.b r4l,@0xa808:16
+   4844c: mov.b r4l,@0xbcc2:16
+   48450: mov.b #0x1,r4l
+   48452: mov.b r4l,@0x9d42:16
+   48456: rts 
+   48458: mov.b @0x9d47:16,r4l
+   4845c: bne .+28 (0x4847a)
+   4845e: mov.b @0x9d42:16,r4l
+   48462: beq .+20 (0x48478)
+   48464: mov.b #0x0,r4l
+   48466: mov.b r4l,@0x9d42:16
+   4846a: jsr @0x48656:24
+   4846e: mov.b @0x9d47:16,r4l
+   48472: cmp.b #0x1,r4l
+   48474: beq .+48 (0x484a8)
+   48478: rts 
+   4847a: mov.b @0x9d42:16,r4l
+   4847e: bne .-34 (0x4845e)
+   48480: mov.b @0x9555:16,r4l
+   48484: bne .-14 (0x48478)
+   48486: mov.b @0x8eb2:16,r4l
+   4848a: beq .+24 (0x484a4)
+   4848c: cmp.b #0x1,r4l
+   4848e: beq .-24 (0x48478)
+   48490: mov.b @0x9dbe:16,r4l
+   48494: beq .+12 (0x484a2)
+   48496: cmp.b #0x8,r4l
+   48498: beq .+4 (0x4849e)
+   4849a: bra .+10 (0x484a8)
+   4849e: mov.b #0x1,r4l
+   484a0: bra .+2 (0x484a4)
+   484a2: mov.b #0xff,r4l
+   484a4: jsr @0x486cc:24
+   484a8: jsr @0x5671a:24
+   484ac: mov.b @0xa7dc:16,r4l
+   484b0: bmi .+150 (0x4854a)
+   484b4: cmp.b #0x10,r4l
+   484b6: bcc .+144 (0x4854a)
+   484ba: mov.b @0x9d49:16,r4l
+   484be: cmp.b #0x0,r4l
+   484c0: beq .+18 (0x484d4)
+   484c2: mov.b @0xa7dc:16,r4l
+   484c6: inc r4l
+   484c8: mov.b #0x0,r4h
+   484ca: mov.w r4,@0x9d40:16
+   484ce: mov.b #0x1,r3l
+   484d0: bra .+122 (0x4854e)
+   484d4: mov.b #0x0,r5l
+   484d6: btst #0x7,@0x9d2c:16
+   484dc: beq .+106 (0x4854a)
+   484e0: mov.b @0x9cde:16,r4l
+   484e4: cmp.b #0x41,r4l
+   484e6: bne .+98 (0x4854a)
+   484e8: btst #0x7,@0x8abe:16
+   484ee: beq .-46 (0x484c2)
+   484f0: mov.l #0xff9d01,er2
+   484f6: jsr @0x4d92a:24
+   484fa: mov.b #0x0,r5l
+   484fc: cmp.w #0x168,r3
+   48500: bcc .+72 (0x4854a)
+   48502: mov.b @(0x46da8:32,er3),r5l
+   4850a: mov.w r5,@-er7
+   4850c: mov.b @0x8abf:16,r4l
+   48510: mov.l #0xff9cf9,er2
+   48516: jsr @0x467d8:24
+   4851a: mov.w @er7+,r5
+   4851c: mov.w r3,r3
+   4851e: bne .+12 (0x4852c)
+   48520: mov.b #0x0,r5l
+   48522: mov.b @0x9d44:16,r4l
+   48526: bmi .+10 (0x48532)
+   48528: mov.b r4l,r5l
+   4852a: bra .+6 (0x48532)
+   4852c: dec.b r5l
+   4852e: mov.b r5l,@0x9d44:16
+   48532: mov.b r5l,r4h
+   48534: mov.b @0xa7dc:16,r4l
+   48538: inc r4l
+   4853a: mov.w r4,@0x9d40:16
+   4853e: mov.b #0x2,r3l
+   48540: mov.b @0xa7dc:16,r4l
+   48544: inc r4l
+   48546: mov.b #0x0,r4h
+   48548: bra .+4 (0x4854e)
+   4854a: mov.w #0xffff,r4
+   4854e: mov.b r4l,@0xb41a:16
+   48552: jsr @0x4d89c:24
+   48556: mov.l er3,er4
+   48558: bmi .+56 (0x48592)
+   4855a: beq .+24 (0x48574)
+   4855c: cmp.l #0x2,er4
+   48562: bcc .+40 (0x4858c)
+   48564: mov.b #0x1,r3l
+   48566: mov.b @0x9d43:16,r3h
+   4856a: cmp.b r3h,r3l
+   4856c: beq .+36 (0x48592)
+   4856e: mov.b r3l,@0x9d43:16
+   48572: bra .+30 (0x48592)
+   48574: mov.b #0x2,r3l
+   48576: mov.b @0x9d43:16,r3h
+   4857a: cmp.b r3h,r3l
+   4857c: beq .+4 (0x48582)
+   4857e: mov.b r3l,@0x9d43:16
+   48582: mov.b @0x8eb2:16,r4l
+   48586: beq .+10 (0x48592)
+   48588: bsr .+16 (0x4859a)
+   4858a: bra .+6 (0x48592)
+   4858c: mov.b #0x0,r4l
+   4858e: mov.b r4l,@0x9d43:16
+   48592: mov.b #0x64,r4l
+   48594: mov.b r4l,@0x9555:16
+   48598: rts 
+   4859a: mov.l #0xff9d6c,er2
+   485a0: jsr @0x4d92a:24
+   485a4: mov.w @0x9d3a:16,r5
+   485a8: mov.b #0xff,r6l
+   485aa: mov.w r3,r4
+   485ac: add.w #0x6,r4
+   485b0: cmp.w #0x3e8,r4
+   485b4: bcs .+16 (0x485c6)
+   485b6: sub.w #0x3e8,r4
+   485ba: inc.w #1,r4
+   485bc: cmp.w r4,r5
+   485be: bcs .+10 (0x485ca)
+   485c0: cmp.w r3,r5
+   485c2: bcs .+42 (0x485ee)
+   485c4: bra .+4 (0x485ca)
+   485c6: cmp.w r4,r5
+   485c8: bcc .+36 (0x485ee)
+   485ca: mov.w r3,r4
+   485cc: sub.w #0x6,r4
+   485d0: bpl .+22 (0x485e8)
+   485d2: neg.w r4
+   485d4: mov.w #0x3e8,e4
+   485d8: sub.w r4,e4
+   485da: cmp.w e4,r5
+   485dc: bcc .+14 (0x485ec)
+   485de: mov.w r3,r4
+   485e0: inc.w #1,r4
+   485e2: cmp.w r4,r5
+   485e4: bcc .+8 (0x485ee)
+   485e6: bra .+4 (0x485ec)
+   485e8: cmp.w r4,r5
+   485ea: bcs .+2 (0x485ee)
+   485ec: mov.b #0x0,r6l
+   485ee: mov.b r6l,r6l
+   485f0: bmi .+96 (0x48654)
+   485f4: mov.l #0xff9d76,er2
+   485fa: jsr @0x4d92a:24
+   485fe: mov.w @0x9d3c:16,r5
+   48602: mov.b #0xff,r6l
+   48604: mov.w r3,r4
+   48606: add.w #0x6,r4
+   4860a: cmp.w #0x3e8,r4
+   4860e: bcs .+16 (0x48620)
+   48610: sub.w #0x3e8,r4
+   48614: inc.w #1,r4
+   48616: cmp.w r4,r5
+   48618: bcs .+10 (0x48624)
+   4861a: cmp.w r3,r5
+   4861c: bcs .+42 (0x48648)
+   4861e: bra .+4 (0x48624)
+   48620: cmp.w r4,r5
+   48622: bcc .+36 (0x48648)
+   48624: mov.w r3,r4
+   48626: sub.w #0x6,r4
+   4862a: bpl .+22 (0x48642)
+   4862c: neg.w r4
+   4862e: mov.w #0x3e8,e4
+   48632: sub.w r4,e4
+   48634: cmp.w e4,r5
+   48636: bcc .+14 (0x48646)
+   48638: mov.w r3,r4
+   4863a: inc.w #1,r4
+   4863c: cmp.w r4,r5
+   4863e: bcc .+8 (0x48648)
+   48640: bra .+4 (0x48646)
+   48642: cmp.w r4,r5
+   48644: bcs .+2 (0x48648)
+   48646: mov.b #0x0,r6l
+   48648: mov.b r6l,r6l
+   4864a: bmi .+8 (0x48654)
+   4864c: mov.b #0x3,r4l
+   4864e: mov.b r4l,@0x9d43:16
+   48652: bra .0 (0x48654)
+   48654: rts 
+   48656: mov.b @0x8eb2:16,r3l
+   4865a: jsr @0x3f934:24
+   4865e: mov.b @0x8eb2:16,r4l
+   48662: beq .+36 (0x48688)
+   48664: cmp.b #0x1,r4l
+   48666: beq .+56 (0x486a0)
+   48668: mov.b @0x9dbe:16,r4l
+   4866c: beq .+24 (0x48686)
+   4866e: cmp.b #0x8,r4l
+   48670: beq .+16 (0x48682)
+   48672: mov.w @0x9dc0:16,r4
+   48676: cmp.w #0xffff,r4
+   4867a: beq .+36 (0x486a0)
+   4867c: jsr @0x56542:24
+   48680: bra .+10 (0x4868c)
+   48682: mov.b #0x1,r4l
+   48684: bra .+2 (0x48688)
+   48686: mov.b #0xff,r4l
+   48688: bsr .+66 (0x486cc)
+   4868a: beq .+20 (0x486a0)
+   4868c: mov.b #0x0,r4l
+   4868e: mov.b r4l,@0x9d43:16
+   48692: mov.b #0x1,r4l
+   48694: mov.b r4l,@0x8eb1:16
+   48698: mov.b #0x1,r4l
+   4869a: mov.b r4l,@0x9d47:16
+   4869e: bra .+42 (0x486ca)
+   486a0: mov.w #0xffff,r4
+   486a4: mov.w r4,@0x9d40:16
+   486a8: mov.l #0xffffffff,er4
+   486ae: mov.l er4,@0xa7de:16
+   486b4: mov.w r4,@0xa7e2:16
+   486b8: mov.l er4,@0xa7e4:16
+   486be: mov.b #0x0,r4l
+   486c0: mov.b r4l,@0x8eb1:16
+   486c4: mov.b #0x0,r4l
+   486c6: mov.b r4l,@0x9d47:16
+   486ca: rts 
+   486cc: beq .+14 (0x486dc)
+   486ce: bpl .+166 (0x48778)
+   486d2: mov.b @0xa7ea:16,r4l
+   486d6: beq .+216 (0x487b2)
+   486da: bra .+78 (0x4872a)
+   486dc: btst #0x6,@0x8ea0:16
+   486e2: bne .+86 (0x4873a)
+   486e4: mov.b @0x9d45:16,r4l
+   486e8: cmp.b #0x1,r4l
+   486ea: beq .+32 (0x4870c)
+   486ec: cmp.b #0x4,r4l
+   486ee: beq .+20 (0x48704)
+   486f0: cmp.b #0x5,r4l
+   486f2: beq .+8 (0x486fc)
+   486f4: mov.l #0xffa824,er5
+   486fa: bra .+22 (0x48712)
+   486fc: mov.l #0xffa840,er5
+   48702: bra .+14 (0x48712)
+   48704: mov.l #0xffa85c,er5
+   4870a: bra .+6 (0x48712)
+   4870c: mov.l #0xffa878,er5
+   48712: mov.b @er5,r4l
+   48714: beq .+154 (0x487b2)
+   48718: mov.b #0x1c,r4l
+   4871a: mov.l #0xffa7ea,er6
+   48720: mov.b #0x0,r4h
+   48722: eepmov.w 
+   48726: mov.w r4,r4
+   48728: bne .-8 (0x48722)
+   4872a: jsr @0x4dd76:24
+   4872e: beq .+128 (0x487b2)
+   48732: jsr @0x4e37e:24
+   48736: beq .+122 (0x487b2)
+   48738: bra .+92 (0x48796)
+   4873a: mov.b @0x8dd5:16,r4l
+   4873e: beq .+24 (0x48758)
+   48740: mov.b @0x9d45:16,r4l
+   48744: cmp.b #0x1,r4l
+   48746: beq .+8 (0x48750)
+   48748: mov.l #0xffbcc2,er5
+   4874e: bra .-62 (0x48712)
+   48750: mov.l #0xffa878,er5
+   48756: bra .-70 (0x48712)
+   48758: mov.b @0xa894:16,r4l
+   4875c: beq .+84 (0x487b2)
+   4875e: mov.b #0xa,r4l
+   48760: mov.b #0x0,r4h
+   48762: mov.l #0xffa8a0,er5
+   48768: mov.l #0xffa7ce,er6
+   4876e: eepmov.w 
+   48772: mov.w r4,r4
+   48774: bne .-8 (0x4876e)
+   48776: bra .+30 (0x48796)
+   48778: mov.b @0xa808:16,r4l
+   4877c: beq .+52 (0x487b2)
+   4877e: mov.b #0xa,r4l
+   48780: mov.b #0x0,r4h
+   48782: mov.l #0xffa814,er5
+   48788: mov.l #0xffa7ce,er6
+   4878e: eepmov.w 
+   48792: mov.w r4,r4
+   48794: bne .-8 (0x4878e)
+   48796: mov.b #0xa,r4l
+   48798: mov.b #0x0,r4h
+   4879a: mov.l #0xffa7ce,er5
+   487a0: mov.l #0xffa7de,er6
+   487a6: eepmov.w 
+   487aa: mov.w r4,r4
+   487ac: bne .-8 (0x487a6)
+   487ae: mov.b #0x1,r4l
+   487b0: bra .+24 (0x487ca)
+   487b2: mov.l #0xffffffff,er4
+   487b8: mov.l er4,@0xa7de:16
+   487be: mov.w r4,@0xa7e2:16
+   487c2: mov.l er4,@0xa7e4:16
+   487c8: mov.b #0x0,r4l
+   487ca: rts 
+   487cc: mov.b #0xc,r4l
+   487ce: mov.l #0xffa7fa,er6
+   487d4: mov.b #0x0,r4h
+   487d6: eepmov.w 
+   487da: mov.w r4,r4
+   487dc: bne .-8 (0x487d6)
+   487de: jsr @0x4dd76:24
+   487e2: beq .+32 (0x48804)
+   487e4: jsr @0x4e37e:24
+   487e8: beq .+26 (0x48804)
+   487ea: mov.b #0xa,r4l
+   487ec: mov.b #0x0,r4h
+   487ee: mov.l #0xffa7ce,er5
+   487f4: mov.l #0xffa7de,er6
+   487fa: eepmov.w 
+   487fe: mov.w r4,r4
+   48800: bne .-8 (0x487fa)
+   48802: bra .+22 (0x4881a)
+   48804: mov.l #0xffffffff,er4
+   4880a: mov.l er4,@0xa7de:16
+   48810: mov.w r4,@0xa7e2:16
+   48814: mov.l er4,@0xa7e4:16
+   4881a: jsr @0x56788:24
+   4881e: mov.b @0xa7dc:16,r4l
+   48822: bmi .+150 (0x488bc)
+   48826: cmp.b #0x10,r4l
+   48828: bcc .+144 (0x488bc)
+   4882c: mov.b @0x9d49:16,r4l
+   48830: cmp.b #0x0,r4l
+   48832: beq .+18 (0x48846)
+   48834: mov.b @0xa7dc:16,r4l
+   48838: inc r4l
+   4883a: mov.b #0x0,r4h
+   4883c: mov.w r4,@0x9d40:16
+   48840: mov.b #0x1,r3l
+   48842: bra .+122 (0x488c0)
+   48846: mov.b #0x0,r5l
+   48848: btst #0x7,@0x9d2c:16
+   4884e: beq .+106 (0x488bc)
+   48852: mov.b @0x9cde:16,r4l
+   48856: cmp.b #0x41,r4l
+   48858: bne .+98 (0x488bc)
+   4885a: btst #0x7,@0x8abe:16
+   48860: beq .-46 (0x48834)
+   48862: mov.l #0xff9d01,er2
+   48868: jsr @0x4d92a:24
+   4886c: mov.b #0x0,r5l
+   4886e: cmp.w #0x168,r3
+   48872: bcc .+72 (0x488bc)
+   48874: mov.b @(0x46da8:32,er3),r5l
+   4887c: mov.w r5,@-er7
+   4887e: mov.b @0x8abf:16,r4l
+   48882: mov.l #0xff9cf9,er2
+   48888: jsr @0x467d8:24
+   4888c: mov.w @er7+,r5
+   4888e: mov.w r3,r3
+   48890: bne .+12 (0x4889e)
+   48892: mov.b #0x0,r5l
+   48894: mov.b @0x9d44:16,r4l
+   48898: bmi .+10 (0x488a4)
+   4889a: mov.b r4l,r5l
+   4889c: bra .+6 (0x488a4)
+   4889e: dec.b r5l
+   488a0: mov.b r5l,@0x9d44:16
+   488a4: mov.b r5l,r4h
+   488a6: mov.b @0xa7dc:16,r4l
+   488aa: inc r4l
+   488ac: mov.w r4,@0x9d40:16
+   488b0: mov.b #0x2,r3l
+   488b2: mov.b @0xa7dc:16,r4l
+   488b6: inc r4l
+   488b8: mov.b #0x0,r4h
+   488ba: bra .+4 (0x488c0)
+   488bc: mov.w #0xffff,r4
+   488c0: mov.b r4l,@0xb41a:16
+   488c4: jsr @0x4d652:24
+   488c8: beq .+12 (0x488d6)
+   488ca: mov.b @0xb41a:16,r4h
+   488ce: bmi .+6 (0x488d6)
+   488d0: dec.b r4h
+   488d2: mov.b r4h,@0xb06e:16
+   488d6: rts 
+   488d8: btst #0x7,@0xa9f4:16
+   488de: bne .+26 (0x488fa)
+   488e0: mov.b @0xb2ad:16,r4l
+   488e4: beq .+20 (0x488fa)
+   488e6: cmp.b #0x2,r4l
+   488e8: beq .+10 (0x488f4)
+   488ea: cmp.b #0x1,r4l
+   488ec: bne .+12 (0x488fa)
+   488ee: jsr @0x63de4:24
+   488f2: bra .+10 (0x488fe)
+   488f4: jsr @0x63ada:24
+   488f8: bra .+4 (0x488fe)
+   488fa: jsr @0x426e4:24
+   488fe: rts 
+   48900: bld #0x0,@0xa9f3:16
+   48906: bist #0x0,@0xa9f4:16
+   4890c: bra .+2 (0x48910)
+   4890e: mov.b #0x0,r4l
+   48910: btst #0x4,@0xaa3b:16
+   48916: bne .+44 (0x48944)
+   48918: mov.w #0xffff,r4
+   4891c: mov.w r4,@0x9d3e:16
+   48920: mov.b @0x9d48:16,r3l
+   48924: beq .+12 (0x48932)
+   48926: mov.l #0x4895c,er6
+   4892c: jsr @0x41d2c:24
+   48930: bra .+34 (0x48954)
+   48932: mov.l #0x48956,er6
+   48938: jsr @0x41d2c:24
+   4893c: mov.b #0x1,r4l
+   4893e: mov.b r4l,@0x9d42:16
+   48942: bra .+16 (0x48954)
+   48944: mov.l #0x48962,er6
+   4894a: jsr @0x41df0:24
+   4894e: bra .+4 (0x48954)
+   48950: jsr @0x426e4:24
+   48954: rts 
+   48956: .word H'0,H'4
+   48958: .word H'0,H'ff
+   4895a: add.b #0xb2,r6l
+   4895c: stc ccr,r4h
+   4895e: .word H'0,H'ff
+   48960: addx #0x48,r5l
+   48962: nop 
+   48964: .word H'0,H'10
+   48966: .word H'0,H'ff
+   48968: addx #0x3e,r5l
+   4896a: mov.w #0xffff,r5
+   4896e: mov.w r5,@0x9d3e:16
+   48972: mov.b @0x9d48:16,r3l
+   48976: bne .+12 (0x48984)
+   48978: mov.b r4l,@0x8eb2:16
+   4897c: mov.b #0x1,r4l
+   4897e: mov.b r4l,@0x9d42:16
+   48982: bra .+16 (0x48994)
+   48984: cmp.b #0x2,r4l
+   48986: bcs .+8 (0x48990)
+   48988: mov.b r4l,@0x9d48:16
+   4898c: bsr .+52 (0x489c2)
+   4898e: bra .+4 (0x48994)
+   48990: jsr @0x426e4:24
+   48994: rts 
+   48996: mov.b @0x9d48:16,r3l
+   4899a: beq .+38 (0x489c2)
+   4899c: mov.b #0x0,r4l
+   4899e: mov.b r4l,@0x9d48:16
+   489a2: rts 
+   489a4: mov.b @0x8eb2:16,r4l
+   489a8: bne .+22 (0x489c0)
+   489aa: mov.w #0xffff,r4
+   489ae: mov.w r4,@0x9d40:16
+   489b2: mov.w #0xffff,r4
+   489b6: mov.w r4,@0x9d3e:16
+   489ba: mov.b #0x1,r4l
+   489bc: mov.b r4l,@0x9d42:16
+   489c0: rts 
+   489c2: mov.b @0x9d48:16,r3l
+   489c6: beq .+252 (0x48ac6)
+   489ca: mov.b #0x0,r4l
+   489cc: mov.b r4l,@0x9d48:16
+   489d0: mov.b @0x8eb2:16,r4l
+   489d4: beq .+58 (0x48a10)
+   489d6: mov.b @0x9d66:16,r4l
+   489da: bmi .+254 (0x48adc)
+   489de: mov.b @0x9d70:16,r4l
+   489e2: bmi .+246 (0x48adc)
+   489e6: mov.b r3l,@0x8eb2:16
+   489ea: mov.b #0x1c,r4l
+   489ec: mov.b #0x0,r4h
+   489ee: mov.l #0xff9d5e,er5
+   489f4: mov.l #0xff9dc0,er6
+   489fa: eepmov.w 
+   489fe: mov.w r4,r4
+   48a00: bne .-8 (0x489fa)
+   48a02: mov.b #0x1,r3h
+   48a04: mov.b @0x8eb2:16,r3l
+   48a08: jsr @0x3f99a:24
+   48a0c: bra .+168 (0x48ab8)
+   48a10: btst #0x6,@0x8ea0:16
+   48a16: bne .+86 (0x48a6e)
+   48a18: mov.b @0x9d45:16,r4l
+   48a1c: cmp.b #0x1,r4l
+   48a1e: beq .+32 (0x48a40)
+   48a20: cmp.b #0x4,r4l
+   48a22: beq .+20 (0x48a38)
+   48a24: cmp.b #0x5,r4l
+   48a26: beq .+8 (0x48a30)
+   48a28: mov.l #0xffa824,er5
+   48a2e: bra .+22 (0x48a46)
+   48a30: mov.l #0xffa840,er5
+   48a36: bra .+14 (0x48a46)
+   48a38: mov.l #0xffa85c,er5
+   48a3e: bra .+6 (0x48a46)
+   48a40: mov.l #0xffa878,er5
+   48a46: mov.b @er5,r4l
+   48a48: beq .+144 (0x48adc)
+   48a4c: mov.b r3l,@0x8eb2:16
+   48a50: mov.b #0x1c,r4l
+   48a52: mov.l #0xffa7ea,er6
+   48a58: mov.b #0x0,r4h
+   48a5a: eepmov.w 
+   48a5e: mov.w r4,r4
+   48a60: bne .-8 (0x48a5a)
+   48a62: mov.b #0x0,r3h
+   48a64: mov.b @0x8eb2:16,r3l
+   48a68: jsr @0x3f99a:24
+   48a6c: bra .+74 (0x48ab8)
+   48a6e: mov.b @0x8dd5:16,r4l
+   48a72: beq .+24 (0x48a8c)
+   48a74: mov.b @0x9d45:16,r4l
+   48a78: cmp.b #0x1,r4l
+   48a7a: beq .+8 (0x48a84)
+   48a7c: mov.l #0xffbcc2,er5
+   48a82: bra .-62 (0x48a46)
+   48a84: mov.l #0xffa878,er5
+   48a8a: bra .-70 (0x48a46)
+   48a8c: mov.b @0xa894:16,r4l
+   48a90: beq .+74 (0x48adc)
+   48a92: mov.b r3l,@0x8eb2:16
+   48a96: mov.b #0x1c,r4l
+   48a98: mov.b #0x0,r4h
+   48a9a: mov.l #0xffa894,er5
+   48aa0: mov.l #0xffa808,er6
+   48aa6: eepmov.w 
+   48aaa: mov.w r4,r4
+   48aac: bne .-8 (0x48aa6)
+   48aae: mov.b #0x8,r3h
+   48ab0: mov.b @0x8eb2:16,r3l
+   48ab4: jsr @0x3f99a:24
+   48ab8: mov.b #0x1,r4l
+   48aba: mov.b r4l,@0x9d42:16
+   48abe: mov.b #0x50,r4l
+   48ac0: mov.b r4l,@0xaae8:16
+   48ac4: bra .+26 (0x48ae0)
+   48ac6: mov.b @0x8eb2:16,r4l
+   48aca: beq .+4 (0x48ad0)
+   48acc: cmp.b #0x1,r4l
+   48ace: bne .+12 (0x48adc)
+   48ad0: mov.b r4l,@0x9d2f:16
+   48ad4: mov.b #0x2,r4l
+   48ad6: mov.b r4l,@0x9d48:16
+   48ada: bra .+4 (0x48ae0)
+   48adc: jsr @0x426e4:24
+   48ae0: rts 
+   48ae2: mov.w #0x0,r5
+   48ae6: btst #0x7,@0x9d2c:16
+   48aec: beq .+118 (0x48b64)
+   48aee: mov.b @0x9cde:16,r4l
+   48af2: cmp.b #0x41,r4l
+   48af4: bne .+110 (0x48b64)
+   48af6: mov.l #0xff9d01,er2
+   48afc: mov.b @(0x0:16,er2),r4l
+   48b00: mov.b r4l,@0xbcba:16
+   48b04: mov.b @(0x1:16,er2),r4l
+   48b08: mov.b r4l,@0xbcbb:16
+   48b0c: mov.b @(0x2:16,er2),r4l
+   48b10: mov.b r4l,@0xbcbc:16
+   48b14: jsr @0x4d92a:24
+   48b18: mov.w #0x0,r5
+   48b1c: cmp.w #0x168,r3
+   48b20: bcc .+66 (0x48b64)
+   48b22: mov.b @(0x46da8:32,er3),r5l
+   48b2a: mov.b #0x0,r5h
+   48b2c: btst #0x7,@0x8abe:16
+   48b32: beq .+48 (0x48b64)
+   48b34: mov.w r5,@-er7
+   48b36: mov.b @0x8abf:16,r4l
+   48b3a: mov.l #0xff9cf9,er2
+   48b40: jsr @0x467d8:24
+   48b44: mov.w @er7+,r5
+   48b46: mov.w r3,r3
+   48b48: bne .+18 (0x48b5c)
+   48b4a: mov.w #0x0,r5
+   48b4e: mov.w @0x9d34:16,r4
+   48b52: bmi .+16 (0x48b64)
+   48b54: cmp.w #0x101,r4
+   48b58: bcc .+10 (0x48b64)
+   48b5a: mov.w r4,r5
+   48b5c: mov.w r5,@0x9d34:16
+   48b60: mov.b #0x2,r3l
+   48b62: bra .+2 (0x48b66)
+   48b64: mov.b #0x1,r3l
+   48b66: rts 
+   48b68: mov.l #0x46a68,er5
+   48b6e: mov.l #0xffb062,er6
+   48b74: mov.w @er5+,r4
+   48b76: mov.b #0x0,r3h
+   48b78: mov.b @0xa91f:16,r3l
+   48b7c: mulxu.w r4,er3
+   48b7e: add.l er3,er5
+   48b80: eepmov.w 
+   48b84: mov.w r4,r4
+   48b86: bne .-8 (0x48b80)
+   48b88: mov.b #0x0,r3h
+   48b8a: mov.b @0x9dc8:16,r3l
+   48b8e: mov.l #0xff9dc9,er5
+   48b94: bra .+44 (0x48bc2)
+   48b96: mov.l #0x46a86,er5
+   48b9c: mov.l #0xffb062,er6
+   48ba2: mov.w @er5+,r4
+   48ba4: mov.b #0x0,r3h
+   48ba6: mov.b @0xa91f:16,r3l
+   48baa: mulxu.w r4,er3
+   48bac: add.l er3,er5
+   48bae: eepmov.w 
+   48bb2: mov.w r4,r4
+   48bb4: bne .-8 (0x48bae)
+   48bb6: mov.b #0x1,r3h
+   48bb8: mov.b @0x9dd2:16,r3l
+   48bbc: mov.l #0xff9dd3,er5
+   48bc2: mov.b r3l,@0xb062:16
+   48bc6: mov.l #0xffb064,er6
+   48bcc: mov.b @er5+,r3l
+   48bce: mov.b r3h,r4l
+   48bd0: bne .+2 (0x48bd4)
+   48bd2: mov.b #0x20,r3l
+   48bd4: mov.b r3l,@er6
+   48bd6: adds #1,er6
+   48bd8: mov.b @er5+,r3l
+   48bda: mov.b r3l,@er6
+   48bdc: adds #1,er6
+   48bde: mov.b @er5+,r3l
+   48be0: mov.b r3l,@er6
+   48be2: adds #1,er6
+   48be4: mov.l #0xffb068,er6
+   48bea: mov.b @er5+,r3l
+   48bec: mov.b r3l,@er6
+   48bee: adds #1,er6
+   48bf0: mov.b @er5+,r3l
+   48bf2: mov.b r3l,@er6
+   48bf4: adds #1,er6
+   48bf6: adds #1,er5
+   48bf8: mov.l er5,er2
+   48bfa: jsr @0x4d92a:24
+   48bfe: mov.l #0xffb06b,er6
+   48c04: mov.b @0xa91f:16,r4l
+   48c08: beq .+6 (0x48c10)
+   48c0a: jsr @0x46a06:24
+   48c0e: bra .+4 (0x48c14)
+   48c10: jsr @0x54abc:24
+   48c14: rts 
+   48c16: .word H'0,H'1
+   48c18: stc ccr,r3h
+   48c1a: orc #0x5,ccr
+   48c1c: andc #0x7,ccr
+   48c1e: add.b r0h,r1l
+   48c20: inc r3l
+   48c22: mov.b r0h,r5l
+   48c24: addx r0h,r7l
+   48c26: daa r0h
+   48c28: .word H'1,H'2
+   48c2a: ldc r4h,ccr
+   48c2c: xorc #0x6,ccr
+   48c2e: ldc #0x8,ccr
+   48c30: add.w r0,e2
+   48c32: adds #1,er4
+   48c34: mov.w r0,e6
+   48c36: addx r0h,r7l
+   48c38: .word H'0,H'1
+   48c3a: stc ccr,r3h
+   48c3c: orc #0x5,ccr
+   48c3e: andc #0x7,ccr
+   48c40: add.b r0h,r1l
+   48c42: inc r3l
+   48c44: mov.b r0h,r5l
+   48c46: mov.w r0,e6
+   48c48: daa r0h
+   48c4a: .word H'1,H'2
+   48c4c: ldc r4h,ccr
+   48c4e: xorc #0x6,ccr
+   48c50: ldc #0x8,ccr
+   48c52: add.w r0,e2
+   48c54: adds #1,er4
+   48c56: mov.b r0h,r5l
+   48c58: addx r0h,r7l
+   48c5a: .word H'0,H'1
+   48c5c: stc ccr,r3h
+   48c5e: orc #0x5,ccr
+   48c60: andc #0x7,ccr
+   48c62: add.b r0h,r1l
+   48c64: inc r3l
+   48c66: adds #1,er4
+   48c68: mov.w r0,e6
+   48c6a: daa r0h
+   48c6c: .word H'1,H'2
+   48c6e: ldc r4h,ccr
+   48c70: xorc #0x6,ccr
+   48c72: ldc #0x8,ccr
+   48c74: add.w r0,e2
+   48c76: inc r3l
+   48c78: mov.b r0h,r5l
+   48c7a: addx r0h,r7l
+   48c7c: .word H'0,H'1
+   48c7e: stc ccr,r3h
+   48c80: orc #0x5,ccr
+   48c82: andc #0x7,ccr
+   48c84: add.b r0h,r1l
+   48c86: add.w r0,e2
+   48c88: adds #1,er4
+   48c8a: mov.w r0,e6
+   48c8c: daa r0h
+   48c8e: .word H'1,H'2
+   48c90: ldc r4h,ccr
+   48c92: xorc #0x6,ccr
+   48c94: ldc #0x8,ccr
+   48c96: add.b r0h,r1l
+   48c98: inc r3l
+   48c9a: mov.b r0h,r5l
+   48c9c: addx r0h,r7l
+   48c9e: .word H'0,H'1
+   48ca0: stc ccr,r3h
+   48ca2: orc #0x5,ccr
+   48ca4: andc #0x7,ccr
+   48ca6: ldc #0x8,ccr
+   48ca8: add.w r0,e2
+   48caa: adds #1,er4
+   48cac: mov.w r0,e6
+   48cae: daa r0h
+   48cb0: .word H'1,H'2
+   48cb2: ldc r4h,ccr
+   48cb4: xorc #0x6,ccr
+   48cb6: andc #0x7,ccr
+   48cb8: add.b r0h,r1l
+   48cba: inc r3l
+   48cbc: mov.b r0h,r5l
+   48cbe: addx r0h,r7l
+   48cc0: .word H'0,H'1
+   48cc2: stc ccr,r3h
+   48cc4: orc #0x5,ccr
+   48cc6: xorc #0x6,ccr
+   48cc8: ldc #0x8,ccr
+   48cca: add.w r0,e2
+   48ccc: adds #1,er4
+   48cce: mov.w r0,e6
+   48cd0: daa r0h
+   48cd2: .word H'1,H'2
+   48cd4: ldc r4h,ccr
+   48cd6: orc #0x5,ccr
+   48cd8: andc #0x7,ccr
+   48cda: add.b r0h,r1l
+   48cdc: inc r3l
+   48cde: mov.b r0h,r5l
+   48ce0: addx r0h,r7l
+   48ce2: .word H'0,H'1
+   48ce4: stc ccr,r3h
+   48ce6: ldc r4h,ccr
+   48ce8: xorc #0x6,ccr
+   48cea: ldc #0x8,ccr
+   48cec: add.w r0,e2
+   48cee: adds #1,er4
+   48cf0: mov.w r0,e6
+   48cf2: daa r0h
+   48cf4: .word H'1,H'2
+   48cf6: stc ccr,r3h
+   48cf8: orc #0x5,ccr
+   48cfa: andc #0x7,ccr
+   48cfc: add.b r0h,r1l
+   48cfe: inc r3l
+   48d00: mov.b r0h,r5l
+   48d02: addx r0h,r7l
+   48d04: .word H'0,H'1
+   48d06: .word H'1,H'2
+   48d08: ldc r4h,ccr
+   48d0a: xorc #0x6,ccr
+   48d0c: ldc #0x8,ccr
+   48d0e: add.w r0,e2
+   48d10: adds #1,er4
+   48d12: mov.w r0,e6
+   48d14: daa r0h
+   48d16: nop 
+   48d18: .word H'0,H'1
+   48d1a: .word H'0,H'2
+   48d1c: .word H'0,H'3
+   48d1e: .word H'0,H'4
+   48d20: .word H'0,H'5
+   48d22: .word H'0,H'6
+   48d24: .word H'0,H'7
+   48d26: .word H'0,H'8
+   48d28: .word H'0,H'9
+   48d2a: .word H'0,H'a
+   48d2c: .word H'0,H'b
+   48d2e: .word H'0,H'c
+   48d30: .word H'0,H'd
+   48d32: .word H'0,H'e
+   48d34: .word H'0,H'f
+   48d36: .word H'0,H'1f
+   48d38: .word H'0,H'10
+   48d3a: .word H'0,H'11
+   48d3c: .word H'0,H'12
+   48d3e: .word H'0,H'13
+   48d40: .word H'0,H'14
+   48d42: .word H'0,H'15
+   48d44: .word H'0,H'16
+   48d46: .word H'0,H'17
+   48d48: .word H'0,H'18
+   48d4a: .word H'0,H'19
+   48d4c: .word H'0,H'1a
+   48d4e: .word H'0,H'1b
+   48d50: .word H'0,H'1c
+   48d52: .word H'0,H'1d
+   48d54: .word H'0,H'1e
+   48d56: .word H'0,H'2e
+   48d58: .word H'0,H'2f
+   48d5a: .word H'0,H'20
+   48d5c: .word H'0,H'21
+   48d5e: .word H'0,H'22
+   48d60: .word H'0,H'23
+   48d62: .word H'0,H'24
+   48d64: .word H'0,H'25
+   48d66: .word H'0,H'26
+   48d68: .word H'0,H'27
+   48d6a: .word H'0,H'28
+   48d6c: .word H'0,H'29
+   48d6e: .word H'0,H'2a
+   48d70: .word H'0,H'2b
+   48d72: .word H'0,H'2c
+   48d74: .word H'0,H'2d
+   48d76: .word H'0,H'3d
+   48d78: .word H'0,H'3e
+   48d7a: .word H'0,H'3f
+   48d7c: .word H'0,H'30
+   48d7e: .word H'0,H'31
+   48d80: .word H'0,H'32
+   48d82: .word H'0,H'33
+   48d84: .word H'0,H'34
+   48d86: .word H'0,H'35
+   48d88: .word H'0,H'36
+   48d8a: .word H'0,H'37
+   48d8c: .word H'0,H'38
+   48d8e: .word H'0,H'39
+   48d90: .word H'0,H'3a
+   48d92: .word H'0,H'3b
+   48d94: .word H'0,H'3c
+   48d96: .word H'0,H'4c
+   48d98: .word H'0,H'4d
+   48d9a: .word H'0,H'4e
+   48d9c: .word H'0,H'4f
+   48d9e: .word H'0,H'40
+   48da0: .word H'0,H'41
+   48da2: .word H'0,H'42
+   48da4: .word H'0,H'43
+   48da6: .word H'0,H'44
+   48da8: .word H'0,H'45
+   48daa: .word H'0,H'46
+   48dac: .word H'0,H'47
+   48dae: .word H'0,H'48
+   48db0: .word H'0,H'49
+   48db2: .word H'0,H'4a
+   48db4: .word H'0,H'4b
+   48db6: .word H'0,H'5b
+   48db8: .word H'0,H'5c
+   48dba: .word H'0,H'5d
+   48dbc: .word H'0,H'5e
+   48dbe: .word H'0,H'5f
+   48dc0: .word H'0,H'50
+   48dc2: .word H'0,H'51
+   48dc4: .word H'0,H'52
+   48dc6: .word H'0,H'53
+   48dc8: .word H'0,H'54
+   48dca: .word H'0,H'55
+   48dcc: .word H'0,H'56
+   48dce: .word H'0,H'57
+   48dd0: .word H'0,H'58
+   48dd2: .word H'0,H'59
+   48dd4: .word H'0,H'5a
+   48dd6: .word H'0,H'6a
+   48dd8: .word H'0,H'6b
+   48dda: .word H'0,H'6c
+   48ddc: .word H'0,H'6d
+   48dde: .word H'0,H'6e
+   48de0: .word H'0,H'6f
+   48de2: .word H'0,H'60
+   48de4: .word H'0,H'61
+   48de6: .word H'0,H'62
+   48de8: .word H'0,H'63
+   48dea: .word H'0,H'64
+   48dec: .word H'0,H'65
+   48dee: .word H'0,H'66
+   48df0: .word H'0,H'67
+   48df2: .word H'0,H'68
+   48df4: .word H'0,H'69
+   48df6: .word H'0,H'79
+   48df8: .word H'0,H'7a
+   48dfa: .word H'0,H'7b
+   48dfc: .word H'0,H'7c
+   48dfe: .word H'0,H'7d
+   48e00: .word H'0,H'7e
+   48e02: .word H'0,H'7f
+   48e04: .word H'0,H'70
+   48e06: .word H'0,H'71
+   48e08: .word H'0,H'72
+   48e0a: .word H'0,H'73
+   48e0c: .word H'0,H'74
+   48e0e: .word H'0,H'75
+   48e10: .word H'0,H'76
+   48e12: .word H'0,H'77
+   48e14: .word H'0,H'78
+   48e16: .word H'0,H'88
+   48e18: .word H'0,H'89
+   48e1a: .word H'0,H'8a
+   48e1c: .word H'0,H'8b
+   48e1e: .word H'0,H'8c
+   48e20: .word H'0,H'8d
+   48e22: .word H'0,H'8e
+   48e24: .word H'0,H'8f
+   48e26: .word H'0,H'80
+   48e28: .word H'0,H'81
+   48e2a: .word H'0,H'82
+   48e2c: .word H'0,H'83
+   48e2e: .word H'0,H'84
+   48e30: .word H'0,H'85
+   48e32: .word H'0,H'86
+   48e34: .word H'0,H'87
+   48e36: .word H'0,H'97
+   48e38: .word H'0,H'98
+   48e3a: .word H'0,H'99
+   48e3c: .word H'0,H'9a
+   48e3e: .word H'0,H'9b
+   48e40: .word H'0,H'9c
+   48e42: .word H'0,H'9d
+   48e44: .word H'0,H'9e
+   48e46: .word H'0,H'9f
+   48e48: .word H'0,H'90
+   48e4a: .word H'0,H'91
+   48e4c: .word H'0,H'92
+   48e4e: .word H'0,H'93
+   48e50: .word H'0,H'94
+   48e52: .word H'0,H'95
+   48e54: .word H'0,H'96
+   48e56: .word H'0,H'a6
+   48e58: .word H'0,H'a7
+   48e5a: .word H'0,H'a8
+   48e5c: .word H'0,H'a9
+   48e5e: .word H'0,H'aa
+   48e60: .word H'0,H'ab
+   48e62: .word H'0,H'ac
+   48e64: .word H'0,H'ad
+   48e66: .word H'0,H'ae
+   48e68: .word H'0,H'af
+   48e6a: .word H'0,H'a0
+   48e6c: .word H'0,H'a1
+   48e6e: .word H'0,H'a2
+   48e70: .word H'0,H'a3
+   48e72: .word H'0,H'a4
+   48e74: .word H'0,H'a5
+   48e76: .word H'0,H'b5
+   48e78: .word H'0,H'b6
+   48e7a: .word H'0,H'b7
+   48e7c: .word H'0,H'b8
+   48e7e: .word H'0,H'b9
+   48e80: .word H'0,H'ba
+   48e82: .word H'0,H'bb
+   48e84: .word H'0,H'bc
+   48e86: .word H'0,H'bd
+   48e88: .word H'0,H'be
+   48e8a: .word H'0,H'bf
+   48e8c: .word H'0,H'b0
+   48e8e: .word H'0,H'b1
+   48e90: .word H'0,H'b2
+   48e92: .word H'0,H'b3
+   48e94: .word H'0,H'b4
+   48e96: .word H'0,H'c4
+   48e98: .word H'0,H'c5
+   48e9a: .word H'0,H'c6
+   48e9c: .word H'0,H'c7
+   48e9e: .word H'0,H'c8
+   48ea0: .word H'0,H'c9
+   48ea2: .word H'0,H'ca
+   48ea4: .word H'0,H'cb
+   48ea6: .word H'0,H'cc
+   48ea8: .word H'0,H'cd
+   48eaa: .word H'0,H'ce
+   48eac: .word H'0,H'cf
+   48eae: .word H'0,H'c0
+   48eb0: .word H'0,H'c1
+   48eb2: .word H'0,H'c2
+   48eb4: .word H'0,H'c3
+   48eb6: .word H'0,H'd3
+   48eb8: .word H'0,H'd4
+   48eba: .word H'0,H'd5
+   48ebc: .word H'0,H'd6
+   48ebe: .word H'0,H'd7
+   48ec0: .word H'0,H'd8
+   48ec2: .word H'0,H'd9
+   48ec4: .word H'0,H'da
+   48ec6: .word H'0,H'db
+   48ec8: .word H'0,H'dc
+   48eca: .word H'0,H'dd
+   48ecc: .word H'0,H'de
+   48ece: .word H'0,H'df
+   48ed0: .word H'0,H'd0
+   48ed2: .word H'0,H'd1
+   48ed4: .word H'0,H'd2
+   48ed6: .word H'0,H'e2
+   48ed8: .word H'0,H'e3
+   48eda: .word H'0,H'e4
+   48edc: .word H'0,H'e5
+   48ede: .word H'0,H'e6
+   48ee0: .word H'0,H'e7
+   48ee2: .word H'0,H'e8
+   48ee4: .word H'0,H'e9
+   48ee6: .word H'0,H'ea
+   48ee8: .word H'0,H'eb
+   48eea: .word H'0,H'ec
+   48eec: .word H'0,H'ed
+   48eee: .word H'0,H'ee
+   48ef0: .word H'0,H'ef
+   48ef2: .word H'0,H'e0
+   48ef4: .word H'0,H'e1
+   48ef6: .word H'0,H'f1
+   48ef8: .word H'0,H'f2
+   48efa: .word H'0,H'f3
+   48efc: .word H'0,H'f4
+   48efe: .word H'0,H'f5
+   48f00: .word H'0,H'f6
+   48f02: .word H'0,H'f7
+   48f04: .word H'0,H'f8
+   48f06: .word H'0,H'f9
+   48f08: .word H'0,H'fa
+   48f0a: .word H'0,H'fb
+   48f0c: .word H'0,H'fc
+   48f0e: .word H'0,H'fd
+   48f10: .word H'0,H'fe
+   48f12: .word H'0,H'ff
+   48f14: .word H'0,H'f0
+   48f16: .word H'0,H'1
+   48f18: stc ccr,r3h
+   48f1a: orc #0x5,ccr
+   48f1c: andc #0x7,ccr
+   48f1e: add.b r0h,r1l
+   48f20: inc r3l
+   48f22: mov.b r0h,r5l
+   48f24: addx r0h,r7l
+   48f26: .word H'1,H'2
+   48f28: ldc r4h,ccr
+   48f2a: xorc #0x6,ccr
+   48f2c: ldc #0x8,ccr
+   48f2e: add.w r0,e2
+   48f30: adds #1,er4
+   48f32: mov.w r0,e6
+   48f34: daa r0h
+   48f36: stc ccr,r3h
+   48f38: orc #0x5,ccr
+   48f3a: andc #0x7,ccr
+   48f3c: add.b r0h,r1l
+   48f3e: inc r3l
+   48f40: mov.b r0h,r5l
+   48f42: addx r0h,r7l
+   48f44: .word H'0,H'1
+   48f46: ldc r4h,ccr
+   48f48: xorc #0x6,ccr
+   48f4a: ldc #0x8,ccr
+   48f4c: add.w r0,e2
+   48f4e: adds #1,er4
+   48f50: mov.w r0,e6
+   48f52: daa r0h
+   48f54: .word H'1,H'2
+   48f56: orc #0x5,ccr
+   48f58: andc #0x7,ccr
+   48f5a: add.b r0h,r1l
+   48f5c: inc r3l
+   48f5e: mov.b r0h,r5l
+   48f60: addx r0h,r7l
+   48f62: .word H'0,H'1
+   48f64: stc ccr,r3h
+   48f66: xorc #0x6,ccr
+   48f68: ldc #0x8,ccr
+   48f6a: add.w r0,e2
+   48f6c: adds #1,er4
+   48f6e: mov.w r0,e6
+   48f70: daa r0h
+   48f72: .word H'1,H'2
+   48f74: ldc r4h,ccr
+   48f76: andc #0x7,ccr
+   48f78: add.b r0h,r1l
+   48f7a: inc r3l
+   48f7c: mov.b r0h,r5l
+   48f7e: addx r0h,r7l
+   48f80: .word H'0,H'1
+   48f82: stc ccr,r3h
+   48f84: orc #0x5,ccr
+   48f86: ldc #0x8,ccr
+   48f88: add.w r0,e2
+   48f8a: adds #1,er4
+   48f8c: mov.w r0,e6
+   48f8e: daa r0h
+   48f90: .word H'1,H'2
+   48f92: ldc r4h,ccr
+   48f94: xorc #0x6,ccr
+   48f96: add.b r0h,r1l
+   48f98: inc r3l
+   48f9a: mov.b r0h,r5l
+   48f9c: addx r0h,r7l
+   48f9e: .word H'0,H'1
+   48fa0: stc ccr,r3h
+   48fa2: orc #0x5,ccr
+   48fa4: andc #0x7,ccr
+   48fa6: add.w r0,e2
+   48fa8: adds #1,er4
+   48faa: mov.w r0,e6
+   48fac: daa r0h
+   48fae: .word H'1,H'2
+   48fb0: ldc r4h,ccr
+   48fb2: xorc #0x6,ccr
+   48fb4: ldc #0x8,ccr
+   48fb6: inc r3l
+   48fb8: mov.b r0h,r5l
+   48fba: addx r0h,r7l
+   48fbc: .word H'0,H'1
+   48fbe: stc ccr,r3h
+   48fc0: orc #0x5,ccr
+   48fc2: andc #0x7,ccr
+   48fc4: add.b r0h,r1l
+   48fc6: adds #1,er4
+   48fc8: mov.w r0,e6
+   48fca: daa r0h
+   48fcc: .word H'1,H'2
+   48fce: ldc r4h,ccr
+   48fd0: xorc #0x6,ccr
+   48fd2: ldc #0x8,ccr
+   48fd4: add.w r0,e2
+   48fd6: mov.b r0h,r5l
+   48fd8: addx r0h,r7l
+   48fda: .word H'0,H'1
+   48fdc: stc ccr,r3h
+   48fde: orc #0x5,ccr
+   48fe0: andc #0x7,ccr
+   48fe2: add.b r0h,r1l
+   48fe4: inc r3l
+   48fe6: mov.w r0,e6
+   48fe8: daa r0h
+   48fea: .word H'1,H'2
+   48fec: ldc r4h,ccr
+   48fee: xorc #0x6,ccr
+   48ff0: ldc #0x8,ccr
+   48ff2: add.w r0,e2
+   48ff4: adds #1,er4
+   48ff6: addx r0h,r7l
+   48ff8: .word H'0,H'1
+   48ffa: stc ccr,r3h
+   48ffc: orc #0x5,ccr
+   48ffe: andc #0x7,ccr
+   49000: add.b r0h,r1l
+   49002: inc r3l
+   49004: mov.b r0h,r5l
+   49006: daa r0h
+   49008: .word H'1,H'2
+   4900a: ldc r4h,ccr
+   4900c: xorc #0x6,ccr
+   4900e: ldc #0x8,ccr
+   49010: add.w r0,e2
+   49012: adds #1,er4
+   49014: mov.w r0,e6
+   49016: rts 
+   49018: mov.b @0x9e05:16,r3l
+   4901c: and.l #0xff,er3
+   49022: mov.b @(0x3fee:16,er3),r3l
+   49026: bmi .+240 (0x4911a)
+   4902a: mov.b #0x0,r4l
+   4902c: mov.b r4l,@0xa894:16
+   49030: and.l #0xff,er3
+   49036: shll.l #2,er3
+   49038: mov.l @(0x4911c:32,er3),er6
+   49040: jmp @er6
+   49042: jsr @0x4f2e8:24
+   49046: jsr @0x4f508:24
+   4904a: bra .+34 (0x4906e)
+   4904c: jsr @0x4f752:24
+   49050: beq .+198 (0x4911a)
+   49054: jsr @0x4f9e0:24
+   49058: beq .+190 (0x4911a)
+   4905c: bra .+16 (0x4906e)
+   4905e: jsr @0x4dd60:24
+   49062: beq .+180 (0x4911a)
+   49066: jsr @0x4e310:24
+   4906a: beq .+172 (0x4911a)
+   4906e: mov.b @0xa7ce:16,r4l
+   49072: bmi .+164 (0x4911a)
+   49076: mov.b @0xa7d3:16,r4l
+   4907a: bmi .+156 (0x4911a)
+   4907e: mov.b #0xa,r4l
+   49080: mov.b #0x0,r4h
+   49082: mov.l #0xffa7ce,er5
+   49088: mov.l #0xffa8a0,er6
+   4908e: eepmov.w 
+   49092: mov.w r4,r4
+   49094: bne .-8 (0x4908e)
+   49096: mov.w #0x9,r4
+   4909a: mov.l #0xff9df6,er5
+   490a0: mov.l #0xffa896,er6
+   490a6: eepmov.w 
+   490aa: mov.w r4,r4
+   490ac: bne .-8 (0x490a6)
+   490ae: mov.b #0x20,r4l
+   490b0: mov.b r4l,@er6
+   490b2: mov.b @0x9e05:16,r4l
+   490b6: mov.b r4l,@0xa528:16
+   490ba: mov.b @0x9e04:16,r4l
+   490be: mov.b r4l,@0xa529:16
+   490c2: mov.w @0x9e0a:16,r4
+   490c6: add.w #0x2,r4
+   490ca: cmp.w #0xb0,r4
+   490ce: bcs .+4 (0x490d4)
+   490d0: mov.w #0xb0,r4
+   490d4: mov.w r4,@0xa52a:16
+   490d8: mov.l #0xff9efe,er5
+   490de: mov.l #0xff1a18,er6
+   490e4: eepmov.w 
+   490e8: mov.w r4,r4
+   490ea: bne .-8 (0x490e4)
+   490ec: btst #0x6,@0x8ea0:16
+   490f2: beq .+32 (0x49114)
+   490f4: mov.b @0xa9ff:16,r4l
+   490f8: cmp.b #0x1,r4l
+   490fa: bne .+24 (0x49114)
+   490fc: mov.b @0x8eb2:16,r4l
+   49100: bne .+18 (0x49114)
+   49102: bset #0x1,@0x817e:16
+   49108: mov.b @0x9d47:16,r4l
+   4910c: bne .+6 (0x49114)
+   4910e: mov.b #0x1,r4l
+   49110: mov.b r4l,@0x9d42:16
+   49114: mov.b #0x1,r4l
+   49116: mov.b r4l,@0xa894:16
+   4911a: rts 
+   4911c: .word H'0,H'4
+   4911e: addx #0x5e,r0h
+   49120: .word H'0,H'4
+   49122: addx #0x4c,r0h
+   49124: .word H'0,H'4
+   49126: addx #0x42,r0h
+   49128: .word H'0,H'4
+   4912a: addx #0x1a,r1h
+   4912c: mov.b #0x0,r4l
+   4912e: mov.b r4l,@0xbc1d:16
+   49132: stm.l er2-er3,@-sp
+   49136: mov.w #0x3030,r4
+   4913a: mov.w r4,@0xb064:16
+   4913e: jsr @0x4dd6e:24
+   49142: beq .+178 (0x491f8)
+   49146: ldm.l @sp+,er2-er3
+   4914a: mov.l #0xffb062,er5
+   49150: mov.l er3,er6
+   49152: mov.b @er5+,r4l
+   49154: mov.b r4l,@er6
+   49156: adds #1,er6
+   49158: adds #1,er5
+   4915a: mov.b @er5+,r4l
+   4915c: mov.b r4l,@er6
+   4915e: adds #1,er6
+   49160: mov.b @er5+,r4l
+   49162: mov.b r4l,@er6
+   49164: adds #1,er6
+   49166: mov.b @er5+,r4l
+   49168: mov.b r4l,@er6
+   4916a: adds #1,er6
+   4916c: adds #1,er5
+   4916e: mov.b @er5+,r4l
+   49170: mov.b r4l,@er6
+   49172: adds #1,er6
+   49174: mov.b @er5+,r4l
+   49176: mov.b r4l,@er6
+   49178: adds #1,er6
+   4917a: adds #1,er5
+   4917c: mov.b @er5+,r4l
+   4917e: mov.b r4l,@er6
+   49180: adds #1,er6
+   49182: mov.b @er5+,r4l
+   49184: mov.b r4l,@er6
+   49186: adds #1,er6
+   49188: mov.b #0x30,r4l
+   4918a: mov.b r4l,@er6
+   4918c: adds #1,er6
+   4918e: mov.b r4l,@er6
+   49190: stm.l er2-er3,@-sp
+   49194: mov.w #0x3030,r4
+   49198: mov.w r4,@0xb064:16
+   4919c: jsr @0x4e35c:24
+   491a0: beq .+84 (0x491f8)
+   491a4: ldm.l @sp+,er2-er3
+   491a8: mov.l #0xffb062,er5
+   491ae: mov.l er3,er6
+   491b0: add.l #0xa,er6
+   491b6: mov.b @er5+,r4l
+   491b8: mov.b r4l,@er6
+   491ba: adds #1,er6
+   491bc: adds #1,er5
+   491be: mov.b @er5+,r4l
+   491c0: mov.b r4l,@er6
+   491c2: adds #1,er6
+   491c4: mov.b @er5+,r4l
+   491c6: mov.b r4l,@er6
+   491c8: adds #1,er6
+   491ca: mov.b @er5+,r4l
+   491cc: mov.b r4l,@er6
+   491ce: adds #1,er6
+   491d0: adds #1,er5
+   491d2: mov.b @er5+,r4l
+   491d4: mov.b r4l,@er6
+   491d6: adds #1,er6
+   491d8: mov.b @er5+,r4l
+   491da: mov.b r4l,@er6
+   491dc: adds #1,er6
+   491de: adds #1,er5
+   491e0: mov.b @er5+,r4l
+   491e2: mov.b r4l,@er6
+   491e4: adds #1,er6
+   491e6: mov.b @er5+,r4l
+   491e8: mov.b r4l,@er6
+   491ea: adds #1,er6
+   491ec: mov.b #0x30,r4l
+   491ee: mov.b r4l,@er6
+   491f0: adds #1,er6
+   491f2: mov.b r4l,@er6
+   491f4: mov.b #0x1,r4l
+   491f6: bra .+6 (0x491fe)
+   491f8: ldm.l @sp+,er2-er3
+   491fc: mov.b #0x0,r4l
+   491fe: rts 
+   49200: jsr @0x426e4:24
+   49204: rts 
+   49206: mov.b #0xa,r6l
+   49208: mov.b @er1+,r3l
+   4920a: cmp.b #0x2c,r3l
+   4920c: beq .+6 (0x49214)
+   4920e: dec.b r6l
+   49210: bne .-10 (0x49208)
+   49212: mov.b #0x1,r4l
+   49214: rts 
+   49216: mov.b #0xa,r4h
+   49218: mov.b #0x0,r3l
+   4921a: mov.l er1,er5
+   4921c: mov.b @er5+,r4l
+   4921e: cmp.b #0x2c,r4l
+   49220: beq .+22 (0x49238)
+   49222: cmp.b #0x2e,r4l
+   49224: beq .+24 (0x4923e)
+   49226: cmp.b #0x30,r4l
+   49228: bcs .+10 (0x49234)
+   4922a: cmp.b #0x3a,r4l
+   4922c: bcc .+6 (0x49234)
+   4922e: inc r3l
+   49230: dec.b r4h
+   49232: bne .-24 (0x4921c)
+   49234: mov.b #0x1,r4l
+   49236: bra .+6 (0x4923e)
+   49238: mov.b r3l,r3l
+   4923a: beq .-8 (0x49234)
+   4923c: mov.b #0xff,r4l
+   4923e: rts 
+   49240: mov.b #0xa,r4h
+   49242: mov.b #0x0,r3l
+   49244: mov.l er1,er5
+   49246: mov.b @er5+,r4l
+   49248: cmp.b #0x2c,r4l
+   4924a: beq .+18 (0x4925e)
+   4924c: cmp.b #0x30,r4l
+   4924e: bcs .+10 (0x4925a)
+   49250: cmp.b #0x3a,r4l
+   49252: bcc .+6 (0x4925a)
+   49254: inc r3l
+   49256: dec.b r4h
+   49258: bne .-20 (0x49246)
+   4925a: mov.b #0x1,r4l
+   4925c: bra .+6 (0x49264)
+   4925e: mov.b r3l,r3l
+   49260: beq .-8 (0x4925a)
+   49262: mov.b #0x0,r4l
+   49264: rts 
+   49266: mov.b @er1,r3l
+   49268: cmp.b #0x2c,r3l
+   4926a: beq .+116 (0x492e2)
+   4926e: cmp.b #0x2d,r3l
+   49270: beq .+52 (0x492a6)
+   49272: jsr @0x49216:24
+   49276: bne .+112 (0x492e8)
+   49278: mov.b #0x5,r4l
+   4927a: sub.b r3l,r4l
+   4927c: and.l #0xff,er4
+   49282: add.l er4,er6
+   49284: mov.b r3l,r4l
+   49286: mov.l er1,er5
+   49288: mov.b #0x0,r4h
+   4928a: eepmov.w 
+   4928e: mov.w r4,r4
+   49290: bne .-8 (0x4928a)
+   49292: mov.l er5,er1
+   49294: adds #1,er1
+   49296: adds #1,er6
+   49298: jsr @0x49240:24
+   4929c: bne .+74 (0x492e8)
+   4929e: mov.b @er1,r3l
+   492a0: mov.b r3l,@er6
+   492a2: mov.l er5,er1
+   492a4: bra .+56 (0x492de)
+   492a6: adds #1,er1
+   492a8: mov.b r3l,@er6
+   492aa: adds #1,er6
+   492ac: jsr @0x49216:24
+   492b0: bne .+54 (0x492e8)
+   492b2: mov.b #0x4,r4l
+   492b4: sub.b r3l,r4l
+   492b6: and.l #0xff,er4
+   492bc: add.l er4,er6
+   492be: mov.b r3l,r4l
+   492c0: mov.l er1,er5
+   492c2: mov.b #0x0,r4h
+   492c4: eepmov.w 
+   492c8: mov.w r4,r4
+   492ca: bne .-8 (0x492c4)
+   492cc: mov.l er5,er1
+   492ce: adds #1,er1
+   492d0: adds #1,er6
+   492d2: jsr @0x49240:24
+   492d6: bne .+16 (0x492e8)
+   492d8: mov.b @er1,r3l
+   492da: mov.b r3l,@er6
+   492dc: mov.l er5,er1
+   492de: mov.b #0x0,r4l
+   492e0: bra .+8 (0x492ea)
+   492e2: adds #1,er1
+   492e4: mov.b #0x0,r4l
+   492e6: bra .+2 (0x492ea)
+   492e8: mov.b #0x1,r4l
+   492ea: rts 
+   492ec: mov.b @er1,r3l
+   492ee: cmp.b #0x2c,r3l
+   492f0: beq .+78 (0x49340)
+   492f2: jsr @0x49216:24
+   492f6: bne .+78 (0x49346)
+   492f8: mov.b #0x4,r4l
+   492fa: sub.b r3l,r4l
+   492fc: and.l #0xff,er4
+   49302: add.l er4,er6
+   49304: mov.b r3l,r4l
+   49306: mov.l er1,er5
+   49308: mov.b #0x0,r4h
+   4930a: eepmov.w 
+   4930e: mov.w r4,r4
+   49310: bne .-8 (0x4930a)
+   49312: mov.l er5,er1
+   49314: adds #1,er1
+   49316: adds #1,er6
+   49318: jsr @0x49240:24
+   4931c: bne .+40 (0x49346)
+   4931e: mov.l er5,@-er7
+   49322: mov.b r3l,r4l
+   49324: cmp.b #0x3,r3l
+   49326: bcs .+2 (0x4932a)
+   49328: mov.b #0x2,r4l
+   4932a: mov.l er1,er5
+   4932c: mov.b #0x0,r4h
+   4932e: eepmov.w 
+   49332: mov.w r4,r4
+   49334: bne .-8 (0x4932e)
+   49336: mov.l @er7+,er5
+   4933a: mov.l er5,er1
+   4933c: mov.b #0x0,r4l
+   4933e: bra .+8 (0x49348)
+   49340: adds #1,er1
+   49342: mov.b #0x0,r4l
+   49344: bra .+2 (0x49348)
+   49346: mov.b #0x1,r4l
+   49348: rts 
+   4934a: mov.b @0xa9ff:16,r4l
+   4934e: cmp.b #0x1,r4l
+   49350: bne .+26 (0x4936c)
+   49352: btst #0x2,@0xbc14:16
+   49358: beq .+18 (0x4936c)
+   4935a: mov.b @0x9548:16,r4l
+   4935e: bne .+12 (0x4936c)
+   49360: bset #0x1,@0x817e:16
+   49366: mov.b #0x64,r4l
+   49368: mov.b r4l,@0x9548:16
+   4936c: mov.l @0x8142:16,er4
+   49372: mov.w @0x8148:16,r6
+   49376: cmp.w r4,r6
+   49378: beq .+94 (0x493d8)
+   4937a: mov.b @er4+,r2l
+   4937c: cmp.l #0xff3c6b,er4
+   49382: bcs .+6 (0x4938a)
+   49384: mov.l #0xff306a,er4
+   4938a: mov.l er4,@0x8142:16
+   49390: mov.b @0x9d33:16,r3l
+   49394: and.l #0xff,er3
+   4939a: shll.l #2,er3
+   4939c: mov.l @(0x493da:32,er3),er6
+   493a4: jmp @er6
+   493a6: mov.w #0x1,r4
+   493aa: mov.w r4,@0x9d30:16
+   493ae: bra .+40 (0x493d8)
+   493b0: mov.w @0x9d30:16,r4
+   493b4: mov.w r4,@0xbac6:16
+   493b8: mov.b #0x1,r4l
+   493ba: mov.b r4l,@0x9d33:16
+   493be: btst #0x4,@0x89c4:16
+   493c4: beq .+18 (0x493d8)
+   493c6: mov.b @0x813e:16,r4l
+   493ca: beq .+12 (0x493d8)
+   493cc: bset #0x6,@0xba96:16
+   493d2: mov.b #0x1b,r4l
+   493d4: mov.b r4l,@0xaae8:16
+   493d8: rts 
+   493da: .word H'0,H'4
+   493dc: addx #0xe,r4h
+   493de: .word H'0,H'4
+   493e0: addx #0x34,r4h
+   493e2: .word H'0,H'4
+   493e4: addx #0xd2,r5h
+   493e6: .word H'0,H'4
+   493e8: addx #0xbc,r1l
+   493ea: .word H'0,H'4
+   493ec: addx #0xea,r6h
+   493ee: .word H'0,H'4
+   493f0: addx #0xbe,r0l
+   493f2: .word H'0,H'4
+   493f4: addx #0xda,r7h
+   493f6: .word H'0,H'4
+   493f8: addx #0x84,r4l
+   493fa: .word H'0,H'4
+   493fc: addx #0xa6,r5l
+   493fe: .word H'0,H'4
+   49400: addx #0x86,r6l
+   49402: .word H'0,H'4
+   49404: cmp.b #0x8e,r0h
+   49406: .word H'0,H'4
+   49408: cmp.b #0xa2,r1h
+   4940a: .word H'0,H'4
+   4940c: addx #0x82,r7l
+   4940e: rts 
+   49410: mov.l @0x8142:16,er4
+   49416: mov.w @0x8148:16,r6
+   4941a: cmp.w r4,r6
+   4941c: beq .+92 (0x4947a)
+   4941e: mov.b @er4+,r2l
+   49420: cmp.l #0xff3c6b,er4
+   49426: bcs .+6 (0x4942e)
+   49428: mov.l #0xff306a,er4
+   4942e: mov.l er4,@0x8142:16
+   49434: mov.b r2l,r4l
+   49436: beq .-40 (0x49410)
+   49438: cmp.b #0xe0,r2l
+   4943a: beq .+184 (0x494f6)
+   4943e: cmp.b #0xe1,r2l
+   49440: beq .+148 (0x494d8)
+   49444: cmp.b #0xff,r2l
+   49446: beq .+112 (0x494b8)
+   49448: cmp.b #0xe2,r2l
+   4944a: beq .+78 (0x4949a)
+   4944c: cmp.b #0xe4,r2l
+   4944e: beq .+314 (0x4958c)
+   49452: cmp.b #0xe6,r2l
+   49454: beq .+278 (0x4956e)
+   49458: cmp.b #0xea,r2l
+   4945a: beq .+242 (0x49550)
+   4945e: cmp.b #0xfe,r2l
+   49460: beq .+206 (0x49532)
+   49464: cmp.b #0xe5,r2l
+   49466: beq .+170 (0x49514)
+   4946a: cmp.b #0xe3,r2l
+   4946c: beq .+14 (0x4947c)
+   4946e: cmp.b #0xe7,r2l
+   49470: beq .+280 (0x4958c)
+   49474: cmp.b #0xe8,r2l
+   49476: beq .+304 (0x495aa)
+   4947a: rts 
+   4947c: mov.l #0x0,er1
+   49482: mov.b r2l,@(0x9806:16,er1)
+   49486: inc.w #1,r1
+   49488: mov.w r1,@0x9d30:16
+   4948c: mov.b #0xf,r4l
+   4948e: mov.b r4l,@0x9d32:16
+   49492: mov.b #0x4,r4l
+   49494: mov.b r4l,@0x9d33:16
+   49498: rts 
+   4949a: mov.l #0x0,er1
+   494a0: mov.b r2l,@(0x9806:16,er1)
+   494a4: inc.w #1,r1
+   494a6: mov.w r1,@0x9d30:16
+   494aa: mov.b #0x10,r4l
+   494ac: mov.b r4l,@0x9d32:16
+   494b0: mov.b #0x6,r4l
+   494b2: mov.b r4l,@0x9d33:16
+   494b6: rts 
+   494b8: mov.l #0x0,er1
+   494be: mov.b r2l,@(0x9806:16,er1)
+   494c2: inc.w #1,r1
+   494c4: mov.w r1,@0x9d30:16
+   494c8: mov.w #0x110,r4
+   494cc: mov.w r4,@0xbc80:16
+   494d0: mov.b #0x5,r4l
+   494d2: mov.b r4l,@0x9d33:16
+   494d6: rts 
+   494d8: mov.l #0x0,er1
+   494de: mov.b r2l,@(0x9806:16,er1)
+   494e2: inc.w #1,r1
+   494e4: mov.w r1,@0x9d30:16
+   494e8: mov.b #0x7f,r4l
+   494ea: mov.b r4l,@0x9d32:16
+   494ee: mov.b #0x3,r4l
+   494f0: mov.b r4l,@0x9d33:16
+   494f4: rts 
+   494f6: mov.l #0x0,er1
+   494fc: mov.b r2l,@(0x9806:16,er1)
+   49500: inc.w #1,r1
+   49502: mov.w r1,@0x9d30:16
+   49506: mov.b #0x11,r4l
+   49508: mov.b r4l,@0x9d32:16
+   4950c: mov.b #0x2,r4l
+   4950e: mov.b r4l,@0x9d33:16
+   49512: rts 
+   49514: mov.l #0x0,er1
+   4951a: mov.b r2l,@(0x9806:16,er1)
+   4951e: inc.w #1,r1
+   49520: mov.w r1,@0x9d30:16
+   49524: mov.b #0xd,r4l
+   49526: mov.b r4l,@0x9d32:16
+   4952a: mov.b #0xb,r4l
+   4952c: mov.b r4l,@0x9d33:16
+   49530: rts 
+   49532: mov.l #0x0,er1
+   49538: mov.b r2l,@(0x9806:16,er1)
+   4953c: inc.w #1,r1
+   4953e: mov.w r1,@0x9d30:16
+   49542: mov.b #0xc7,r4l
+   49544: mov.b r4l,@0x9d32:16
+   49548: mov.b #0x7,r4l
+   4954a: mov.b r4l,@0x9d33:16
+   4954e: rts 
+   49550: mov.l #0x0,er1
+   49556: mov.b r2l,@(0x9806:16,er1)
+   4955a: inc.w #1,r1
+   4955c: mov.w r1,@0x9d30:16
+   49560: mov.b #0xd,r4l
+   49562: mov.b r4l,@0x9d32:16
+   49566: mov.b #0x8,r4l
+   49568: mov.b r4l,@0x9d33:16
+   4956c: rts 
+   4956e: mov.l #0x0,er1
+   49574: mov.b r2l,@(0x9806:16,er1)
+   49578: inc.w #1,r1
+   4957a: mov.w r1,@0x9d30:16
+   4957e: mov.b #0xd,r4l
+   49580: mov.b r4l,@0x9d32:16
+   49584: mov.b #0xa,r4l
+   49586: mov.b r4l,@0x9d33:16
+   4958a: rts 
+   4958c: mov.l #0x0,er1
+   49592: mov.b r2l,@(0x9806:16,er1)
+   49596: inc.w #1,r1
+   49598: mov.w r1,@0x9d30:16
+   4959c: mov.b #0x29,r4l
+   4959e: mov.b r4l,@0x9d32:16
+   495a2: mov.b #0x9,r4l
+   495a4: mov.b r4l,@0x9d33:16
+   495a8: rts 
+   495aa: mov.l #0x0,er1
+   495b0: mov.b r2l,@(0x9806:16,er1)
+   495b4: inc.w #1,r1
+   495b6: mov.w r1,@0x9d30:16
+   495ba: mov.b #0xed,r4l
+   495bc: mov.b r4l,@0x9d32:16
+   495c0: mov.b #0xc,r4l
+   495c2: mov.b r4l,@0x9d33:16
+   495c6: rts 
+   495c8: mov.b #0x11,r4l
+   495ca: mov.b r4l,@0x9d32:16
+   495ce: bra .-556 (0x493a6)
+   495d2: mov.w @0x9d30:16,r1
+   495d6: extu.l er1
+   495d8: mov.w r1,r4
+   495da: cmp.w #0x6,r4
+   495de: bcc .+126 (0x4965e)
+   495e0: cmp.b #0xe0,r2l
+   495e2: beq .-28 (0x495c8)
+   495e4: cmp.b #0x1,r4l
+   495e6: beq .+72 (0x49630)
+   495e8: cmp.b #0x2,r4l
+   495ea: beq .+60 (0x49628)
+   495ec: cmp.b #0x3,r4l
+   495ee: beq .+48 (0x49620)
+   495f0: cmp.b #0x4,r4l
+   495f2: beq .+36 (0x49618)
+   495f4: mov.w #0x0,r3
+   495f8: mov.w #0x0,r4
+   495fc: mov.l #0xff9806,er5
+   49602: mov.b #0x4,r6l
+   49604: mov.b @er5+,r4l
+   49606: add.w r4,r3
+   49608: dec.b r6l
+   4960a: bne .-8 (0x49604)
+   4960c: mov.b @er5+,r4h
+   4960e: mov.b r2l,r4l
+   49610: cmp.w r3,r4
+   49612: beq .+74 (0x4965e)
+   49614: bra .+28 (0x49634)
+   49618: cmp.b #0x0,r2l
+   4961a: beq .+66 (0x4965e)
+   4961c: bra .+20 (0x49634)
+   49620: cmp.b #0xe,r2l
+   49622: beq .+58 (0x4965e)
+   49624: bra .+12 (0x49634)
+   49628: cmp.b #0x0,r2l
+   4962a: beq .+50 (0x4965e)
+   4962c: bra .+4 (0x49634)
+   49630: cmp.b #0x2,r2l
+   49632: bcs .+42 (0x4965e)
+   49634: bra .-648 (0x493b0)
+   49638: mov.l @0x8142:16,er4
+   4963e: mov.w @0x8148:16,r6
+   49642: cmp.w r4,r6
+   49644: bne .+2 (0x49648)
+   49646: rts 
+   49648: mov.b @er4+,r2l
+   4964a: cmp.l #0xff3c6b,er4
+   49650: bcs .+6 (0x49658)
+   49652: mov.l #0xff306a,er4
+   49658: mov.l er4,@0x8142:16
+   4965e: mov.b r2l,@(0x9806:16,er1)
+   49662: inc.w #1,r1
+   49664: mov.w r1,@0x9d30:16
+   49668: mov.b @0x9d32:16,r4l
+   4966c: dec.b r4l
+   4966e: mov.b r4l,@0x9d32:16
+   49672: bne .-60 (0x49638)
+   49674: mov.w #0x0,r3
+   49678: mov.w #0x0,r4
+   4967c: mov.l #0xff9806,er5
+   49682: mov.b @(0x3:16,er5),r2l
+   49686: mov.b r2l,r6l
+   49688: add.b #0x2,r6l
+   4968a: mov.b @er5+,r4l
+   4968c: add.w r4,r3
+   4968e: dec.b r6l
+   49690: bne .-8 (0x4968a)
+   49692: mov.b @er5+,r4h
+   49694: mov.b @er5,r4l
+   49696: cmp.w r3,r4
+   49698: bne .-102 (0x49634)
+   4969a: mov.b r2l,r4l
+   4969c: add.b #0x4,r4l
+   4969e: mov.l #0xff9806,er5
+   496a4: mov.l #0xffbbfc,er6
+   496aa: mov.b #0x0,r4h
+   496ac: eepmov.w 
+   496b0: mov.w r4,r4
+   496b2: bne .-8 (0x496ac)
+   496b4: mov.b @0x813e:16,r4l
+   496b8: bne .+30 (0x496d8)
+   496ba: mov.w #0x3,r4
+   496be: mov.l #0xffbc02,er5
+   496c4: mov.l #0xff813f,er6
+   496ca: eepmov.w 
+   496ce: mov.w r4,r4
+   496d0: bne .-8 (0x496ca)
+   496d2: mov.b #0x1,r4l
+   496d4: mov.b r4l,@0x813e:16
+   496d8: mov.b #0x1,r4l
+   496da: mov.b r4l,@0x9d33:16
+   496de: rts 
+   496e0: mov.b #0xf,r4l
+   496e2: mov.b r4l,@0x9d32:16
+   496e6: bra .-836 (0x493a6)
+   496ea: mov.w @0x9d30:16,r1
+   496ee: extu.l er1
+   496f0: mov.w r1,r4
+   496f2: cmp.w #0x6,r4
+   496f6: bcc .+118 (0x4976e)
+   496f8: cmp.b #0xe3,r2l
+   496fa: beq .-28 (0x496e0)
+   496fc: cmp.b #0x1,r4l
+   496fe: beq .+64 (0x49740)
+   49700: cmp.b #0x2,r4l
+   49702: beq .+54 (0x4973a)
+   49704: cmp.b #0x3,r4l
+   49706: beq .+44 (0x49734)
+   49708: cmp.b #0x4,r4l
+   4970a: beq .+34 (0x4972e)
+   4970c: mov.w #0x0,r3
+   49710: mov.w #0x0,r4
+   49714: mov.l #0xff9806,er5
+   4971a: mov.b #0x4,r6l
+   4971c: mov.b @er5+,r4l
+   4971e: add.w r4,r3
+   49720: dec.b r6l
+   49722: bne .-8 (0x4971c)
+   49724: mov.b @er5+,r4h
+   49726: mov.b r2l,r4l
+   49728: cmp.w r3,r4
+   4972a: beq .+66 (0x4976e)
+   4972c: bra .+22 (0x49744)
+   4972e: cmp.b #0x0,r2l
+   49730: beq .+60 (0x4976e)
+   49732: bra .+16 (0x49744)
+   49734: cmp.b #0xc,r2l
+   49736: beq .+54 (0x4976e)
+   49738: bra .+10 (0x49744)
+   4973a: cmp.b #0x0,r2l
+   4973c: beq .+48 (0x4976e)
+   4973e: bra .+4 (0x49744)
+   49740: cmp.b #0x0,r2l
+   49742: beq .+42 (0x4976e)
+   49744: bra .-920 (0x493b0)
+   49748: mov.l @0x8142:16,er4
+   4974e: mov.w @0x8148:16,r6
+   49752: cmp.w r4,r6
+   49754: bne .+2 (0x49758)
+   49756: rts 
+   49758: mov.b @er4+,r2l
+   4975a: cmp.l #0xff3c6b,er4
+   49760: bcs .+6 (0x49768)
+   49762: mov.l #0xff306a,er4
+   49768: mov.l er4,@0x8142:16
+   4976e: mov.b r2l,@(0x9806:16,er1)
+   49772: inc.w #1,r1
+   49774: mov.w r1,@0x9d30:16
+   49778: mov.b @0x9d32:16,r4l
+   4977c: dec.b r4l
+   4977e: mov.b r4l,@0x9d32:16
+   49782: bne .-60 (0x49748)
+   49784: mov.w #0x0,r3
+   49788: mov.w #0x0,r4
+   4978c: mov.l #0xff9806,er5
+   49792: mov.b @(0x3:16,er5),r2l
+   49796: mov.b r2l,r6l
+   49798: add.b #0x2,r6l
+   4979a: mov.b @er5+,r4l
+   4979c: add.w r4,r3
+   4979e: dec.b r6l
+   497a0: bne .-8 (0x4979a)
+   497a2: mov.b @er5+,r4h
+   497a4: mov.b @er5,r4l
+   497a6: cmp.w r3,r4
+   497a8: bne .-102 (0x49744)
+   497aa: mov.w #0x3,r4
+   497ae: mov.l #0xff980c,er5
+   497b4: mov.l #0xff813f,er6
+   497ba: eepmov.w 
+   497be: mov.w r4,r4
+   497c0: bne .-8 (0x497ba)
+   497c2: mov.b #0x1,r4l
+   497c4: mov.b r4l,@0x813e:16
+   497c8: mov.b #0x1,r4l
+   497ca: mov.b r4l,@0x9d33:16
+   497ce: rts 
+   497d0: mov.b #0x10,r4l
+   497d2: mov.b r4l,@0x9d32:16
+   497d6: bra .-1076 (0x493a6)
+   497da: mov.w @0x9d30:16,r1
+   497de: extu.l er1
+   497e0: mov.w r1,r4
+   497e2: cmp.w #0x6,r4
+   497e6: bcc .+118 (0x4985e)
+   497e8: cmp.b #0xe2,r2l
+   497ea: beq .-28 (0x497d0)
+   497ec: cmp.b #0x1,r4l
+   497ee: beq .+64 (0x49830)
+   497f0: cmp.b #0x2,r4l
+   497f2: beq .+54 (0x4982a)
+   497f4: cmp.b #0x3,r4l
+   497f6: beq .+44 (0x49824)
+   497f8: cmp.b #0x4,r4l
+   497fa: beq .+34 (0x4981e)
+   497fc: mov.w #0x0,r3
+   49800: mov.w #0x0,r4
+   49804: mov.l #0xff9806,er5
+   4980a: mov.b #0x4,r6l
+   4980c: mov.b @er5+,r4l
+   4980e: add.w r4,r3
+   49810: dec.b r6l
+   49812: bne .-8 (0x4980c)
+   49814: mov.b @er5+,r4h
+   49816: mov.b r2l,r4l
+   49818: cmp.w r3,r4
+   4981a: beq .+66 (0x4985e)
+   4981c: bra .+22 (0x49834)
+   4981e: cmp.b #0x0,r2l
+   49820: beq .+60 (0x4985e)
+   49822: bra .+16 (0x49834)
+   49824: cmp.b #0xb,r2l
+   49826: beq .+54 (0x4985e)
+   49828: bra .+10 (0x49834)
+   4982a: cmp.b #0x0,r2l
+   4982c: beq .+48 (0x4985e)
+   4982e: bra .+4 (0x49834)
+   49830: cmp.b #0x0,r2l
+   49832: beq .+42 (0x4985e)
+   49834: bra .-1160 (0x493b0)
+   49838: mov.l @0x8142:16,er4
+   4983e: mov.w @0x8148:16,r6
+   49842: cmp.w r4,r6
+   49844: bne .+2 (0x49848)
+   49846: rts 
+   49848: mov.b @er4+,r2l
+   4984a: cmp.l #0xff3c6b,er4
+   49850: bcs .+6 (0x49858)
+   49852: mov.l #0xff306a,er4
+   49858: mov.l er4,@0x8142:16
+   4985e: mov.b r2l,@(0x9806:16,er1)
+   49862: inc.w #1,r1
+   49864: mov.w r1,@0x9d30:16
+   49868: mov.b @0x9d32:16,r4l
+   4986c: dec.b r4l
+   4986e: mov.b r4l,@0x9d32:16
+   49872: bne .-60 (0x49838)
+   49874: mov.w #0x0,r3
+   49878: mov.w #0x0,r4
+   4987c: mov.l #0xff9806,er5
+   49882: mov.b @(0x3:16,er5),r2l
+   49886: mov.b r2l,r6l
+   49888: add.b #0x2,r6l
+   4988a: mov.b @er5+,r4l
+   4988c: add.w r4,r3
+   4988e: dec.b r6l
+   49890: bne .-8 (0x4988a)
+   49892: mov.b @er5+,r4h
+   49894: mov.b @er5,r4l
+   49896: cmp.w r3,r4
+   49898: bne .-102 (0x49834)
+   4989a: mov.b @0xff9811:32,r4h
+   498a0: mov.b @0xff9812:32,r4l
+   498a6: mov.w r4,@0xbc94:16
+   498aa: mov.b #0x1,r4l
+   498ac: mov.b r4l,@0x9d33:16
+   498b0: rts 
+   498b2: mov.w #0x110,r4
+   498b6: mov.w r4,@0xbc80:16
+   498ba: bra .-1304 (0x493a6)
+   498be: mov.w @0x9d30:16,r1
+   498c2: extu.l er1
+   498c4: mov.w r1,r4
+   498c6: cmp.w #0x6,r4
+   498ca: bcc .+152 (0x49966)
+   498ce: cmp.b #0x3,r4l
+   498d0: bcc .+8 (0x498da)
+   498d2: cmp.b #0x1,r4l
+   498d4: beq .+4 (0x498da)
+   498d6: cmp.b #0xff,r2l
+   498d8: beq .-40 (0x498b2)
+   498da: cmp.b #0x1,r4l
+   498dc: beq .+78 (0x4992c)
+   498de: cmp.b #0x2,r4l
+   498e0: beq .+64 (0x49922)
+   498e2: cmp.b #0x3,r4l
+   498e4: beq .+38 (0x4990c)
+   498e6: cmp.b #0x4,r4l
+   498e8: beq .+70 (0x49930)
+   498ea: mov.w #0x0,r3
+   498ee: mov.w #0x0,r4
+   498f2: mov.l #0xff9806,er5
+   498f8: mov.b #0x4,r6l
+   498fa: mov.b @er5+,r4l
+   498fc: add.w r4,r3
+   498fe: dec.b r6l
+   49900: bne .-8 (0x498fa)
+   49902: mov.b @er5+,r4h
+   49904: mov.b r2l,r4l
+   49906: cmp.w r3,r4
+   49908: beq .+38 (0x49930)
+   4990a: bra .+48 (0x4993c)
+   4990c: mov.b @0x9808:16,r4h
+   49910: mov.b r2l,r4l
+   49912: cmp.w #0x112,r4
+   49916: bcc .+36 (0x4993c)
+   49918: sub.w #0x2,r4
+   4991c: mov.w r4,@0xbc80:16
+   49920: bra .+14 (0x49930)
+   49922: cmp.b #0x0,r2l
+   49924: beq .+10 (0x49930)
+   49926: cmp.b #0x1,r2l
+   49928: beq .+6 (0x49930)
+   4992a: bra .+16 (0x4993c)
+   4992c: cmp.b #0xff,r2l
+   4992e: bne .+12 (0x4993c)
+   49930: mov.b r2l,@(0x9806:16,er1)
+   49934: inc.w #1,r1
+   49936: mov.w r1,@0x9d30:16
+   4993a: rts 
+   4993c: bra .-1424 (0x493b0)
+   49940: mov.l @0x8142:16,er4
+   49946: mov.w @0x8148:16,r6
+   4994a: cmp.w r4,r6
+   4994c: bne .+2 (0x49950)
+   4994e: rts 
+   49950: mov.b @er4+,r2l
+   49952: cmp.l #0xff3c6b,er4
+   49958: bcs .+6 (0x49960)
+   4995a: mov.l #0xff306a,er4
+   49960: mov.l er4,@0x8142:16
+   49966: mov.b r2l,@(0x9806:16,er1)
+   4996a: inc.w #1,r1
+   4996c: mov.w r1,@0x9d30:16
+   49970: mov.w @0xbc80:16,r4
+   49974: dec.w #1,r4
+   49976: mov.w r4,@0xbc80:16
+   4997a: bne .-60 (0x49940)
+   4997c: mov.w #0x0,r3
+   49980: mov.w #0x0,r4
+   49984: mov.l #0xff9806,er5
+   4998a: mov.b @(0x2:16,er5),r6h
+   4998e: mov.b @(0x3:16,er5),r6l
+   49992: add.w #0x2,r6
+   49996: mov.b @er5+,r4l
+   49998: add.w r4,r3
+   4999a: dec.w #1,r6
+   4999c: bne .-8 (0x49996)
+   4999e: mov.b @er5+,r4h
+   499a0: mov.b @er5,r4l
+   499a2: cmp.w r3,r4
+   499a4: bne .-106 (0x4993c)
+   499a6: jsr @0x58092:24
+   499aa: mov.b #0x1,r4l
+   499ac: mov.b r4l,@0x9d33:16
+   499b0: rts 
+   499b2: mov.b #0x7f,r4l
+   499b4: mov.b r4l,@0x9d32:16
+   499b8: bra .-1558 (0x493a6)
+   499bc: mov.w @0x9d30:16,r1
+   499c0: extu.l er1
+   499c2: mov.w r1,r4
+   499c4: cmp.w #0x6,r4
+   499c8: bcc .+108 (0x49a36)
+   499ca: cmp.b #0x4,r4l
+   499cc: bcc .+4 (0x499d2)
+   499ce: cmp.b #0xe1,r2l
+   499d0: beq .-32 (0x499b2)
+   499d2: cmp.b #0x1,r4l
+   499d4: beq .+76 (0x49a22)
+   499d6: cmp.b #0x2,r4l
+   499d8: beq .+66 (0x49a1c)
+   499da: cmp.b #0x3,r4l
+   499dc: beq .+38 (0x49a04)
+   499de: cmp.b #0x4,r4l
+   499e0: beq .+68 (0x49a26)
+   499e2: mov.w #0x0,r3
+   499e6: mov.w #0x0,r4
+   499ea: mov.l #0xff9806,er5
+   499f0: mov.b #0x4,r6l
+   499f2: mov.b @er5+,r4l
+   499f4: add.w r4,r3
+   499f6: dec.b r6l
+   499f8: bne .-8 (0x499f2)
+   499fa: mov.b @er5+,r4h
+   499fc: mov.b r2l,r4l
+   499fe: cmp.w r3,r4
+   49a00: beq .+52 (0x49a36)
+   49a02: bra .+46 (0x49a32)
+   49a04: cmp.b #0x85,r2l
+   49a06: bcc .+42 (0x49a32)
+   49a08: mov.b r2l,r4l
+   49a0a: dec.b r4l
+   49a0c: mov.b r4l,@0x9d32:16
+   49a10: mov.b r2l,r4l
+   49a12: mov.b #0x9,r4h
+   49a14: sub.b r4h,r4l
+   49a16: mov.b r4l,@0xbc1a:16
+   49a1a: bra .+10 (0x49a26)
+   49a1c: cmp.b #0x0,r2l
+   49a1e: beq .+6 (0x49a26)
+   49a20: bra .+16 (0x49a32)
+   49a22: cmp.b #0x0,r2l
+   49a24: bne .+12 (0x49a32)
+   49a26: mov.b r2l,@(0x9806:16,er1)
+   49a2a: inc.w #1,r1
+   49a2c: mov.w r1,@0x9d30:16
+   49a30: rts 
+   49a32: bra .-1670 (0x493b0)
+   49a36: mov.b @0x9d32:16,r2h
+   49a3a: bra .+38 (0x49a62)
+   49a3c: mov.l @0x8142:16,er4
+   49a42: mov.w @0x8148:16,r6
+   49a46: cmp.w r4,r6
+   49a48: bne .+2 (0x49a4c)
+   49a4a: rts 
+   49a4c: mov.b @er4+,r2l
+   49a4e: cmp.l #0xff3c6b,er4
+   49a54: bcs .+6 (0x49a5c)
+   49a56: mov.l #0xff306a,er4
+   49a5c: mov.l er4,@0x8142:16
+   49a62: mov.b r2l,@(0x9806:16,er1)
+   49a66: inc.w #1,r1
+   49a68: mov.w r1,@0x9d30:16
+   49a6c: dec.b r2h
+   49a6e: mov.b r2h,@0x9d32:16
+   49a72: bne .-56 (0x49a3c)
+   49a74: mov.w #0x0,r3
+   49a78: mov.w #0x0,r4
+   49a7c: mov.l #0xff9806,er5
+   49a82: mov.b @(0x3:16,er5),r2l
+   49a86: mov.b r2l,r6l
+   49a88: add.b #0x2,r6l
+   49a8a: mov.b @er5+,r4l
+   49a8c: add.w r4,r3
+   49a8e: dec.b r6l
+   49a90: bne .-8 (0x49a8a)
+   49a92: mov.b @er5+,r4h
+   49a94: mov.b @er5,r4l
+   49a96: cmp.w r3,r4
+   49a98: beq .+8 (0x49aa2)
+   49a9a: mov.b #0x1,r4l
+   49a9c: mov.b r4l,@0x9d33:16
+   49aa0: rts 
+   49aa2: btst #0x6,@0xbab1:16
+   49aa8: bne .-16 (0x49a9a)
+   49aaa: mov.b @0x9568:16,r4l
+   49aae: bne .-22 (0x49a9a)
+   49ab0: mov.b @0xbc1a:16,r4l
+   49ab4: mov.l #0xff9811,er5
+   49aba: mov.l #0xff9806,er6
+   49ac0: mov.b #0x0,r4h
+   49ac2: eepmov.w 
+   49ac6: mov.w r4,r4
+   49ac8: bne .-8 (0x49ac2)
+   49aca: mov.b #0xa,r4l
+   49acc: mov.b r4l,@er6
+   49ace: adds #1,er6
+   49ad0: sub.l #0xff9806,er6
+   49ad6: mov.w r6,@0x9d30:16
+   49ada: mov.l @0x9808:16,er5
+   49ae0: cmp.l #0x50474741,er5
+   49ae6: beq .+222 (0x49bc8)
+   49aea: cmp.l #0x50524d43,er5
+   49af0: beq .+26 (0x49b0e)
+   49af4: cmp.l #0x50475341,er5
+   49afa: beq .+14 (0x49b0a)
+   49afc: cmp.l #0x50565447,er5
+   49b02: bne .+364 (0x49c72)
+   49b06: bra .+342 (0x49c60)
+   49b0a: bra .+338 (0x49c60)
+   49b0e: mov.b @0xbc1a:16,r4l
+   49b12: cmp.b #0x30,r4l
+   49b14: bcs .+118 (0x49b8e)
+   49b18: jsr @0x476fa:24
+   49b1c: bne .+110 (0x49b8e)
+   49b20: mov.l er5,@-er7
+   49b24: mov.l #0xff9ccc,er2
+   49b2a: jsr @0x46572:24
+   49b2e: mov.l @er7+,er5
+   49b32: mov.l #0xff9cca,er3
+   49b38: mov.l er5,er4
+   49b3a: mov.l #0xff9c06,er5
+   49b40: mov.l er3,er6
+   49b42: sub.l er5,er4
+   49b44: mov.b #0x0,r4h
+   49b46: eepmov.w 
+   49b4a: mov.w r4,r4
+   49b4c: bne .-8 (0x49b46)
+   49b4e: mov.w @er3,r4
+   49b50: inc.w #2,r4
+   49b52: mov.w r4,@er3
+   49b54: btst #0x6,@0x8abe:16
+   49b5a: beq .0 (0x49b5c)
+   49b5c: bset #0x6,@0x9d2c:16
+   49b62: mov.b #0x64,r4l
+   49b64: mov.b r4l,@0x959b:16
+   49b68: mov.b @0xa9ff:16,r4l
+   49b6c: cmp.b #0x1,r4l
+   49b6e: bne .+20 (0x49b84)
+   49b70: btst #0x2,@0xbc14:16
+   49b76: bne .+12 (0x49b84)
+   49b78: mov.b @0xaa02:16,r4l
+   49b7c: bne .+6 (0x49b84)
+   49b7e: bset #0x1,@0x817e:16
+   49b84: mov.l #0xff9ccc,er3
+   49b8a: bra .+182 (0x49c44)
+   49b8e: mov.w #0xffff,r4
+   49b92: mov.w r4,@0x9cca:16
+   49b96: bset #0x6,@0x9d2c:16
+   49b9c: mov.b #0x64,r4l
+   49b9e: mov.b r4l,@0x959b:16
+   49ba2: mov.b @0xa9ff:16,r4l
+   49ba6: cmp.b #0x1,r4l
+   49ba8: bne .+20 (0x49bbe)
+   49baa: btst #0x2,@0xbc14:16
+   49bb0: bne .+12 (0x49bbe)
+   49bb2: mov.b @0xaa02:16,r4l
+   49bb6: bne .+6 (0x49bbe)
+   49bb8: bset #0x1,@0x817e:16
+   49bbe: mov.l #0xff9806,er3
+   49bc4: bra .+124 (0x49c44)
+   49bc8: mov.b @0xbc1a:16,r4l
+   49bcc: cmp.b #0x30,r4l
+   49bce: bcs .+72 (0x49c18)
+   49bd0: jsr @0x47dc0:24
+   49bd4: bne .+66 (0x49c18)
+   49bd6: mov.l #0xff9c68,er3
+   49bdc: mov.l er5,er4
+   49bde: mov.l #0xff9c06,er5
+   49be4: mov.l er3,er6
+   49be6: sub.l er5,er4
+   49be8: mov.b #0x0,r4h
+   49bea: eepmov.w 
+   49bee: mov.w r4,r4
+   49bf0: bne .-8 (0x49bea)
+   49bf2: mov.w @er3,r4
+   49bf4: inc.w #2,r4
+   49bf6: mov.w r4,@er3
+   49bf8: jsr @0x46d42:24
+   49bfc: btst #0x6,@0x8abe:16
+   49c02: beq .0 (0x49c04)
+   49c04: bset #0x6,@0x9d2c:16
+   49c0a: mov.b #0x64,r4l
+   49c0c: mov.b r4l,@0x959b:16
+   49c10: mov.l #0xff9c6a,er3
+   49c16: bra .+44 (0x49c44)
+   49c18: mov.w #0xffff,r4
+   49c1c: mov.w r4,@0x9c68:16
+   49c20: mov.b @0xbc1b:16,r4l
+   49c24: beq .+12 (0x49c32)
+   49c26: mov.b #0x0,r4l
+   49c28: mov.b r4l,@0xbc1b:16
+   49c2c: bset #0x1,@0x817e:16
+   49c32: bset #0x6,@0x9d2c:16
+   49c38: mov.b #0x64,r4l
+   49c3a: mov.b r4l,@0x959b:16
+   49c3e: mov.l #0xff9806,er3
+   49c44: btst #0x7,@0x8c26:16
+   49c4a: beq .+20 (0x49c60)
+   49c4c: mov.b @0x8c28:16,r4l
+   49c50: cmp.b #0x1,r4l
+   49c52: bne .+12 (0x49c60)
+   49c54: btst #0x0,@0xaa3d:16
+   49c5a: bne .+4 (0x49c60)
+   49c5c: jsr @0x4710e:24
+   49c60: btst #0x7,@0x9d2c:16
+   49c66: bne .+10 (0x49c72)
+   49c68: bset #0x7,@0x9d2c:16
+   49c6e: jsr @0x36a08:24
+   49c72: mov.b #0x1,r4l
+   49c74: mov.b r4l,@0x9d33:16
+   49c78: rts 
+   49c7a: mov.b #0xc7,r4l
+   49c7c: mov.b r4l,@0x9d32:16
+   49c80: bra .-2270 (0x493a6)
+   49c84: mov.w @0x9d30:16,r1
+   49c88: extu.l er1
+   49c8a: mov.w r1,r4
+   49c8c: cmp.w #0x6,r4
+   49c90: bcc .+116 (0x49d06)
+   49c92: cmp.b #0x3,r4l
+   49c94: bcc .+4 (0x49c9a)
+   49c96: cmp.b #0xfe,r2l
+   49c98: beq .-32 (0x49c7a)
+   49c9a: cmp.b #0x1,r4l
+   49c9c: beq .+72 (0x49ce6)
+   49c9e: cmp.b #0x2,r4l
+   49ca0: beq .+62 (0x49ce0)
+   49ca2: cmp.b #0x3,r4l
+   49ca4: beq .+38 (0x49ccc)
+   49ca6: cmp.b #0x4,r4l
+   49ca8: beq .+64 (0x49cea)
+   49caa: mov.w #0x0,r3
+   49cae: mov.w #0x0,r4
+   49cb2: mov.l #0xff9806,er5
+   49cb8: mov.b #0x4,r6l
+   49cba: mov.b @er5+,r4l
+   49cbc: add.w r4,r3
+   49cbe: dec.b r6l
+   49cc0: bne .-8 (0x49cba)
+   49cc2: mov.b @er5+,r4h
+   49cc4: mov.b r2l,r4l
+   49cc6: cmp.w r3,r4
+   49cc8: beq .+60 (0x49d06)
+   49cca: bra .+42 (0x49cf6)
+   49ccc: mov.b @0xbab2:16,r4h
+   49cd0: mov.b r2l,r4l
+   49cd2: dec.w #1,r4
+   49cd4: mov.w r4,@0xbab2:16
+   49cd8: cmp.w #0x401,r4
+   49cdc: bcs .+12 (0x49cea)
+   49cde: bra .+22 (0x49cf6)
+   49ce0: mov.b r2l,@0xbab2:16
+   49ce4: bra .+4 (0x49cea)
+   49ce6: cmp.b #0x0,r2l
+   49ce8: bne .+12 (0x49cf6)
+   49cea: mov.b r2l,@(0x9806:16,er1)
+   49cee: inc.w #1,r1
+   49cf0: mov.w r1,@0x9d30:16
+   49cf4: rts 
+   49cf6: bclr #0x6,@0xbab1:16
+   49cfc: mov.b #0xa,r4l
+   49cfe: mov.b r4l,@0x9568:16
+   49d02: bra .-2390 (0x493b0)
+   49d06: mov.w @0xbab2:16,e2
+   49d0a: bra .+38 (0x49d32)
+   49d0c: mov.l @0x8142:16,er4
+   49d12: mov.w @0x8148:16,r6
+   49d16: cmp.w r4,r6
+   49d18: bne .+2 (0x49d1c)
+   49d1a: rts 
+   49d1c: mov.b @er4+,r2l
+   49d1e: cmp.l #0xff3c6b,er4
+   49d24: bcs .+6 (0x49d2c)
+   49d26: mov.l #0xff306a,er4
+   49d2c: mov.l er4,@0x8142:16
+   49d32: mov.b r2l,@(0x9806:16,er1)
+   49d36: inc.w #1,r1
+   49d38: mov.w r1,@0x9d30:16
+   49d3c: dec.w #1,e2
+   49d3e: mov.w e2,@0xbab2:16
+   49d42: bne .-56 (0x49d0c)
+   49d44: mov.w #0x0,r3
+   49d48: mov.w #0x0,r4
+   49d4c: mov.l #0xff9806,er5
+   49d52: mov.b @(0x2:16,er5),r6h
+   49d56: mov.b @(0x3:16,er5),r6l
+   49d5a: add.w #0x2,r6
+   49d5e: mov.b @er5+,r4l
+   49d60: add.w r4,r3
+   49d62: dec.w #1,r6
+   49d64: bne .-8 (0x49d5e)
+   49d66: mov.b @er5+,r4h
+   49d68: mov.b @er5,r4l
+   49d6a: cmp.w r3,r4
+   49d6c: bne .-120 (0x49cf6)
+   49d6e: bset #0x0,@0xbab0:16
+   49d74: mov.l #0xff9806,er5
+   49d7a: mov.l #0xff5010,er6
+   49d80: mov.b @(0x2:16,er5),r4h
+   49d84: mov.b @(0x3:16,er5),r4l
+   49d88: add.w #0x4,r4
+   49d8c: eepmov.w 
+   49d90: mov.w r4,r4
+   49d92: bne .-8 (0x49d8c)
+   49d94: mov.b #0x1,r4l
+   49d96: mov.b r4l,@0x9d33:16
+   49d9a: rts 
+   49d9c: mov.b #0xd,r4l
+   49d9e: mov.b r4l,@0x9d32:16
+   49da2: bra .-2560 (0x493a6)
+   49da6: mov.w @0x9d30:16,r1
+   49daa: extu.l er1
+   49dac: mov.w r1,r4
+   49dae: cmp.w #0x6,r4
+   49db2: bcc .+118 (0x49e2a)
+   49db4: cmp.b #0xea,r2l
+   49db6: beq .-28 (0x49d9c)
+   49db8: cmp.b #0x1,r4l
+   49dba: beq .+64 (0x49dfc)
+   49dbc: cmp.b #0x2,r4l
+   49dbe: beq .+54 (0x49df6)
+   49dc0: cmp.b #0x3,r4l
+   49dc2: beq .+44 (0x49df0)
+   49dc4: cmp.b #0x4,r4l
+   49dc6: beq .+34 (0x49dea)
+   49dc8: mov.w #0x0,r3
+   49dcc: mov.w #0x0,r4
+   49dd0: mov.l #0xff9806,er5
+   49dd6: mov.b #0x4,r6l
+   49dd8: mov.b @er5+,r4l
+   49dda: add.w r4,r3
+   49ddc: dec.b r6l
+   49dde: bne .-8 (0x49dd8)
+   49de0: mov.b @er5+,r4h
+   49de2: mov.b r2l,r4l
+   49de4: cmp.w r3,r4
+   49de6: beq .+66 (0x49e2a)
+   49de8: bra .+22 (0x49e00)
+   49dea: cmp.b #0x0,r2l
+   49dec: beq .+60 (0x49e2a)
+   49dee: bra .+16 (0x49e00)
+   49df0: cmp.b #0xa,r2l
+   49df2: beq .+54 (0x49e2a)
+   49df4: bra .+10 (0x49e00)
+   49df6: cmp.b #0x0,r2l
+   49df8: beq .+48 (0x49e2a)
+   49dfa: bra .+4 (0x49e00)
+   49dfc: cmp.b #0x0,r2l
+   49dfe: beq .+42 (0x49e2a)
+   49e00: bra .-2644 (0x493b0)
+   49e04: mov.l @0x8142:16,er4
+   49e0a: mov.w @0x8148:16,r6
+   49e0e: cmp.w r4,r6
+   49e10: bne .+2 (0x49e14)
+   49e12: rts 
+   49e14: mov.b @er4+,r2l
+   49e16: cmp.l #0xff3c6b,er4
+   49e1c: bcs .+6 (0x49e24)
+   49e1e: mov.l #0xff306a,er4
+   49e24: mov.l er4,@0x8142:16
+   49e2a: mov.b r2l,@(0x9806:16,er1)
+   49e2e: inc.w #1,r1
+   49e30: mov.w r1,@0x9d30:16
+   49e34: mov.b @0x9d32:16,r4l
+   49e38: dec.b r4l
+   49e3a: mov.b r4l,@0x9d32:16
+   49e3e: bne .-60 (0x49e04)
+   49e40: mov.w #0x0,r3
+   49e44: mov.w #0x0,r4
+   49e48: mov.l #0xff9806,er5
+   49e4e: mov.b @(0x3:16,er5),r2l
+   49e52: mov.b r2l,r6l
+   49e54: add.b #0x2,r6l
+   49e56: mov.b @er5+,r4l
+   49e58: add.w r4,r3
+   49e5a: dec.b r6l
+   49e5c: bne .-8 (0x49e56)
+   49e5e: mov.b @er5+,r4h
+   49e60: mov.b @er5,r4l
+   49e62: cmp.w r3,r4
+   49e64: bne .-102 (0x49e00)
+   49e66: bset #0x1,@0xbab0:16
+   49e6c: mov.b @0x9811:16,r4l
+   49e70: mov.b r4l,@0xbaf5:16
+   49e74: mov.b #0x1,r4l
+   49e76: mov.b r4l,@0x9d33:16
+   49e7a: rts 
+   49e7c: mov.b #0x29,r4l
+   49e7e: mov.b r4l,@0x9d32:16
+   49e82: bra .-2784 (0x493a6)
+   49e86: mov.w @0x9d30:16,r1
+   49e8a: extu.l er1
+   49e8c: mov.w r1,r4
+   49e8e: cmp.w #0x6,r4
+   49e92: bcc .+122 (0x49f0e)
+   49e94: cmp.b #0xe4,r2l
+   49e96: beq .-28 (0x49e7c)
+   49e98: cmp.b #0xe7,r2l
+   49e9a: beq .-32 (0x49e7c)
+   49e9c: cmp.b #0x1,r4l
+   49e9e: beq .+64 (0x49ee0)
+   49ea0: cmp.b #0x2,r4l
+   49ea2: beq .+54 (0x49eda)
+   49ea4: cmp.b #0x3,r4l
+   49ea6: beq .+44 (0x49ed4)
+   49ea8: cmp.b #0x4,r4l
+   49eaa: beq .+34 (0x49ece)
+   49eac: mov.w #0x0,r3
+   49eb0: mov.w #0x0,r4
+   49eb4: mov.l #0xff9806,er5
+   49eba: mov.b #0x4,r6l
+   49ebc: mov.b @er5+,r4l
+   49ebe: add.w r4,r3
+   49ec0: dec.b r6l
+   49ec2: bne .-8 (0x49ebc)
+   49ec4: mov.b @er5+,r4h
+   49ec6: mov.b r2l,r4l
+   49ec8: cmp.w r3,r4
+   49eca: beq .+66 (0x49f0e)
+   49ecc: bra .+22 (0x49ee4)
+   49ece: cmp.b #0x1,r2l
+   49ed0: beq .+60 (0x49f0e)
+   49ed2: bra .+16 (0x49ee4)
+   49ed4: cmp.b #0x26,r2l
+   49ed6: beq .+54 (0x49f0e)
+   49ed8: bra .+10 (0x49ee4)
+   49eda: cmp.b #0x0,r2l
+   49edc: beq .+48 (0x49f0e)
+   49ede: bra .+4 (0x49ee4)
+   49ee0: cmp.b #0x0,r2l
+   49ee2: beq .+42 (0x49f0e)
+   49ee4: bra .-2872 (0x493b0)
+   49ee8: mov.l @0x8142:16,er4
+   49eee: mov.w @0x8148:16,r6
+   49ef2: cmp.w r4,r6
+   49ef4: bne .+2 (0x49ef8)
+   49ef6: rts 
+   49ef8: mov.b @er4+,r2l
+   49efa: cmp.l #0xff3c6b,er4
+   49f00: bcs .+6 (0x49f08)
+   49f02: mov.l #0xff306a,er4
+   49f08: mov.l er4,@0x8142:16
+   49f0e: mov.b r2l,@(0x9806:16,er1)
+   49f12: inc.w #1,r1
+   49f14: mov.w r1,@0x9d30:16
+   49f18: mov.b @0x9d32:16,r4l
+   49f1c: dec.b r4l
+   49f1e: mov.b r4l,@0x9d32:16
+   49f22: bne .-60 (0x49ee8)
+   49f24: mov.w #0x0,r3
+   49f28: mov.w #0x0,r4
+   49f2c: mov.l #0xff9806,er5
+   49f32: mov.b @(0x3:16,er5),r2l
+   49f36: mov.b r2l,r6l
+   49f38: add.b #0x2,r6l
+   49f3a: mov.b @er5+,r4l
+   49f3c: add.w r4,r3
+   49f3e: dec.b r6l
+   49f40: bne .-8 (0x49f3a)
+   49f42: mov.b @er5+,r4h
+   49f44: mov.b @er5,r4l
+   49f46: cmp.w r3,r4
+   49f48: bne .-102 (0x49ee4)
+   49f4a: bset #0x2,@0xbab0:16
+   49f50: mov.w #0x1d,r4
+   49f54: mov.l #0xff9811,er5
+   49f5a: mov.l #0xffbb8f,er6
+   49f60: eepmov.w 
+   49f64: mov.w r4,r4
+   49f66: bne .-8 (0x49f60)
+   49f68: mov.b @0x9806:16,r4l
+   49f6c: mov.b r4l,@0xbbb9:16
+   49f70: mov.b #0x1,r4l
+   49f72: mov.b r4l,@0x9d33:16
+   49f76: rts 
+   49f78: mov.b #0xed,r4l
+   49f7a: mov.b r4l,@0x9d32:16
+   49f7e: bra .-3036 (0x493a6)
+   49f82: mov.w @0x9d30:16,r1
+   49f86: extu.l er1
+   49f88: mov.w r1,r4
+   49f8a: cmp.w #0x6,r4
+   49f8e: bcc .+118 (0x4a006)
+   49f90: cmp.b #0xe8,r2l
+   49f92: beq .-28 (0x49f78)
+   49f94: cmp.b #0x1,r4l
+   49f96: beq .+64 (0x49fd8)
+   49f98: cmp.b #0x2,r4l
+   49f9a: beq .+54 (0x49fd2)
+   49f9c: cmp.b #0x3,r4l
+   49f9e: beq .+44 (0x49fcc)
+   49fa0: cmp.b #0x4,r4l
+   49fa2: beq .+34 (0x49fc6)
+   49fa4: mov.w #0x0,r3
+   49fa8: mov.w #0x0,r4
+   49fac: mov.l #0xff9806,er5
+   49fb2: mov.b #0x4,r6l
+   49fb4: mov.b @er5+,r4l
+   49fb6: add.w r4,r3
+   49fb8: dec.b r6l
+   49fba: bne .-8 (0x49fb4)
+   49fbc: mov.b @er5+,r4h
+   49fbe: mov.b r2l,r4l
+   49fc0: cmp.w r3,r4
+   49fc2: beq .+66 (0x4a006)
+   49fc4: bra .+22 (0x49fdc)
+   49fc6: cmp.b #0x1,r2l
+   49fc8: beq .+60 (0x4a006)
+   49fca: bra .+16 (0x49fdc)
+   49fcc: cmp.b #0x26,r2l
+   49fce: beq .+54 (0x4a006)
+   49fd0: bra .+10 (0x49fdc)
+   49fd2: cmp.b #0x0,r2l
+   49fd4: beq .+48 (0x4a006)
+   49fd6: bra .+4 (0x49fdc)
+   49fd8: cmp.b #0x0,r2l
+   49fda: beq .+42 (0x4a006)
+   49fdc: bra .-3120 (0x493b0)
+   49fe0: mov.l @0x8142:16,er4
+   49fe6: mov.w @0x8148:16,r6
+   49fea: cmp.w r4,r6
+   49fec: bne .+2 (0x49ff0)
+   49fee: rts 
+   49ff0: mov.b @er4+,r2l
+   49ff2: cmp.l #0xff3c6b,er4
+   49ff8: bcs .+6 (0x4a000)
+   49ffa: mov.l #0xff306a,er4
+   4a000: mov.l er4,@0x8142:16
+   4a006: mov.b r2l,@(0x9806:16,er1)
+   4a00a: inc.w #1,r1
+   4a00c: mov.w r1,@0x9d30:16
+   4a010: mov.b @0x9d32:16,r4l
+   4a014: dec.b r4l
+   4a016: mov.b r4l,@0x9d32:16
+   4a01a: bne .-60 (0x49fe0)
+   4a01c: mov.w #0x0,r3
+   4a020: mov.w #0x0,r4
+   4a024: mov.l #0xff9806,er5
+   4a02a: mov.b @(0x3:16,er5),r2l
+   4a02e: mov.b r2l,r6l
+   4a030: add.b #0x2,r6l
+   4a032: mov.b @er5+,r4l
+   4a034: add.w r4,r3
+   4a036: dec.b r6l
+   4a038: bne .-8 (0x4a032)
+   4a03a: mov.b @er5+,r4h
+   4a03c: mov.b @er5,r4l
+   4a03e: cmp.w r3,r4
+   4a040: bne .-102 (0x49fdc)
+   4a042: bset #0x5,@0xbab0:16
+   4a048: mov.b @0x9811:16,r4l
+   4a04c: mov.b r4l,@0xaaf2:16
+   4a050: beq .+34 (0x4a074)
+   4a052: cmp.b #0x6,r4l
+   4a054: bcs .+6 (0x4a05c)
+   4a056: mov.b #0x5,r4l
+   4a058: mov.b r4l,@0xaaf2:16
+   4a05c: mov.b #0x1c,r5l
+   4a05e: mulxu.b r5l,r4
+   4a060: mov.l #0xff9812,er5
+   4a066: mov.l #0xffaaf4,er6
+   4a06c: eepmov.w 
+   4a070: mov.w r4,r4
+   4a072: bne .-8 (0x4a06c)
+   4a074: mov.b @0x9806:16,r4l
+   4a078: mov.b r4l,@0xbbb9:16
+   4a07c: mov.b #0x1,r4l
+   4a07e: mov.b r4l,@0x9d33:16
+   4a082: rts 
+   4a084: mov.b #0xd,r4l
+   4a086: mov.b r4l,@0x9d32:16
+   4a08a: bra .-3304 (0x493a6)
+   4a08e: mov.w @0x9d30:16,r1
+   4a092: extu.l er1
+   4a094: mov.w r1,r4
+   4a096: cmp.w #0x6,r4
+   4a09a: bcc .+118 (0x4a112)
+   4a09c: cmp.b #0xe6,r2l
+   4a09e: beq .-28 (0x4a084)
+   4a0a0: cmp.b #0x1,r4l
+   4a0a2: beq .+64 (0x4a0e4)
+   4a0a4: cmp.b #0x2,r4l
+   4a0a6: beq .+54 (0x4a0de)
+   4a0a8: cmp.b #0x3,r4l
+   4a0aa: beq .+44 (0x4a0d8)
+   4a0ac: cmp.b #0x4,r4l
+   4a0ae: beq .+34 (0x4a0d2)
+   4a0b0: mov.w #0x0,r3
+   4a0b4: mov.w #0x0,r4
+   4a0b8: mov.l #0xff9806,er5
+   4a0be: mov.b #0x4,r6l
+   4a0c0: mov.b @er5+,r4l
+   4a0c2: add.w r4,r3
+   4a0c4: dec.b r6l
+   4a0c6: bne .-8 (0x4a0c0)
+   4a0c8: mov.b @er5+,r4h
+   4a0ca: mov.b r2l,r4l
+   4a0cc: cmp.w r3,r4
+   4a0ce: beq .+66 (0x4a112)
+   4a0d0: bra .+22 (0x4a0e8)
+   4a0d2: cmp.b #0x0,r2l
+   4a0d4: beq .+60 (0x4a112)
+   4a0d6: bra .+16 (0x4a0e8)
+   4a0d8: cmp.b #0xa,r2l
+   4a0da: beq .+54 (0x4a112)
+   4a0dc: bra .+10 (0x4a0e8)
+   4a0de: cmp.b #0x0,r2l
+   4a0e0: beq .+48 (0x4a112)
+   4a0e2: bra .+4 (0x4a0e8)
+   4a0e4: cmp.b #0x0,r2l
+   4a0e6: beq .+42 (0x4a112)
+   4a0e8: bra .-3388 (0x493b0)
+   4a0ec: mov.l @0x8142:16,er4
+   4a0f2: mov.w @0x8148:16,r6
+   4a0f6: cmp.w r4,r6
+   4a0f8: bne .+2 (0x4a0fc)
+   4a0fa: rts 
+   4a0fc: mov.b @er4+,r2l
+   4a0fe: cmp.l #0xff3c6b,er4
+   4a104: bcs .+6 (0x4a10c)
+   4a106: mov.l #0xff306a,er4
+   4a10c: mov.l er4,@0x8142:16
+   4a112: mov.b r2l,@(0x9806:16,er1)
+   4a116: inc.w #1,r1
+   4a118: mov.w r1,@0x9d30:16
+   4a11c: mov.b @0x9d32:16,r4l
+   4a120: dec.b r4l
+   4a122: mov.b r4l,@0x9d32:16
+   4a126: bne .-60 (0x4a0ec)
+   4a128: mov.w #0x0,r3
+   4a12c: mov.w #0x0,r4
+   4a130: mov.l #0xff9806,er5
+   4a136: mov.b @(0x3:16,er5),r2l
+   4a13a: mov.b r2l,r6l
+   4a13c: add.b #0x2,r6l
+   4a13e: mov.b @er5+,r4l
+   4a140: add.w r4,r3
+   4a142: dec.b r6l
+   4a144: bne .-8 (0x4a13e)
+   4a146: mov.b @er5+,r4h
+   4a148: mov.b @er5,r4l
+   4a14a: cmp.w r3,r4
+   4a14c: bne .-102 (0x4a0e8)
+   4a14e: mov.b @0xbbb8:16,r4l
+   4a152: cmp.b #0x0,r4l
+   4a154: bne .+16 (0x4a166)
+   4a156: bset #0x3,@0xbab0:16
+   4a15c: mov.b @0x9811:16,r4l
+   4a160: mov.b r4l,@0xbbaf:16
+   4a164: bra .+28 (0x4a182)
+   4a166: mov.b @0x89bb:16,r4l
+   4a16a: bne .+22 (0x4a182)
+   4a16c: bset #0x3,@0xbab0:16
+   4a172: mov.b #0x1,r4h
+   4a174: mov.b @0x94c0:16,r4l
+   4a178: cmp.b #0x0,r4l
+   4a17a: beq .+2 (0x4a17e)
+   4a17c: mov.b #0x0,r4h
+   4a17e: mov.b r4h,@0xbbaf:16
+   4a182: mov.b #0x1,r4l
+   4a184: mov.b r4l,@0x9d33:16
+   4a188: rts 
+   4a18a: bset #0x3,@0xbab0:16
+   4a190: mov.b #0x0,r4l
+   4a192: mov.b r4l,@0xbbaf:16
+   4a196: rts 
+   4a198: mov.b #0xd,r4l
+   4a19a: mov.b r4l,@0x9d32:16
+   4a19e: bra .-3580 (0x493a6)
+   4a1a2: mov.w @0x9d30:16,r1
+   4a1a6: extu.l er1
+   4a1a8: mov.w r1,r4
+   4a1aa: cmp.w #0x6,r4
+   4a1ae: bcc .+118 (0x4a226)
+   4a1b0: cmp.b #0xe5,r2l
+   4a1b2: beq .-28 (0x4a198)
+   4a1b4: cmp.b #0x1,r4l
+   4a1b6: beq .+64 (0x4a1f8)
+   4a1b8: cmp.b #0x2,r4l
+   4a1ba: beq .+54 (0x4a1f2)
+   4a1bc: cmp.b #0x3,r4l
+   4a1be: beq .+44 (0x4a1ec)
+   4a1c0: cmp.b #0x4,r4l
+   4a1c2: beq .+34 (0x4a1e6)
+   4a1c4: mov.w #0x0,r3
+   4a1c8: mov.w #0x0,r4
+   4a1cc: mov.l #0xff9806,er5
+   4a1d2: mov.b #0x4,r6l
+   4a1d4: mov.b @er5+,r4l
+   4a1d6: add.w r4,r3
+   4a1d8: dec.b r6l
+   4a1da: bne .-8 (0x4a1d4)
+   4a1dc: mov.b @er5+,r4h
+   4a1de: mov.b r2l,r4l
+   4a1e0: cmp.w r3,r4
+   4a1e2: beq .+66 (0x4a226)
+   4a1e4: bra .+22 (0x4a1fc)
+   4a1e6: cmp.b #0x0,r2l
+   4a1e8: beq .+60 (0x4a226)
+   4a1ea: bra .+16 (0x4a1fc)
+   4a1ec: cmp.b #0xa,r2l
+   4a1ee: beq .+54 (0x4a226)
+   4a1f0: bra .+10 (0x4a1fc)
+   4a1f2: cmp.b #0x0,r2l
+   4a1f4: beq .+48 (0x4a226)
+   4a1f6: bra .+4 (0x4a1fc)
+   4a1f8: cmp.b #0x0,r2l
+   4a1fa: beq .+42 (0x4a226)
+   4a1fc: bra .-3664 (0x493b0)
+   4a200: mov.l @0x8142:16,er4
+   4a206: mov.w @0x8148:16,r6
+   4a20a: cmp.w r4,r6
+   4a20c: bne .+2 (0x4a210)
+   4a20e: rts 
+   4a210: mov.b @er4+,r2l
+   4a212: cmp.l #0xff3c6b,er4
+   4a218: bcs .+6 (0x4a220)
+   4a21a: mov.l #0xff306a,er4
+   4a220: mov.l er4,@0x8142:16
+   4a226: mov.b r2l,@(0x9806:16,er1)
+   4a22a: inc.w #1,r1
+   4a22c: mov.w r1,@0x9d30:16
+   4a230: mov.b @0x9d32:16,r4l
+   4a234: dec.b r4l
+   4a236: mov.b r4l,@0x9d32:16
+   4a23a: bne .-60 (0x4a200)
+   4a23c: mov.w #0x0,r3
+   4a240: mov.w #0x0,r4
+   4a244: mov.l #0xff9806,er5
+   4a24a: mov.b @(0x3:16,er5),r2l
+   4a24e: mov.b r2l,r6l
+   4a250: add.b #0x2,r6l
+   4a252: mov.b @er5+,r4l
+   4a254: add.w r4,r3
+   4a256: dec.b r6l
+   4a258: bne .-8 (0x4a252)
+   4a25a: mov.b @er5+,r4h
+   4a25c: mov.b @er5,r4l
+   4a25e: cmp.w r3,r4
+   4a260: bne .-102 (0x4a1fc)
+   4a262: bset #0x4,@0xbab0:16
+   4a268: mov.b @0x9811:16,r4l
+   4a26c: mov.b r4l,@0xbbb0:16
+   4a270: mov.b #0x1,r4l
+   4a272: mov.b r4l,@0x9d33:16
+   4a276: rts 
+   4a278: mov.b @0xf614:16,r4l
+   4a27c: and.b #0x80,r4l
+   4a27e: beq .-8 (0x4a278)
+   4a280: mov.l #0x1a0,er4
+   4a286: mov.l er4,@0xfc14:16
+   4a28c: mov.l er5,@0xfc00:16
+   4a292: mov.l #0xfff613,er4
+   4a298: mov.l er4,@0xfc04:16
+   4a29e: mov.l er3,@0xfc0c:16
+   4a2a4: mov.l #0x200000,er4
+   4a2aa: mov.l er4,@0xfc18:16
+   4a2b0: mov.b #0xe1,r4l
+   4a2b2: mov.b r4l,@0xfd20:16
+   4a2b6: mov.l #0x800001a0,er4
+   4a2bc: mov.l er4,@0xfc14:16
+   4a2c2: bset #0x7,@0xf612:16
+   4a2c8: rts 
+   4a2ca: rte 
+   4a2cc: mov.l er4,@-er7
+   4a2d0: bclr #0x7,@0xf612:16
+   4a2d6: mov.l @0xfc14:16,er4
+   4a2dc: and.w #0xfffe,e4
+   4a2e0: mov.l er4,@0xfc14:16
+   4a2e6: mov.b #0x0,r4l
+   4a2e8: mov.b r4l,@0xbc18:16
+   4a2ec: mov.l @er7+,er4
+   4a2f0: rte 
+   4a2f2: mov.b @0x8c:8,r4l
+   4a2f4: and.b #0x80,r4l
+   4a2f6: beq .-6 (0x4a2f2)
+   4a2f8: mov.l #0x1a0,er4
+   4a2fe: mov.l er4,@0xfc34:16
+   4a304: mov.l er5,@0xfc20:16
+   4a30a: mov.l #0xffff8b,er4
+   4a310: mov.l er4,@0xfc24:16
+   4a316: mov.b @er5,r4l
+   4a318: cmp.b #0x19,r4l
+   4a31a: beq .+36 (0x4a340)
+   4a31c: cmp.b #0x16,r4l
+   4a31e: beq .+32 (0x4a340)
+   4a320: cmp.b #0x15,r4l
+   4a322: beq .+28 (0x4a340)
+   4a324: mov.b @0x8dde:16,r4h
+   4a328: beq .+8 (0x4a332)
+   4a32a: cmp.b #0xc,r4l
+   4a32c: bcs .+4 (0x4a332)
+   4a32e: cmp.b #0xf,r4l
+   4a330: bcs .+14 (0x4a340)
+   4a332: mov.l #0x20,er4
+   4a338: mov.l er4,@0xfc2c:16
+   4a33e: bra .+12 (0x4a34c)
+   4a340: mov.l #0x60,er4
+   4a346: mov.l er4,@0xfc2c:16
+   4a34c: mov.l #0x200000,er4
+   4a352: mov.l er4,@0xfc38:16
+   4a358: mov.b #0x96,r4l
+   4a35a: mov.b r4l,@0xfd21:16
+   4a35e: mov.l #0x800001a0,er4
+   4a364: mov.l er4,@0xfc34:16
+   4a36a: bclr #0x1,@0x52:8
+   4a36e: bset #0x7,@0x8a:8
+   4a372: rts 
+   4a374: rte 
+   4a376: mov.l er4,@-er7
+   4a37a: bclr #0x7,@0x8a:8
+   4a37e: mov.l @0xfc34:16,er4
+   4a384: and.w #0xfffe,e4
+   4a388: mov.l er4,@0xfc34:16
+   4a38e: mov.b #0x0,r4l
+   4a390: mov.b r4l,@0xbcc0:16
+   4a394: mov.l @er7+,er4
+   4a398: rte 
+   4a39a: mov.b #0x0,r4l
+   4a39c: mov.b r4l,@0xa91f:16
+   4a3a0: mov.b r4l,@0xa91e:16
+   4a3a4: mov.b #0x0,r4l
+   4a3a6: mov.b r4l,@0xa91d:16
+   4a3aa: bld #0x1,@0x8aac:16
+   4a3b0: bst #0x0,r4l
+   4a3b2: mov.b r4l,@0xa920:16
+   4a3b6: mov.b #0x0,r3l
+   4a3b8: bld #0x0,@0x8abe:16
+   4a3be: bst #0x0,r3l
+   4a3c0: mov.b r3l,@0xa91f:16
+   4a3c4: mov.b #0x0,r4l
+   4a3c6: mov.b r4l,@0xb095:16
+   4a3ca: btst #0x0,@0x89c5:16
+   4a3d0: beq .+26 (0x4a3ec)
+   4a3d2: mov.b @0xa8d4:16,r4l
+   4a3d6: cmp.b #0x0,r4l
+   4a3d8: beq .+16 (0x4a3ea)
+   4a3da: cmp.b #0x8,r4l
+   4a3dc: beq .+12 (0x4a3ea)
+   4a3de: cmp.b #0xa,r4l
+   4a3e0: beq .+8 (0x4a3ea)
+   4a3e2: cmp.b #0x9,r4l
+   4a3e4: beq .+4 (0x4a3ea)
+   4a3e6: mov.b #0x0,r4l
+   4a3e8: bra .+2 (0x4a3ec)
+   4a3ea: mov.b #0x1,r4l
+   4a3ec: rts 
+   4a3ee: mov.l #0x4a65a,er5
+   4a3f4: mov.w @er5+,r4
+   4a3f6: mov.l @0xbc60:16,er6
+   4a3fc: add.l #0x0,er6

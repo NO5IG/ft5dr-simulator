@@ -14,3 +14,6 @@ ft5dr-firmware/res/
 ft5dr-firmware/firmware/*.enc
 ft5dr-firmware/tools/*.exe
 work/sub/*.idx
+work/
+state/
+main/nvram.bin
