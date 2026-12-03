@@ -6,6 +6,7 @@
   * t_hooks.py                       stock behaviour of the patched image, CW off
   * t_cw.py, one process a scenario  the keyer (A1A image; the MCW image for `mcw`)
   * t_upgrade.py                     stock -> CW image -> stock on one radio, settings kept
+  * t_recover.py                     failed writes of the image, then Yaesu's image written back; All Reset
   * system/t_rfmodel.py, main/t_main.py   the simulator's own tests with the STOCK image
 
 Each test's output goes to build/test-NAME.log; the RESULT lines (measurements) and any
@@ -23,7 +24,7 @@ PY = sys.executable
 JOBS = [("hooks", [PY, os.path.join(HERE, "t_hooks.py")])]
 JOBS += [(n, [PY, os.path.join(HERE, "t_cw.py"), n])
          for n in ("stock", "straight15", "straight20", "straight25", "iambic", "speed", "refuse", "mcw", "ctcss")]
-JOBS += [("upgrade", [PY, os.path.join(HERE, "t_upgrade.py")])]
+JOBS += [("upgrade", [PY, os.path.join(HERE, "t_upgrade.py")]), ("recover", [PY, os.path.join(HERE, "t_recover.py")])]
 JOBS += [("rfmodel-stock", [PY, os.path.join(ROOT, "system", "t_rfmodel.py")]),
          ("main-stock", [PY, os.path.join(ROOT, "main", "t_main.py")])]
 
