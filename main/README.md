@@ -191,7 +191,8 @@ On reset with 0xC9 the firmware turns straight on.
 | PI3 | white LED (with expander bit 9) | measured, see "Indicators" |
 | P3.7 | driven by the P3.6 / AN1 state machine (*inferred*: charger control) | 0x41252-0x412A0 |
 | P1.6 | written every main-loop pass | |
-| TMR2/3 (TMO3) | beep and tone output, period table 0x3BD2 | 0x3A978 |
+| TMR2/3 (TMO3) | beep: square wave, 250 kHz / (2 x (word + 1)), note table 0x3BD2 | 0x233E, 0x3A978; docs/rf-audio.md "Beeps" |
+| PA2 | speaker amplifier on | 0x3B5E2, 0x3B634; measured |
 | TMR0 (TMO0) | 2 MHz square wave (*inferred*: a clock for another chip) | 0x39CFC |
 | DA0, DA1 | DTMF and single tones | 0x299E |
 
@@ -204,6 +205,7 @@ Its shadow is the word at FF817A; 0x39CA8 shifts it out when it differs from the
 | bit | use | evidence |
 |---|---|---|
 | 3 | copy of pin P2.0 (forced to 1 when FF89C3.4 is set) | 0x3B4D8-0x3B4EC; measured: P2.0 low clears it |
+| 4 | inverse of setting FF8996 bit 0, written before each beep (*inferred*: beep level) | 0x3A85C |
 | 5 | set when the radio starts | 0xE7A2 |
 | 8, 10, 11 | band B TX/BUSY LED: green, blue, red | 0x34982, 0x3498A, 0x348FA |
 | 9 | white LED (with PI3) | measured |
@@ -237,6 +239,7 @@ hold 0x038 (16-bit), 0x542 (PB3) and 0x902 (PB7); on transmit the PB7 one goes t
 | PF4, low = pressed | MONI/T-CALL (key code 0x19 on press and on release) | 0x10786 |
 | PF5, low = pressed | SQL | 0x10A0A |
 | P2.0 | copied to expander bit 3. *Inferred*: MIC/SP jack switch | 0x3B4E8 |
+| PA7 (band A), P2.3 (band B) | read while the band's mode is AMS: high keeps the receiver's analogue audio off (250 ms hold-off). *Inferred*: "digital signal" from the C4FM modem. `Board` holds them low; left high, no FM signal is ever heard | 0x31C46, 0x31D26; 0x33BD2, 0x33C94 |
 | P3.6 | low starts a timed sequence on P3.7 that ends when AN1 reaches 0xAE. *Inferred*: external DC present, charger | 0x4125E |
 | PF2 | version strap, read once at the first start | 0xE924, see "Version strap" |
 | IRQ7 + PF3 | VOL encoder | 0x2A18 |
@@ -362,7 +365,9 @@ buses on port H and a plain 8-channel A/D converter.
 * Time is instruction-count based. Only compare match A of the TPU channels is modelled.
 * SCI1 is a clocked slave on the real chip; here its bytes go out at an assumed rate.
 * The DMAC does single transfers per request with fixed or incrementing addresses only.
-* USB, TMR, the D/A converter and the watchdog reset are register storage only.
+* USB, TMR, the D/A converter and the watchdog reset are register storage only (the firmware
+  enables no TMR2/3 interrupt and never reads their counters; system/rfmodel.py turns the TMR2/3 and
+  D/A register writes into sound).
 * The audio ADC model acknowledges and logs; it produces no audio.
 
 ## Open questions / what blocks further progress

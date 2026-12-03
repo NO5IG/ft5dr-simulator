@@ -5,14 +5,16 @@
 
 Boots the co-simulation from system/testdata/defaults.nv (the firmware's own defaults, VFO A
 145.000 MHz, VFO B 433.000 MHz, with a call sign patched in at EEPROM 0xD006 so that the
-"enter your call sign" prompt is skipped), attaches RfModel and measures:
+"enter your call sign" prompt is skipped) and measures, on the Radio's own RfModel:
 
   1. the frequencies the model derives from the PLL words;
   2. with nothing on the air: S-meter 0 in the F1 00 screen frame, squelch closed, silence;
   3. with an FM carrier on receiver A's frequency: the firmware's S-meter field rises, it opens
-     the audio gate, and the speaker carries the modulating tone;
+     the audio gate, and the speaker carries the modulating tone (nothing but the signal is
+     needed for that: no volume change, no transmission);
   4. the same on receiver B; a signal 25 kHz off opens nothing;
-  5. PTT: tx_state reports band, frequency, power and the mic tone; no receive audio meanwhile.
+  5. PTT: tx_state reports band, frequency, power and the mic tone; no receive audio meanwhile;
+  6. a key press: the beep (TMR3 square wave) is heard at the pitch the firmware programmed.
 """
 import os
 import sys
@@ -22,7 +24,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import cosim                         # noqa: E402
-from rfmodel import RfModel, AUDIO_RATE   # noqa: E402
+from rfmodel import AUDIO_RATE       # noqa: E402
 
 STEP = 0.02
 fails = []
@@ -38,7 +40,7 @@ def main():
     png = sys.argv[sys.argv.index("--png") + 1] if "--png" in sys.argv else None
     nv = open(os.path.join(HERE, "testdata", "defaults.nv"), "rb").read()
     r = cosim.Radio(nvram=nv, log=True)
-    rf = RfModel(r.main, r.board)
+    rf = r.rf
     r.main.set_pin("F", 7, 0)        # PTT released: the firmware's scanner (0x1068E) takes PF7 high as pressed
     audio = []
 
@@ -49,10 +51,9 @@ def main():
                 t = (run.mic_n + np.arange(n)) / AUDIO_RATE
                 run.mic_n += n
                 rf.mic((mic(t) * 32767).astype(np.int16))
-            why = r.step(STEP)
+            why = r.step(STEP)               # (calls rf.update)
             if why:
                 raise SystemExit(why)
-            rf.update(r.now, STEP)
             audio.append(rf.audio(1 << 16))
     run.mic_n = 0
 
@@ -79,12 +80,9 @@ def main():
 
     run(1.0)
     r.power_key(True); run(1.5); r.power_key(False)
+    rms, f = heard(1.3)              # the two notes of the power-on beep end 1.5 s after the start
+    check("power-on beep at the speaker", rms > 300 and 400 < f < 1500, (rms, f))
     run(4.0)
-    # After power-on the firmware leaves both volume DACs at 0 (its volume routine 0x6B0C returns 0
-    # while timer FF9565, started by the key press, runs, and nothing re-applies the volume when it
-    # ends).  A volume change restores the operating band's, the end of a transmission both; so
-    # key the transmitter briefly here.
-    r.main.set_pin("F", 7, 1); run(0.5); r.main.set_pin("F", 7, 0); run(1.0)
     rx = rf.receivers()
     print("receivers:", rx)
     check("MAIN shows the dual-band screen (F1 00)", smeter() is not None)
@@ -105,7 +103,9 @@ def main():
     sa = smeter()
     print("A signal:", rf.receivers()["A"], "S fields", sa, "audio rms %.0f peak %.0f Hz" % (rms, f))
     check("signal on A: firmware S-meter field rises", sa[0] >= 9 and sa[1] == 0, sa)
-    check("signal on A: firmware opened A's audio gate", rf.receivers()["A"]["squelch_open"])
+    check("signal on A: firmware opened A's squelch and audio gate",
+          rf.receivers()["A"]["squelch_open"] and rf.receivers()["A"]["audio"], rf.receivers()["A"])
+    check("signal on A: volume DAC set by the firmware itself", rf.receivers()["A"]["volume"] > 0)
     check("signal on A: 1 kHz tone at the speaker", rms > 500 and abs(f - 1000) < 20, (rms, f))
     shot("rf-signal-a.png")
 
@@ -143,6 +143,25 @@ def main():
     rms, f = heard(0.5)
     check("PTT released: back on receive, signal heard again", rf.tx_state() == {"tx": False} and rms > 500 and abs(f - 1000) < 20,
           (rf.tx_state(), rms, f))
+
+    # key beep: A/B twice (operating band to B and back), with nothing on the air
+    rf.set_signals([])
+    run(1.0)
+    for _ in range(2):
+        n0 = sum(len(a) for a in audio)
+        r.key("A_B", True); run(0.16); r.key("A_B", False); run(0.5)
+        x = np.concatenate(audio)[n0:].astype(np.float64)
+        loud = np.flatnonzero(np.abs(x) > 1000)
+        beep = x[loud[0]:loud[-1] + 1] if len(loud) else np.zeros(2)
+        spec = np.abs(np.fft.rfft(beep * np.hanning(len(beep)), 1 << 17))
+        f = float(np.argmax(spec)) * AUDIO_RATE / (1 << 17)
+        tcora = r.main.io[0xFFFEC4] << 8 | r.main.io[0xFFFEC5]      # what the firmware left in TMR2/3
+        want = 16e6 / 64 / (2 * (tcora + 1))
+        print("key beep: %.0f ms at %.1f Hz (TCORA %d: %.1f Hz)" % (len(beep) / AUDIO_RATE * 1e3, f, tcora, want))
+        check("key beep heard at the programmed pitch", 0.08 < len(beep) / AUDIO_RATE < 0.14 and abs(f - want) < 5,
+              (len(beep), f, want))
+    run(0.5)
+    check("after the beep: silence again", heard(0.3)[0] == 0, heard(0.3))
 
     print("FAILED: " + ", ".join(fails) if fails else "all passed")
     return 1 if fails else 0

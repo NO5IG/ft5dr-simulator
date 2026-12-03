@@ -22,13 +22,17 @@ against the real firmware. Integration notes are at the end.
 | receive on/off (battery save) | LMX2571 POWERDOWN every 100 ms | measured |
 | S-meter | AN3 (A), AN5 (B) | measured |
 | squelch noise | AN2 (A), AN4 (B); low = quiet | measured |
-| audio gate | PI1 (A), latch2 bit 8 (B) | measured (what they gate is inferred) |
+| squelch-open (BUSY) lines | PI1 (A), latch2 bit 8 (B) | measured |
+| audio mute per receiver | latch3 bit 1 (A), latch7 bit 1 (B), low = heard | measured |
+| speaker amplifier | PA2, high = on | measured |
+| "digital signal" inputs | PA7 (A), P2.3 (B); high keeps analogue audio off in AMS | read + measured; source inferred |
+| beeps | TMR2/3 square wave on TMO3, level bit latch2 bit 4 | read + measured |
 | volume | dacA ch 3 (A), dacA ch 2 (B), table 0x3B6C | measured |
 | transmit | PI7, PA4, PC2 high, PI6 low; LMX2571 set F1 with the TX buffer on | measured on band A |
 | transmit power | dacB ch 2 | measured (two values), watts chosen |
 | microphone gain | dacA ch 5, table 0x3716A; codec register 0x54 | measured / read |
 | modulation path | LMX2571 FSK port in I2S mode (R34 = 0xD101, FSK_EN in transmit) | read; what feeds it is inferred |
-| tones (DTMF, single tone) | on-chip D/A, 6552 Hz sample rate, TPU1 interrupt 0x299E | read |
+| sine tones (DTMF, single tone) | on-chip D/A, 6552 Hz sample rate, TPU1 interrupt 0x299E | read |
 | PA temperature | AN1 (inferred), power cut-back at 0xEB / 0xEF / 0xF4 | read |
 | CTCSS / DCS decode | IRQ4 / IRQ5 period capture with TPU0 / TPU2 | read, purpose inferred |
 | demodulator selection (FM / AM / WFM / digital) | not decoded | open |
@@ -156,8 +160,9 @@ Latch bits identified:
 |---|---|---|
 | latch3 bit 8, latch7 bit 8 | PLL A / B enable | inferred from the sequence |
 | latch3 bit 6 | reference select: 1 = 57.6 MHz | read |
-| latch2 bit 8 | receiver B audio on | measured: follows B's squelch |
-| latch3 bit 1, latch7 bit 1 | cleared while the monitor switch (PF4) is held | measured; purpose unknown |
+| latch2 bit 8 | receiver B squelch open (green LED) | measured: follows B's squelch |
+| latch2 bit 4 | inverse of setting FF8996 bit 0, written before each beep (`0x3A85C`) | read; *inferred*: beep level |
+| latch3 bit 1, latch7 bit 1 | low = receiver A / B audio switched to the amplifier | measured, see "Audio path" |
 | latch3 bits 0, 2 | set and cleared by the receive state machine (`0x31AFA`-`0x31B92`) | read; purpose unknown |
 
 Idle values with the defaults (145 / 433 MHz, FM): latch3 = 542, latch7 = 902 (912 after a
@@ -172,7 +177,8 @@ Port bits:
 | PI7 | high in transmit on band A, also selects which register block the PLL code writes (`0x3A0EA`) | measured |
 | PI6 | high on receive, low in transmit | measured |
 | PI0, PA4, PC2 | high in transmit | measured; which is the PA supply and which the T/R switch is unknown |
-| PA2 | high while the monitor switch (PF4) is held | measured |
+| PA2 | speaker amplifier: high while anything is to be heard (a receiver, the monitor switch, a beep) | measured |
+| PA7, P2.3 (inputs) | "digital signal" for receiver A / B, see "AMS" below | read + measured |
 | PF7 | PTT, **active high** (`0x1068E`: state 0 waits for low, then high gives key code 0x17) | read + measured |
 
 ## S-meter and squelch
@@ -202,22 +208,54 @@ threshold** and closes when it rises above threshold + [0]. So the input is a no
 with no signal, low with quieting. The result is band block +0x90: 0 open, 2 closed.
 *Measured*: AN2 = 0x18 opens A, 0xD0 closes it. SQL level 0 takes a separate path (`0x3277E`).
 
-**Audio gate.** *Measured*: when A opens, PI1 goes high; when B opens, latch2 bit 8 goes high;
-nothing else changes. *Inferred*: these switch each receiver's audio to the amplifier. Holding
-the monitor switch (PF4 low) opens both squelch states but raises only PI1 (A was the operating
-band) and PA2.
+**Squelch-open lines.** *Measured*: when A's squelch opens, PI1 goes high; when B's opens, latch2
+bit 8 goes high. These are the green BUSY LEDs (main/README.md, "Indicators"); they follow the
+carrier squelch and do **not** switch the audio.
+
+**Audio path.** The state machine at `0x3B4C0` (state FFA9EB, called every main-loop pass) owns
+the speaker. Its requests are the bits of FFA9E9: bit 0 / 1 = receiver A / B wants to be heard
+(set and cleared by the receive state machines through `0x32936`, `0x32A76` and the like), bit 2
+= a beep (`0x3A90C`), bit 3 = DTMF (`0x3B0E0`), bit 7 = "something changed". *Measured*, with a
+-70 dBm FM signal put on one receiver and then the other:
+
+| | PA | latch3 | latch7 | dacA 3 / 2 |
+|---|---|---|---|---|
+| idle | 09 | 542 | 902 | as left |
+| A heard | 0D | 540 | 902 | A's volume written |
+| B heard | 0D | 542 | 900 | B's volume written |
+
+So **PA2 is the speaker amplifier** (switched on 20 ms before the sound, timer FF953B,
+`0x3B600`; it is also high for a beep with both receivers quiet), and **latch3 bit 1 / latch7
+bit 1 low switch receiver A / B through** (the same bits drop while the monitor switch is held).
+While the machine is in its "on" state (2) it calls `0x3B656` on every pass, which re-applies the
+volume of each receiver that is heard (`0x1EBFE`, `0x1EC34`).
+
+**AMS and the "digital signal" inputs.** With a band's mode at AMS (FF8D20 for A, FF8DD5 for B
+= 2, the default; *inferred* from the code that sets them: 0 = analogue, 1 = digital), the
+receive state machine reads an input pin before it asks for audio: **PA7** for A (`0x31C46`,
+`0x31D26`), **P2.3** for B (`0x33BD2`, `0x33C94`). High restarts a 250 ms timer (FF9582 / FF9593
+= 0x19) and takes the "audio off" exit (`0x31D48` -> `0x32A76`); only when the pin has been low
+for 250 ms is bit 0 / 1 of FFA9E9 set. *Measured*: with PA7 high and a strong FM signal on A,
+PI1 (BUSY) is high and the S-meter moves, but FFA9E9 bit 0 stays clear, the amplifier stays off
+and A's volume DAC is never written; with PA7 low the audio comes on by itself. The same for B
+with P2.3. *Inferred*: the lines come from the C4FM modem and mean "this is a digital signal".
+The simulator used to leave them floating high, which is why nothing was heard after power-on
+until the volume was changed or the transmitter keyed; `Board` now holds them low and the model
+raises one only for a `c4fm` signal.
 
 **Volume.** `0x1EBD8` looks the volume step (band block +0x6C, 0..32) up in the table at `0x3B6C`
 (00 01 02 03 04 05 07 09 0B 0D 10 13 16 1A 1E 22 28 2E 35 3A 42 4B 57 65 78 ...) and writes dacA
 channel 3 (A) or 2 (B). *Measured*: VOL clicks move dacA channel 3 through 13, 16, 1A.
 The model takes speaker amplitude proportional to the DAC value (*chosen*).
 
-One oddity, *measured*: the volume routine returns step 0 while timer FF9565 runs (`0x6B6C`); a
-key press starts it at 1 s (`0x10AE4`), and nothing re-applies the volume when it ends. After
-power-on both volume DACs therefore sit at 0 until the volume is changed (operating band only) or
-a transmission ends (both). Whether a real radio does this, or something the simulation lacks
-normally triggers the refresh, is not known. `t_rfmodel.py` keys the transmitter briefly to get
-past it.
+**The power-on mute.** The volume routine returns step 0 while timer FF9565 runs (`0x6B6C`). The
+start-up code sets it to 1 s (`0x10AE4`, called once from `0x2BA0`; ordinary key presses do not
+come this way), so the volume written at the end of the power-on beep (`0x3AAA4`, 0.3 s later) is
+0. Nothing is scheduled for the moment the timer ends; the volume comes back because the audio
+state machine re-applies it on every pass while a receiver is heard (above). *Measured* with a
+signal on A from the start: dacA 3 is 0 from 1.22 s to 2.19 s after the reset and 0x10 from then
+on, with no key or knob touched. With no signal the DACs stay at 0 until a squelch opens, which
+is harmless.
 
 The audio codec at I2C 0x30 (TLV320ADC3101 by its register use) is an A/D converter only. It is
 written once at start-up and at transmit start (register 0x05 = 0x91: PLL on; 0x54 = 0x0A: right
@@ -261,10 +299,30 @@ phase-accumulator generators over the sine table at `0x379E`:
 * two tones summed to DADR0 when FFAADA bit 2 is set (DTMF): phases FFAAC2 / FFAAC4, increments
   FFAAC6 / FFAAC8.
 
-*Read*; not exercised. Which of 1750 Hz tone call and CTCSS use the single-tone generator was
-not traced. The model hooks writes to DADR0 / DADR1 and reports the frequency it finds there
-(below 300 Hz as `ctcss_hz`, otherwise as `tone_hz`). Key beeps come from TMR3 (TMO3, period
-table `0x3BD2`, sequencer `0x3A8xx`); the model does not sound them.
+*Read*; the firmware was not made to run them (the model's D/A path was tested with samples
+written straight to the registers). Which of 1750 Hz tone call and CTCSS use the single-tone
+generator was not traced. The DTMF sequencer (`0x3AFDE`) asks for the speaker amplifier (FFA9E9
+bit 3), so DTMF is heard as a sidetone. The model hooks writes to DADR0 / DADR1, reports the
+frequency it finds there (below 300 Hz as `ctcss_hz`, otherwise as `tone_hz`), and plays both
+channels into the speaker while PA2 is high. What switches the D/A outputs between the modulator
+and the speaker was **not found**; the model sends them to both.
+
+**Beeps.** Not the D/A: a square wave on the **TMO3** pin from 8-bit timers TMR2 / TMR3 run as
+one 16-bit counter (`0x233E`: TCR_2 = 0x0C, counting TCNT_3 overflows and clearing on compare
+match A; TCR_3 = 0x02, 16 MHz / 64 = 250 kHz). The sequencer at `0x3A7A6` (command FFAAE8,
+state FFAAF0) takes (note, length) pairs from a pattern (key beeps: table `0x3ABCE`, others
+through `0x3AC3A`), writes the note's word from `0x3BD2` to TCORA_2:TCORA_3, clears TCNT and
+sets TCSR_3 = 03 (TMO3 toggles at compare match A, `0x3A978`); the length runs in timer FF9541
+(10 ms units, 0x0B = 110 ms); clearing the low bits of TCSR_3 ends the note. The pitch is
+250 kHz / (2 x (word + 1)): the table is a chromatic scale from C4 (478: 261 Hz) to C7
+(60: 2049 Hz). By the chip manual TMO3 follows the low byte only, so words above 255 would
+toggle twice per period; the key-beep patterns use note 12 (239) and higher. Before each beep
+`0x3A85C` copies the inverse of setting FF8996 bit 0 into latch2 bit 4 (*inferred*: beep level;
+1 with the defaults). *Measured* (pitch from an FFT of the model's speaker output, against the
+timer word): power-on beep 520.8 Hz then 1388.9 Hz, 110 ms each; F MENU 1302.1 Hz; BACK and A/B
+1041.7 Hz. The receive audio is **not** muted for a key beep: the beep is added to it (the
+volume routine is called at the start and end of every beep, `0x3A8EC` / `0x3AAA4`, but returns
+the same step unless the power-on timer runs or the pattern asks for fixed step 0x18).
 
 **Tone squelch decode.** IRQ4 and IRQ5 (`0x2942`, `0x2970`) read and clear TPU0 / TPU2 counters
 and jump through RAM vectors FF811A / FF811E, which the receive state machine points at
@@ -288,13 +346,16 @@ SCI1 is clocked synchronous with an external clock (SMR = 80, SCR = 52 on receiv
 *Measured*: in FM receive and transmit MAIN sends nothing on SCI1. What the blocks contain, and
 what MAIN needs back before it shows a digital (DN / VW) signal as received, was **not decoded**.
 C4FM in the model is a placeholder: a `c4fm` signal moves the S-meter and opens the noise squelch
-like any carrier and sounds like hiss; nothing is decoded and the firmware will not show a call
-sign or switch AMS to DN.
+like any carrier; nothing is decoded and the firmware will not show a call sign or switch AMS to
+DN. In AMS it is silent (see "AMS and the digital signal inputs"), with the mode fixed to FM it
+sounds like hiss.
 
 ## Not found
 
-* Which latch or port bits select AM, FM, wide FM and the digital path, the band filters, the
-  BUSY LEDs, the speaker amplifier and the earphone / microphone jacks.
+* Which latch or port bits select AM, FM, wide FM and the digital path, the band filters and
+  the earphone / microphone jacks.
+* What drives PA7 and P2.3 (taken to be the C4FM modem), and what switches the D/A tones between
+  the modulator and the speaker.
 * The broadcast-band receiver (the manual says direct conversion for AM / FM broadcast).
 * DCS generation, and the path of CTCSS on transmit.
 * Band B transmit was read, not run.
@@ -303,9 +364,9 @@ sign or switch AMS to DN.
 
 `RfModel(main_machine, board)` uses only `Board.on_word` (chained, an existing callback is kept),
 `Board.pll / dac / latch`, `Machine.port_out`, `Machine.set_pin`, `Machine.analog`,
-`Machine.sci[1].tx_log`, and one hook of its own on the on-chip D/A registers
-(`main.cpu.hook(DADR0..1)` + `main.write_hooks`). **No change to board.py, machine.py or
-cosim.py was needed.** It never reads firmware RAM.
+`Machine.sci[1].tx_log`, and hooks of its own on the on-chip D/A registers, on TMR_3's TCSR
+(`main.cpu.hook(...)` + `main.write_hooks`) and on port A's output latch (`Machine.on_port`,
+chained). `Board` holds PA7 and P2.3 low when there is no model. It never reads firmware RAM.
 
 | it does | from |
 |---|---|
@@ -313,19 +374,29 @@ cosim.py was needed.** It never reads firmware RAM.
 | receiver powered or not | R0 POWERDOWN / RESET, RFoutRx enable |
 | drives PE3 / PE2 low when the PLL is powered | |
 | drives AN3 / AN5 (RSSI) and AN2 / AN4 (noise) | signals within the IF passband of the tuned frequency |
-| speaker audio, 16 kHz int16 | demodulated tone or WAV, noise by quieting, gated by PI1 / latch2 bit 8, scaled by dacA 3 / 2 |
+| drives PA7 / P2.3 high for a `c4fm` signal half-way out of the noise, low otherwise | |
+| speaker audio, 16 kHz int16 | demodulated tone or WAV, noise by quieting, gated by latch3 / latch7 bit 1 and PA2, scaled by dacA 3 / 2 |
+| beeps | every write to TMR_3 TCSR starts or ends a note; the square wave is integrated exactly over 1/64000 s steps, low-passed (63-tap FIR, 7 kHz) and decimated by 4 |
+| D/A tones at the speaker | the bytes written to DADR0 / DADR1, taken as 1 / 6552 s apart (TPU1's TGRA), cubic interpolation to 16 kHz, 6 samples of delay against arrival jitter |
 | tx_state | PLL set with the transmit buffer on; dacB 2 for watts; mic samples and DADR tones for deviation and tone |
 
 Chosen numbers (class attributes): IF filter flat to +-7.5 kHz then 60 dB down over 5 kHz; image
 60 dB down; RSSI reading 0x1C at -120 dBm and 0x43 at -90 dBm, linear in dB (so the default
 S-meter is full at -90 dBm); noise reading 0xD0 at -127 dBm falling to 0x18 at -107 dBm (so the
 default squelch, level 1, opens near -119 dBm); full audio at 5 kHz deviation; a full-scale
-microphone gives 5 kHz deviation at mic-gain DAC 0x80; a firmware tone counts as 3 kHz.
+microphone gives 5 kHz deviation at mic-gain DAC 0x80; a firmware tone counts as 3 kHz; a beep
+is 0.1 of full scale (0.04 with latch2 bit 4 low), a full-swing D/A tone 0.25; beeps and D/A
+tones pass a 300 Hz high-pass (AC coupling, and it keeps CTCSS out of the speaker).
 
 Placeholders and limits: the receiver's mode is not known to the model (`receivers()[x]["mode"]`
 is None), so it demodulates each signal the way it is modulated, with one channel width; AM and
 wide FM are not distinguished; `tx_state()["mode"]` is "FM" unless SCI1 traffic is seen while
-keyed ("DN", untested); C4FM as above; no beeps; lock is immediate.
+keyed ("DN", untested); C4FM as above, and because the model raises the "digital signal" line
+for it, a `c4fm` signal is silent while the band is in AMS (the firmware waits for the modem) and
+is hiss only with the mode fixed to FM; lock is immediate. `receivers()[x]["squelch_open"]` is
+the BUSY line, `["audio"]` says whether the receiver is switched through to a running amplifier.
+The speaker sample count follows the clock passed to `update()`, not the sum of the requested
+step lengths (Radio.step runs whole 50 us slices).
 
 ### Integrating into `cosim.Radio`
 

@@ -139,6 +139,12 @@ class Board:
         # far as its squelch and S-meter; low lets it run.  Inferred: PLL unlock, active high.
         machine.set_pin("E", 3, 0)
         machine.set_pin("E", 2, 0)
+        # PA7 (band A) and P23 (band B) are read by the receive state machines while the band's
+        # mode is AMS (0x31C46 / 0x31D26, 0x33BD2 / 0x33C94): high restarts a 250 ms timer and
+        # keeps the receiver's analogue audio switched off, so with these floating high no FM
+        # signal is ever heard.  Inferred: "digital signal detected" from the C4FM modem.  Low here.
+        machine.set_pin("A", 7, 0)
+        machine.set_pin("2", 3, 0)
         # No signal: noise level high (AN2 band A, AN4 band B: squelch closed), S-meter voltage
         # zero (AN3 band A, AN5 band B).  See the README for how the firmware uses them.
         machine.analog[2] = machine.analog[4] = 0xFF00
