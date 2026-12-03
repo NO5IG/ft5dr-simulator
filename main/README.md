@@ -34,7 +34,11 @@ Run inside the dev shell: `nix develop -c python3 main/run_main.py 10 -t`.
 
 ## The chip
 
-Renesas H8SX/1668R group, most likely R5F61668R (1 MB flash, 56 KB RAM, 144 pins). The firmware
+**`R5F61658R`, an H8SX/1658R**: that is what the chip's boot program answers on a real radio
+([docs/flasher/hardware-log.md](../docs/flasher/hardware-log.md)). What follows is the earlier
+identification from the firmware alone, which had it as the closely related H8SX/1668R group,
+"most likely R5F61668R (1 MB flash, 56 KB RAM, 144 pins)"; the pin-count argument below is
+therefore wrong somewhere. The firmware
 README's "H8S/2370" is wrong. Evidence:
 
 * RAM is cleared from FEE000 (0x2158), stack starts at FF7F00: 56 KB at FEE000-FFBFFF.

@@ -1,10 +1,13 @@
 # CW (Morse) transmit for the FT5DR: a MAIN firmware mod
 
-> **Not tested on hardware.** Everything below was built and measured in this project's
-> simulator, which runs the real MAIN and SUB firmware on emulated processors with a behavioural
-> model of the RF and audio hardware. Nothing has been flashed to a radio. Whether a real
-> FT5DR produces a clean keyed carrier, or any carrier, with this mod is unknown.
-> Read [Limits and risks](#limits-and-risks-on-real-hardware) before thinking of flashing it.
+> **Flashed to one real FT5DR, not measured.** On 2026-12-03 this image was written to a USA
+> FT5DR with the [flasher](../../flasher/README.md). The owner reports that the radio starts,
+> did not reset its settings, behaves normally with CW off, and that the CW modes work. That is
+> one radio and an operator's impression: no timing, spectrum, key-click, power or temperature
+> measurement has been made on hardware, and no external key or paddle has been wired.
+> Everything else below was built and measured in this project's simulator, which runs the real
+> MAIN and SUB firmware on emulated processors with a behavioural model of the RF and audio
+> hardware. Read [Limits and risks](#limits-and-risks-on-real-hardware) before flashing it.
 
 The mod patches a copy of Yaesu's `FT5D_MAIN_v1.21.bin` so that the radio can send Morse code
 with a straight key or a paddle:
@@ -488,7 +491,9 @@ Nothing here has been confirmed on a radio. From the two investigations and from
   boots in the simulator. Yaesu's updater carries a 4-byte trailer field that could not be
   identified (it matches no common checksum of the image); the updater **may or may not accept
   a modified image**, and writing through the Renesas boot mode directly is equally untested.
-  A bad flash of MAIN can leave the radio unusable. **Nothing has been flashed to a radio.**
+  A bad flash of MAIN can leave the radio unusable. (The image has since been written to one
+  radio with this project's own flasher, through the boot mode directly: see the top of this file
+  and [docs/flasher/hardware-log.md](../../docs/flasher/hardware-log.md).)
 * **Licence and emission.** Transmitting requires an amateur licence. A1A (keyed carrier) and
   F2A (keyed tone on FM) must each be permitted on the frequency used; many band plans keep CW
   to particular segments, and an unshaped keyed carrier from a hand-held may be wider than a

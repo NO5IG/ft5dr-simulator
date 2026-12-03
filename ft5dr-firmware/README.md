@@ -7,7 +7,7 @@ Source: `FT5D_USA_MAIN_Ver1.21_SUB_Ver1.10_Firmware_Update_2025_11.zip`
 
 | File | Size | SHA-256 | Notes |
 |------|------|---------|-------|
-| `firmware/FT5D_MAIN_v1.21.bin` | 1 MiB | `701c8394…a3b6` | **Decrypted** MAIN CPU image (Renesas H8SX/1668R group) |
+| `firmware/FT5D_MAIN_v1.21.bin` | 1 MiB | `701c8394…a3b6` | **Decrypted** MAIN CPU image (Renesas H8SX/1658R) |
 | `firmware/FT5D_SUB_v1.10.bin`  | 4 MiB | `56fcb452…e527` | **Decrypted** SUB CPU image (Renesas RX64M class; UI/APRS) |
 | `firmware/*_body.enc`          | —    | —       | Raw DES-ECB ciphertext as shipped |
 | `firmware/*_trailer.bin`       | —    | —       | Plaintext metadata trailer |
@@ -30,7 +30,8 @@ The host updater decrypts the body and streams **plaintext** to the radio via th
 Renesas serial boot-mode protocol (the MCU itself does no decryption).
 
 The chips are identified from the registers each firmware uses, not from markings:
-MAIN is an H8SX/1668R-group part ([evidence](../main/README.md#the-chip)), SUB an
+MAIN's boot program names the chip `R5F61658R`, an H8SX/1658R ([hardware log](../docs/flasher/hardware-log.md); the
+register map had pointed at the closely related 1668R, see [main/README.md](../main/README.md#the-chip)), SUB an
 RX64M-class part mapped at `0xFFC00000` ([evidence](../sub/README.md)). An earlier
 version of this file called MAIN an H8S/2370; that was a guess and is wrong.
 

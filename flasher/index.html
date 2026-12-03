@@ -42,7 +42,7 @@ code { font: 14px ui-monospace, monospace; }
 
   <section class="warn">
     <h2>Read this first</h2>
-    <p><b>This tool has never been run against a real radio.</b> It was written from a reading of Yaesu's own updater and tested only against a simulated boot program. The first use on hardware is a real test.</p>
+    <p><b>Barely tested on hardware.</b> The command-line version has written MAIN once, on one radio. This page, and everything about SUB, has only been tested against a simulated boot program written from a reading of Yaesu's own updater.</p>
     <p>Writing erases the chosen CPU's firmware first. If the write then fails, the radio will not work until a complete write succeeds, with this tool or with Yaesu's updater. The chip's boot mode, which the program switch selects, is not part of what gets erased.</p>
     <p>Yaesu's manual says the radio does an All Reset after an update: <b>back up memories to a microSD card first.</b></p>
   </section>
@@ -67,7 +67,7 @@ code { font: 14px ui-monospace, monospace; }
     <ol>
       <li>Switch the radio off. Remove the battery pack and any external power.</li>
       <li>Lift the microSD / DATA jack cover. With a pin, move the three-position program switch behind the DATA jack: <b id="swpos">up for MAIN</b>.</li>
-      <li>Connect the DATA jack to this computer with the USB cable, then connect external power.</li>
+      <li>Connect the DATA jack to this computer with a plain USB A to mini-B data cable (not a USB-serial programming cable), then connect external power.</li>
     </ol>
     <p class="facts">Linux: the device <code>045b:0025</code> must be accessible to you, for example a udev rule <code>SUBSYSTEM=="usb", ATTR{idVendor}=="045b", ATTR{idProduct}=="0025", MODE="0660", TAG+="uaccess"</code>. Windows: WebUSB needs the WinUSB driver on that device, not the Renesas driver Yaesu's updater installs.</p>
   </section>

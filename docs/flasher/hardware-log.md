@@ -72,3 +72,7 @@ Same radio and set-up, after a power cycle of the boot program. Image:
 The boot program's sum over the flash, `0x0AA3C014`, equals the byte sum of the image: every
 step of the write path worked on hardware as read from Yaesu's updater, including the erase,
 1024-byte pages with blank pages skipped, and the sum check.
+
+Afterwards (switch back to the centre, power on), as reported by the radio's owner: the radio
+starts; **it did not perform an All Reset** and kept its settings; it behaves normally with CW
+off; the CW modes work. No measurements were taken.

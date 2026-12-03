@@ -10,7 +10,7 @@
 </p>
 
 This is a simulator of the Yaesu FT5DR dual-band C4FM/FM handheld.
-It does not imitate the radio's behaviour: it emulates the radio's two processors (MAIN, a Renesas H8SX/1668R, and SUB, a Renesas RX64M-class part) and runs Yaesu's firmware images on them, linked by the same serial protocol the real boards use.
+It does not imitate the radio's behaviour: it emulates the radio's two processors (MAIN, a Renesas H8SX/1658R, and SUB, a Renesas RX64M-class part) and runs Yaesu's firmware images on them, linked by the same serial protocol the real boards use.
 The LCD, the menus, the touch keypad, the key handling, the settings memory, the squelch and S-meter decisions and the transmit sequencing are all the firmware's own doing.
 The parts that are not processors (the RF and audio hardware, the SD card, the GPS receiver, the Bluetooth module) are behavioural stand-ins written for the simulator, and this page says which.
 
@@ -90,7 +90,7 @@ flowchart LR
     DATA["DATA jack serial<br/>COM port"]
 
     subgraph REAL["Real firmware on emulated processors"]
-        MAIN["MAIN<br/>Renesas H8SX/1668R<br/>firmware V1.21"]
+        MAIN["MAIN<br/>Renesas H8SX/1658R<br/>firmware V1.21"]
         SUB["SUB<br/>Renesas RX64M class<br/>firmware V1.10"]
     end
 
@@ -118,7 +118,7 @@ flowchart LR
 
 | unit | chip (identified from the firmware) | emulated by | firmware | directory |
 |---|---|---|---|---|
-| MAIN | Renesas H8SX/1668R group | core derived from GDB's `sim/h8300`, 8 M instructions per virtual second | `FT5D_MAIN_v1.21.bin`, 1 MiB | [`main/`](main/README.md) |
+| MAIN | Renesas H8SX/1658R (`R5F61658R`, as the chip's boot program names itself) | core derived from GDB's `sim/h8300`, 8 M instructions per virtual second | `FT5D_MAIN_v1.21.bin`, 1 MiB | [`main/`](main/README.md) |
 | SUB | Renesas RX64M class | core derived from GDB's `sim/rx`, 24 M instructions per virtual second | `FT5D_SUB_v1.10.bin`, 4 MiB | [`sub/`](sub/README.md) |
 
 * **MAIN owns the radio**: keys, encoders, synthesizers, squelch, memories, and every decision about what is on the screen.
@@ -501,7 +501,7 @@ Two things this example teaches about the radio:
 ## A worked mod: CW (Morse) transmit
 
 [`mods/cw/`](mods/cw/README.md) is a complete firmware modification developed and tested entirely in this simulator: it adds Morse transmit to the MAIN firmware, in the spirit of the CW mods for the Quansheng UV-K5.
-It has **not been tested on hardware**; nothing has been flashed to a radio.
+It has been flashed to one real FT5DR, where its owner reports it works; nothing about its RF output has been measured on hardware.
 
 <p align="center">
   <a href="docs/images/web-morse-key.png"><img src="docs/images/web-morse-key.png" alt="The Morse key card on the web front panel: key buttons, keying trace and decoded text" width="700"></a>
@@ -524,8 +524,8 @@ It is not evidence that a modified image is safe on a real radio.
 
 * **The simulator is not the radio.** There is no schematic; every pin assignment is inferred from the firmware. Processor timing is an instruction count, not a cycle count. The H8SX core needed three fixes to run this firmware and the RX core has no instruction-level tests, so a wrong result that does not show on the screen can go unnoticed.
 * **RF, audio and the DSP are stand-ins.** The RF model reports what the firmware programmed, not what a transmitter would emit. Nothing here can tell you about deviation, spurious output, power or frequency accuracy. A patch that changes anything on the transmit side must be checked on real hardware with test equipment, into a dummy load.
-* **The flashing path is modelled, not emulated.** Yaesu's tool sends the image to each processor's built-in boot program over the DATA jack, with the program switch selecting the processor. [docs/flasher/](docs/flasher/protocol-main.md) describes both conversations as read from the updater, and [flasher/](flasher/README.md) is an open flasher for Linux, macOS and the browser built from that. The simulator has a behavioural model of the two boot programs (`system/bootrom.py`), written from the same reading; the boot ROMs themselves are not in any firmware image and are not emulated. **Neither the flasher nor the model has been checked against a real radio.**
-* **You can brick it, probably not for good.** A bad or half-written image leaves a radio that does not start ([simulated](mods/cw/README.md#measured-results): dark screen, no transmission). The boot program is in ROM and is entered with the program switch, so a complete write afterwards, with Yaesu's updater or the flasher here, should recover it; that has not been tried on hardware. Yaesu's manual says an update is followed by an All Reset that erases all settings: back up to microSD first.
+* **The flashing path is modelled, not emulated.** Yaesu's tool sends the image to each processor's built-in boot program over the DATA jack, with the program switch selecting the processor. [docs/flasher/](docs/flasher/protocol-main.md) describes both conversations as read from the updater, and [flasher/](flasher/README.md) is an open flasher for Linux, macOS and the browser built from that. The simulator has a behavioural model of the two boot programs (`system/bootrom.py`), written from the same reading; the boot ROMs themselves are not in any firmware image and are not emulated. The MAIN half has been used on one real radio ([hardware log](docs/flasher/hardware-log.md)): the probe and a complete write worked as read from the updater. The SUB half has not been tried on hardware.
+* **You can brick it, probably not for good.** A bad or half-written image leaves a radio that does not start ([simulated](mods/cw/README.md#measured-results): dark screen, no transmission). The boot program is in ROM and is entered with the program switch, so a complete write afterwards, with Yaesu's updater or the flasher here, should recover it; recovery from a failed write has not been tried on hardware. Yaesu's manual says an update is followed by an All Reset that erases all settings: back up to microSD first.
 * **Regulations and warranty.** Transmitting outside the frequencies, power or emissions your licence and the radio's certification allow is illegal in most places, and modified firmware voids the warranty. The firmware is Yaesu's copyright; distributing modified copies is a different matter from studying it.
 
 Flashing modified firmware to a real radio is at your own risk.

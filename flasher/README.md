@@ -4,13 +4,15 @@ Writes a firmware image to a Yaesu FT5DR over USB from Linux, macOS or a browser
 Yaesu's Windows updater does: talking to the boot program built into each of the radio's two
 microcontrollers, which the program switch behind the DATA jack cover selects.
 
-> **This has never been run against a real radio.** It was written from a static reading of
-> Yaesu's updater ([protocol-main.md](../docs/flasher/protocol-main.md),
-> [protocol-sub.md](../docs/flasher/protocol-sub.md)) and is tested against a *model* of the two
-> boot programs in the simulator. The model was written from the same reading, so the tests show
-> that the flasher is consistent with it and writes the right bytes to the right addresses, not
-> that a radio answers the same way. The first run on hardware is a real test. Unofficial; not
-> made or endorsed by Yaesu.
+> **Hardware status: MAIN has been written once on one real radio; SUB never.** On 2026-12-03
+> the command-line flasher probed and then wrote MAIN on a USA FT5DR through `usb-bridge.py` on
+> Linux; the radio's own sum check passed and the radio runs the image
+> ([hardware log](../docs/flasher/hardware-log.md)). Not yet tried on any radio: the SUB half,
+> the browser page, the Node `usb` transport, macOS, and recovery after a failed write. For those,
+> the only evidence is a static reading of Yaesu's updater
+> ([protocol-main.md](../docs/flasher/protocol-main.md),
+> [protocol-sub.md](../docs/flasher/protocol-sub.md)) and tests against a *model* of the boot
+> programs written from the same reading. Unofficial; not made or endorsed by Yaesu.
 
 ## What can go wrong, and what is left if it does
 
@@ -41,6 +43,8 @@ The flasher refuses a file of the wrong size or without a plausible reset vector
 2. Lift the microSD / DATA jack cover. With a pin, move the three-position program switch
    behind the DATA jack: **up for MAIN, down for SUB**.
 3. Connect the DATA jack to the computer with the USB cable, then connect external power.
+   It must be a plain USB A to mini-B data cable. A USB-serial programming cable (one that shows
+   up as a serial port on its own) does not work: the boot device never appears.
 
 The computer now sees a USB device `045b:0025` (Renesas "USB Direct" boot device); both CPUs
 use the same identifiers. On Linux a normal user needs access to it, for example:
@@ -66,8 +70,12 @@ that Yaesu's updater installs.
 
 ## From the command line
 
-Node 20 or later, and the `usb` package for USB access (`npm install usb` in this directory;
-not needed for the simulator).
+Node 20 or later. For USB access, either the `usb` package (`npm install usb` in this
+directory; untried) or the bridge that was used for the first hardware write: it needs Python
+with pyusb, both of which the dev shell has.
+
+    python3 usb-bridge.py                            # in one terminal: opens 045b:0025 only
+    node ft5d-flash.mjs probe --main --sim 127.0.0.1:8025
 
     node ft5d-flash.mjs probe --main                 # identify the boot program; writes nothing
     node ft5d-flash.mjs write --main IMAGE.bin       # erase and write MAIN
@@ -85,9 +93,9 @@ switch position: the real device code, device type and endpoint layout are not k
 
 ## What the flasher does
 
-MAIN (H8SX/1668R group, [h8boot.js](h8boot.js)): start `55`, device inquiry and selection, clock
+MAIN (H8SX/1658R, [h8boot.js](h8boot.js)): start `55`, device inquiry and selection, clock
 mode selection, programming-unit inquiry, bit-rate selection with the 16 MHz input clock, then
-`40`, at which the boot program erases the whole flash; 128-byte pages in ascending order,
+`40`, at which the boot program erases the whole flash; pages of the size the chip reports (1024 bytes on the real radio) in ascending order,
 blank pages skipped; end marker; sum check against the image. The same commands in the same
 order as Yaesu's updater. Unlike it, response checksums are verified, the image is checked
 before anything is sent, and the erase is given 60 s instead of 10.
