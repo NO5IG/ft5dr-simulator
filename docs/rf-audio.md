@@ -176,7 +176,7 @@ Port bits:
 | PI1 | high while receiver A's squelch is open | measured |
 | PI7 | high in transmit on band A, also selects which register block the PLL code writes (`0x3A0EA`) | measured |
 | PI6 | high on receive, low in transmit | measured |
-| PI0, PA4, PC2 | high in transmit | measured; which is the PA supply and which the T/R switch is unknown |
+| PI0, PA4, PC2 | high in transmit | measured. PI0 is the red LED; PC2 / PC3 are the battery saver's receiver B / A lines (`0x365EA`: PC2 is high because receiver B is off) and PA4 is set only in analogue mode (`0x3693E`): none is a PA enable. See docs/cw-mod/tx-side.md |
 | PA2 | speaker amplifier: high while anything is to be heard (a receiver, the monitor switch, a beep) | measured |
 | PA7, P2.3 (inputs) | "digital signal" for receiver A / B, see "AMS" below | read + measured |
 | PF7 | PTT, **active high** (`0x1068E`: state 0 waits for low, then high gives key code 0x17) | read + measured |
@@ -378,7 +378,8 @@ chained). `Board` holds PA7 and P2.3 low when there is no model. It never reads 
 | speaker audio, 16 kHz int16 | demodulated tone or WAV, noise by quieting, gated by latch3 / latch7 bit 1 and PA2, scaled by dacA 3 / 2 |
 | beeps | every write to TMR_3 TCSR starts or ends a note; the square wave is integrated exactly over 1/64000 s steps, low-passed (63-tap FIR, 7 kHz) and decimated by 4 |
 | D/A tones at the speaker | the bytes written to DADR0 / DADR1, taken as 1 / 6552 s apart (TPU1's TGRA), cubic interpolation to 16 kHz, 6 samples of delay against arrival jitter |
-| tx_state | PLL set with the transmit buffer on; dacB 2 for watts; mic samples and DADR tones for deviation and tone |
+| tx_state | PLL set with the receive buffer off and the transmit buffer on or PI7 high; dacB 2 for watts; mic samples and DADR tones for deviation and tone; `carrier`, below |
+| tx_envelope | carrier on / off transitions, stamped at the write that made them |
 
 Chosen numbers (class attributes): IF filter flat to +-7.5 kHz then 60 dB down over 5 kHz; image
 60 dB down; RSSI reading 0x1C at -120 dBm and 0x43 at -90 dBm, linear in dB (so the default
@@ -397,6 +398,30 @@ is hiss only with the mode fixed to FM; lock is immediate. `receivers()[x]["sque
 the BUSY line, `["audio"]` says whether the receiver is switched through to a running amplifier.
 The speaker sample count follows the clock passed to `update()`, not the sum of the requested
 step lengths (Radio.step runs whole 50 us slices).
+
+### Carrier
+
+`tx_state()` has `"carrier": bool` whenever `"tx"` is true, and `RfModel.tx_envelope()` returns
+and clears a list of `(virtual_time, carrier_on)` transitions. The model treats the carrier as
+**on** when all three hold, which are the three things the firmware itself switches on the way
+into and out of transmit (docs/cw-mod/tx-side.md has the sequence):
+
+* a synthesizer is powered, with the transmit buffer on (R7 / R23 bit 7) and the receive buffer
+  off in the register set in use;
+* the transmit line **PI7** is high (*inferred*: transmit supply or antenna switch; the firmware
+  raises it first on PTT and drops it first on release, `0x39AE8` / `0x24508`);
+* the power reference, dacB channel 2, is above 0.
+
+Transitions are noted in the hooks for PLL words, dacB words and port I, with `Machine.now` at
+that moment, not at `update()`. `Machine.now` advances once per `Machine.step` (2000
+instructions), so the stamp is up to 0.25 ms early. Lock time, the power loop's rise and fall
+and any carrier leaking through at reference 0 are not modelled: the edge is instant.
+
+`"tx"` stays true while the firmware is in transmit with the carrier keyed off by any of the
+three (so `{"tx": True, "carrier": False}` is "key up"); `"watts"` is what the power DAC asks
+for. R7 / R8 written by themselves take effect at once (output buffers, FSK_EN); with FSK_EN
+clear `dev_hz` is 0 and no tone is reported. A mic-gain DAC (dacA ch 5) of 0 mutes the
+microphone; before that channel is first written the gain counts as the default.
 
 ### Integrating into `cosim.Radio`
 

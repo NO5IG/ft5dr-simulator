@@ -30,6 +30,7 @@ Interface (see the bottom of docs/rf-audio.md for how Radio should call it):
     rf.update(now, dt)               # once per Radio.step, after the CPUs ran
     rf.audio(n) -> int16 array       # up to n speaker samples, 16 kHz mono
     rf.tx_state() -> dict            # RadioAPI.tx_state
+    rf.tx_envelope() -> list         # (time, carrier on) transitions since the last call
     rf.receivers() -> dict           # per receiver: tuned Hz, squelch, RSSI ... for debugging
 
 It never reads the firmware's RAM.  Everything marked CHOSEN below is a placeholder that nothing
@@ -62,6 +63,10 @@ VOL_FULL = 0x78                         # largest value in the firmware's volume
 # (0x31C30 / 0x31D1E for A, 0x33BBC / 0x33C8C for B).  port name, bit.
 DIGITAL_PIN = {"A": ("A", 7), "B": ("2", 3)}
 AMP_PORT, AMP_BIT = "A", 2              # PA2: speaker amplifier on (audio state machine 0x3B4C0)
+# PI7: the transmit line.  The firmware raises it first of all on PTT (0x39AE8), drops it first of
+# all on release with the power DAC still up (0x24508), and its own synthesizer code reads the
+# latch back as "transmitting" (0x3A0EA, 0x3A34A).  INFERRED: transmit supply / antenna switch.
+TX_PORT, TX_BIT = "I", 7
 MUTE_LATCH = {"A": "latch3", "B": "latch7"}     # bit 1 high = this receiver's audio muted
 MUTE_BIT = 0x002
 BEEP_LATCH, BEEP_LOUD = "latch2", 0x0010        # 0x3A85C: inverse of setting FF8996 bit 0
@@ -218,6 +223,8 @@ class RfModel:
         self._rng = np.random.default_rng(1)
         self._mic = np.zeros(0)
         self._tx = {"tx": False}
+        self._carrier = False                        # RF is leaving the PA (see _carrier_now)
+        self._env = []                               # (time, carrier) transitions not yet collected
         self._tx_sci1 = 0
         self._tx_digital = False
         self._da = {0: [], 1: []}                    # on-chip D/A samples since the last update
@@ -251,6 +258,14 @@ class RfModel:
                 if prev:
                     prev(old, new)
             main.on_port(AMP_PORT, amp)
+            prev_tx = main.port_hooks.get(TX_PORT)
+
+            def tx_line(old, new):
+                if (old ^ new) >> TX_BIT & 1:
+                    self._keying()
+                if prev_tx:
+                    prev_tx(old, new)
+            main.on_port(TX_PORT, tx_line)
         for r in self.rx.values():
             self._lock_pin(r)
             self._digital_pin(r)
@@ -261,6 +276,9 @@ class RfModel:
         if dev in PLL_OF and nbits == 24:
             self._pll_word(PLL_OF[dev], value)
             self._lock_pin(self.rx[PLL_OF[dev]])
+            self._keying()
+        elif dev == POWER_DAC[0] and nbits == 12:
+            self._keying()
         if self._chain:
             self._chain(dev, nbits, value)
 
@@ -274,8 +292,32 @@ class RfModel:
             r.pll = None
             return
         r.regs[reg] = data
+        s = 16 if r.regs.get(0, 0) & 0x0040 else 0   # the register set in use: F2 (R17..R24) or F1
         if reg == 0:
             r.pll = lmx2571(r.regs)
+        elif r.pll and reg in (7 + s, 8 + s):        # output buffers and FSK_EN act when written
+            r.pll = dict(r.pll, tx=bool(r.regs[7 + s] & 0x80), rx=bool(r.regs[7 + s] & 0x40),
+                         fsk=bool(r.regs.get(8 + s, 0) & 0x0400))
+
+    def _tx_line(self):
+        return bool(self.m.port_out(TX_PORT)[0] >> TX_BIT & 1)
+
+    def _carrier_now(self):
+        """Whether RF is leaving the PA, by the three things the firmware itself uses to switch it:
+        a synthesizer powered with its transmit buffer on (and the receive buffer off), the
+        transmit line PI7 high, and a power reference above zero on dacB channel 2."""
+        if not self._tx_line() or not self._dac(POWER_DAC):
+            return False
+        return any(r.pll and r.pll["powered"] and r.pll["tx"] and not r.pll["rx"] for r in self.rx.values())
+
+    def _keying(self):
+        """Called at every write that can switch the carrier: note a transition with the
+        firmware's time at that moment (Machine.now moves in steps of one Machine.step, 0.25 ms)."""
+        c = self._carrier_now()
+        if c != self._carrier:
+            self._carrier = c
+            self._env.append((self.m.now, c))
+            del self._env[:-20000]
 
     def _lock_pin(self, r):
         """MUXout is programmed as lock detect (R39 = 0x11FB).  The firmware reads the line on
@@ -387,9 +429,12 @@ class RfModel:
         port_i = self.m.port_out("I")[0]
         latch2 = self._latch("latch2")
         any_tx = None
+        self._keying()                               # (a reset, or a write no hook saw)
         for r in self.rx.values():
             p = r.pll
-            r.tx = bool(p and p["powered"] and p["tx"] and not p["rx"])
+            # Transmitting: the set in use has the receive buffer off and either the transmit
+            # buffer on or the transmit line up (so a carrier keyed by the buffer stays "tx").
+            r.tx = bool(p and p["powered"] and not p["rx"] and (p["tx"] or self._tx_line()))
             r.on = bool(p and p["powered"] and p["rx"])
             if r.on:
                 r.lo_hz = p["hz"]
@@ -592,7 +637,10 @@ class RfModel:
             return
         if len(self.m.sci[1].tx_log) != self._tx_sci1:   # frames going to the SCI1 device while keyed
             self._tx_digital = True
-        mic_gain = self._dac(MIC_DAC) / 0x80 if self._dac(MIC_DAC) else 1.0
+        # Mic-gain DAC: 0x80 is the default setting.  0 mutes (the firmware's DTMF sequencer does
+        # that, 0x3B056); a channel never written counts as the default.
+        g = self.board.dac.get((MIC_DAC[0], DAC_ADDR[MIC_DAC[1]]))
+        mic_gain = 1.0 if g is None else g / 0x80
         x = self._mic[-int(0.25 * AUDIO_RATE):]
         peak = float(np.max(np.abs(x))) if len(x) else 0.0
         dev = min(1.0, peak * mic_gain) * self.FM_FULL_DEV
@@ -611,12 +659,26 @@ class RfModel:
             else:
                 tone = round(f, 1)
                 dev = max(dev, self.TONE_DEV_HZ)
+        if not r.pll["fsk"]:                             # FSK_EN clear: nothing reaches the modulator
+            dev, tone, ctcss = 0.0, None, None
         self._tx = {"tx": True, "band": r.name, "hz": round(r.pll["hz"]), "watts": self._watts(),
                     "mode": "DN" if self._tx_digital else "FM",
                     "dev_hz": round(dev, 1), "tone_hz": tone, "ctcss_hz": ctcss}
 
     def tx_state(self):
-        return dict(self._tx)
+        """{"tx": False}, or the transmitter's state.  "carrier" is read at the moment of the call:
+        True while RF is leaving the PA (_carrier_now), False while the firmware is in transmit
+        with the carrier keyed off; "watts" is what the power DAC asks for."""
+        if not self._tx["tx"]:
+            return {"tx": False}
+        return dict(self._tx, carrier=self._carrier_now())
+
+    def tx_envelope(self):
+        """Remove and return the carrier's transitions since the last call: (time, on) pairs in
+        order, each stamped with the firmware's clock at the pin, DAC or synthesizer write that
+        made it (not at update())."""
+        out, self._env = self._env, []
+        return out
 
     # ---- debugging ---------------------------------------------------------------------------
     def receivers(self):
