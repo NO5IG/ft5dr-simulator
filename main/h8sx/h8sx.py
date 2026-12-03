@@ -53,6 +53,7 @@ class H8SX:
 
     def load(self, addr, data):
         ctypes.memmove(ctypes.byref(self.mem, addr), bytes(data), len(data))
+        self.lib.h8_flush_code()                # the core caches decoded instructions
 
     def reg(self, n):
         return self.lib.h8_get_reg_(n)

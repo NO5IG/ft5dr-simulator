@@ -201,6 +201,30 @@ class Radio:
             self.board.reset()
             self._jacks_idle()
 
+    def flash_main(self, image):
+        """Replace MAIN's program flash, as a firmware update leaves it: `image` is a file or
+        the 1 MiB of bytes (None = Yaesu's FT5D_MAIN_v1.21.bin).  The battery comes out first
+        (the firmware must not be running) and stays out; power(True) starts the new firmware.
+        The EEPROM (settings, memories) is not touched, as on the radio.
+
+        What this does not model: the update itself.  A real radio is written through the
+        MCU's built-in boot-mode program (a mask ROM that is not part of the firmware image)
+        by Yaesu's updater; neither is simulated, so this says nothing about whether the
+        updater would accept or correctly write a given image."""
+        from ft5dmain.machine import FIRMWARE
+        label = "stock" if image is None else os.path.abspath(image) \
+            if isinstance(image, (str, os.PathLike)) else f"patched ({len(image)} bytes, not from a file)"
+        if image is None:
+            image = FIRMWARE
+        if isinstance(image, (str, os.PathLike)):
+            with open(image, "rb") as f:
+                image = f.read()
+        if len(image) != 0x100000:
+            raise ValueError(f"MAIN's flash is 1 MiB; the image has {len(image)} bytes")
+        self.power(False)
+        self.main.cpu.load(0, image)
+        self.firmware["main"] = label
+
     def reset(self):
         """Battery out and in again: both CPUs restart from their reset vectors with cleared RAM
         and on-chip registers; the EEPROM, the SD card and the clock are kept.  No key is down

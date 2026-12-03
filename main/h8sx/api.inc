@@ -353,3 +353,11 @@ unsigned h8_dev_read (unsigned addr)
 
 /* Forget cached decodes (call after changing code bytes below DCACHE_SIZE). */
 void h8_flush_cache (void) { if (dcache_valid) memset (dcache_valid, 0, DCACHE_SIZE / 2); }
+
+/* Forget every decoded instruction.  Call after code below DCACHE_SIZE was rewritten (a
+   firmware image loaded over one that has already run): the core decodes each address once.  */
+void h8_flush_code (void)
+{
+  if (dcache_valid)
+    memset (dcache_valid, 0, DCACHE_SIZE / 2);
+}
