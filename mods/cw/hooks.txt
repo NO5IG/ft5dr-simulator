@@ -1,0 +1,6 @@
+# Hooks of the PROOF patch (see cw.S).  Format: ADDRESS  ORIGINAL  REPLACEMENT  (patch.py --help)
+#
+# Vector 110 (TPU5 TGIA, the 5 ms tick), table entry at 110 * 4.  Was the firmware's handler 0x2A7E.
+0x0001B8  00002A7E  long:cw_tick
+# Key table of the VFO screen (0x11FE2), entry 9 = BACK.  Was the handler 0x23568.
+0x012006  00023568  long:cw_key_back
