@@ -91,3 +91,7 @@ first write up to the data; 506 programming commands, then
     sum check: 4b  ->  5b 04 0a a2 81 5c 18
 
 `0x0AA2815C`, the byte sum of the image. Second complete write of MAIN with this flasher.
+
+Afterwards, as reported by the owner: both emissions work on the air, heard on an FM receiver
+(Icom IC-2730): keyed carrier opens the squelch with no audio, keyed tone is heard as Morse.
+One fault: holding BACK and releasing it changes the CW mode but gives no beep.
