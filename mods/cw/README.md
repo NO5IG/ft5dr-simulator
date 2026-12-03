@@ -262,6 +262,16 @@ the D/A converter); the next FM transmission carries it again.
 
 ### Stock behaviour and regression
 
+* `t_upgrade.py`: an update in place. One simulated radio runs Yaesu's image, is tuned and
+  switched off, has its program flash replaced by the CW image (`cosim.Radio.flash_main`) and
+  is switched on again, then the same back to Yaesu's image with CW left on. Each time the
+  radio comes up on the VFO screen (not the call-sign prompt of a blank radio) with the
+  frequency and volume it had; after the update the LCD is pixel-identical to before it; CW is
+  there exactly when the CW image is. The mod has no code that writes the EEPROM; 26 of its
+  bytes differ between the power-off under Yaesu's image and the one under the CW image, which
+  the firmware saved itself (they were not compared with a stock-only restart). **This
+  does not test the update procedure**: the MCU's boot-mode ROM and Yaesu's updater are not
+  simulated.
 * `t_hooks.py` (CW off): the image differs from stock only in the mod's area and the ten hooks;
   boots to F1 00; 1000 tick interrupts per second with the firmware's handler run every fifth
   (its 1 s long-press timer still takes 1 s); receive with S-meter and audio; PTT transmits FM
@@ -482,5 +492,6 @@ Nothing here has been confirmed on a radio. From the two investigations and from
     cwlib.py      test helper: a radio keyed in exact 1 ms steps
     t_cw.py       keyer tests (scenarios stock, straight15/20/25, iambic, refuse, mcw, ctcss)
     t_hooks.py    stock behaviour of the patched image
+    t_upgrade.py  stock -> CW image -> stock on one radio, settings kept
     run_tests.py  runs all of them and the simulator's own tests in parallel
     measure/      scripts behind the measurements in docs/cw-mod/hooks.md (stock image)
