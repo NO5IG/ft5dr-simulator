@@ -100,7 +100,8 @@ export async function probeMain(io, { log, extended = false } = {}) {
   const info = { devices: devices.map((d) => ({ code: hex(d.code), name: d.name })), deviceCode: hex(devices[0].code), product: devices[0].name };
   await c.expect(withSum([0x10, 4, ...devices[0].code]), 0x06, "device selection");
   const modes = await c.expect(Uint8Array.of(0x21), 0x31, "clock mode inquiry");
-  info.clockModes = Array.from(modes.slice(2, 2 + modes[1]));
+  // 31 size count mode...: as a real radio answers (31 03 02 00 01); a reply without the count is read as before
+  info.clockModes = Array.from(modes[2] === modes[1] - 1 ? modes.slice(3, 2 + modes[1]) : modes.slice(2, 2 + modes[1]));
   if (!info.clockModes.includes(1))
     throw new BootError(`the boot program does not offer clock mode 1 (it offers ${info.clockModes}); refusing to go on`);
   await c.expect(withSum([0x11, 1, 1]), 0x06, "clock mode selection");

@@ -66,8 +66,8 @@ def main():
     boot = r.boot_device()
     check("boot device present; LCD dark; MAIN's CPU not running", boot is not None and not r.status()["on"] and r.main.held)
     rc, out = flasher("probe", "--main", "--extended")
-    check("probe: answers, reports a 128-byte programming unit, and changes nothing",
-          rc == 0 and '"pageSize": 128' in out and sha(boot.flash) == sha(stock) and not boot.erased, rc)
+    check("probe: answers, reports a 1024-byte programming unit, and changes nothing",
+          rc == 0 and '"pageSize": 1024' in out and sha(boot.flash) == sha(stock) and not boot.erased, rc)
 
     print("== images the flasher must refuse (before anything is erased)", flush=True)
     tmp = os.path.dirname(IMAGE)
@@ -84,7 +84,7 @@ def main():
     print("== a write that loses its connection part-way", flush=True)
     rc, out = flasher("write", "--main", IMAGE, "--yes", drop_after=300_000)
     check("the flasher reports the failure", rc != 0 and "ERROR" in out or "FAILED" in out, rc)
-    check("the flash is erased and partly written", boot.erased and 0 < boot.pages < 4000 and sha(boot.flash) not in (sha(stock), sha(cw)), boot.pages)
+    check("the flash is erased and partly written", boot.erased and 0 < boot.pages < 500 and sha(boot.flash) not in (sha(stock), sha(cw)), boot.pages)
     r.program_switch("NORMAL"); r.power(True); run(1.0); power_key(5.0)
     lit = int((np.frombuffer(r.lcd_rgb(), dtype=np.uint8) > 40).sum())
     check("switch back to NORMAL: the radio is dead (dark LCD), and does not transmit", lit == 0 and not g.env, (lit, len(g.env)))
@@ -95,8 +95,8 @@ def main():
     rc, out = flasher("write", "--main", IMAGE, "--yes", "--verbose")
     check("the flasher reports success (sum check ok)", rc == 0 and "sum check ok" in out, rc)
     check("the flash holds the CW image, byte for byte", sha(boot.flash) == sha(cw), sha(boot.flash))
-    skipped = sum(1 for a in range(0, 0x100000, 128) if cw[a:a + 128] == b"\xff" * 128)
-    check("blank pages were skipped, every other page written once", boot.pages == 8192 - skipped, (boot.pages, 8192 - skipped))
+    skipped = sum(1 for a in range(0, 0x100000, 1024) if cw[a:a + 1024] == b"\xff" * 1024)
+    check("blank pages were skipped, every other page written once", boot.pages == 1024 - skipped, (boot.pages, 1024 - skipped))
     r.program_switch("NORMAL"); r.power(True); run(1.0); power_key(4.0)
     check("switch back to NORMAL: the radio runs the CW firmware, still on 145.040 MHz",
           r.status()["on"] and g.screen()[:2] == b"\xf1\x00" and hz() == 145_040_000, (g.screen()[:2].hex(), hz()))

@@ -34,10 +34,11 @@ class H8Boot:
     """Boot mode of the H8SX/1668R group, USB flavour (no bit-rate adjustment phase)."""
 
     SIZE = 0x100000
-    PAGE = 128                                   # "128-byte programming" (manual, 25.13(8))
-    DEVICE_CODE = b"7X00"                        # PLACEHOLDER: the real code is not known
-    PRODUCT = b"H8SX/1668R"                      # PLACEHOLDER
-    CLOCK_MODES = (0x01,)
+    # As a real FT5DR answered on 2026-12-03 (docs/flasher/hardware-log.md):
+    PAGE = 1024                                  # programming unit inquiry: 37 02 04 00
+    DEVICE_CODE = b"4C01"                        # supported device inquiry
+    PRODUCT = b"R5F61658R"
+    CLOCK_MODES = (0x00, 0x01)                   # clock mode inquiry: 31 03 02 00 01
     INPUT_MHZ = (8.0, 18.0)                      # accepted input clock range, MHz
 
     def __init__(self, flash=None):
@@ -112,7 +113,7 @@ class H8Boot:
             self.device = True
             return n, bytes([ACK])
         if c == 0x21:                            # clock mode inquiry
-            return 1, self._reply(0x31, bytes(self.CLOCK_MODES))
+            return 1, self._reply(0x31, bytes([len(self.CLOCK_MODES)]) + bytes(self.CLOCK_MODES))
         if c == 0x11:                            # clock mode selection
             if not self._need(4):
                 return 0, b""
@@ -167,7 +168,7 @@ class H8Boot:
         if c == 0x43:                            # user MAT programming selection
             self.selected = True
             return 1, bytes([ACK])
-        if c == 0x50:                            # 128-byte programming
+        if c == 0x50:                            # programming, one unit (PAGE bytes)
             if not self._need(5):
                 return 0, b""
             addr = int.from_bytes(b[1:5], "big")

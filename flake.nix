@@ -88,7 +88,7 @@
             pkgs.mtools
             pkgs.poppler-utils
             pkgs.nodejs
-            (pkgs.python3.withPackages (p: [ p.unicorn p.numpy p.pillow p.capstone ]))
+            (pkgs.python3.withPackages (p: [ p.unicorn p.numpy p.pillow p.capstone p.pyusb ]))
           ] ++ builtins.attrValues (binutils pkgs);
         };
       });
