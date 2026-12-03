@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """MAIN and SUB firmware running together on one virtual clock.
 
-    cosim.py [SECONDS] [--screenshot out.png] [--fresh]
+    cosim.py [SECONDS] [--screenshot out.png] [--fresh | --nvram FILE]
+             [--main-image FILE] [--sub-image FILE]
 
-MAIN SCI6 <-> SUB SCI0, 500 000 baud.  First cut: no RF, no audio.
+MAIN SCI6 <-> SUB SCI0, 500 000 baud.  RF, audio, SD card, GPS and Bluetooth are the stand-ins
+of rfmodel.py and peripherals.py.
 """
 import os
 import sys
@@ -38,7 +40,10 @@ class Radio:
     KNOBS = ("DIAL", "VOL")
     AUDIO_RATE = 16000
 
-    def __init__(self, nvram=None, log=False):
+    def __init__(self, nvram=None, log=False, main_image=None, sub_image=None):
+        """nvram: the settings EEPROM, a file to load and save, or its contents as bytes
+        (b"" = blank; bytes are never written to disk).  main_image / sub_image: a firmware
+        image file to run instead of Yaesu's (a patched copy); main_image may also be bytes."""
         if nvram is None:
             # The settings EEPROM lives in state/ (not tracked); a blank one makes the
             # firmware write its defaults and ask for a call sign, as a new radio does.
@@ -48,8 +53,11 @@ class Radio:
                 d = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "ft5dr-sim")
             os.makedirs(d, exist_ok=True)
             nvram = os.path.join(d, "nvram.bin")
-        self.main = Main(nvram=nvram)
-        self.sub = Sub()
+        if isinstance(main_image, (str, os.PathLike)):
+            with open(main_image, "rb") as f:
+                main_image = f.read()
+        self.main = Main(image=main_image, nvram=nvram)
+        self.sub = Sub(firmware=sub_image) if sub_image else Sub()
         self._saved = 0.0
         self.board = Board(self.main)
         self.now = 0.0
@@ -243,19 +251,29 @@ def frames(log):
 
 
 if __name__ == "__main__":
+    import argparse
     import time
-    args = [a for a in sys.argv[1:] if not a.startswith("-")]
-    secs = float(args[0]) if args else 8
-    r = Radio(nvram=b"" if "--fresh" in sys.argv else None, log=True)
+    ap = argparse.ArgumentParser(description="Run the FT5DR co-simulation: switch on, run, print the link traffic.")
+    ap.add_argument("seconds", nargs="?", type=float, default=8,
+                    help="virtual seconds to run after switching on (default 8)")
+    ap.add_argument("--screenshot", metavar="PNG", help="save the LCD at the end (twice life size)")
+    ap.add_argument("--fresh", action="store_true",
+                    help="start from a blank settings EEPROM (a new radio); nothing is saved")
+    ap.add_argument("--nvram", metavar="FILE",
+                    help="start from a copy of this EEPROM image; nothing is saved (default: the saved state, loaded and saved)")
+    ap.add_argument("--main-image", metavar="FILE", help="MAIN firmware image to run instead of FT5D_MAIN_v1.21.bin")
+    ap.add_argument("--sub-image", metavar="FILE", help="SUB firmware image to run instead of FT5D_SUB_v1.10.bin")
+    a = ap.parse_args()
+    nv = b"" if a.fresh else open(a.nvram, "rb").read() if a.nvram else None
+    r = Radio(nvram=nv, log=True, main_image=a.main_image, sub_image=a.sub_image)
     t0 = time.time()
     r.step(1.0)
     r.power_key(True); r.step(1.5); r.power_key(False)
-    why = r.step(secs)
+    why = r.step(a.seconds)
     print(f"ran {r.now:.1f} virtual s in {time.time() - t0:.1f} s; stopped={why}")
     for t, d, buf in frames(r.log)[:80]:
         print(f"[{t:9.4f}] {d} [{len(buf)}] {buf[:48].hex(' ')}{' ...' if len(buf) > 48 else ''}")
     print("bursts:", len(frames(r.log)))
-    if "--screenshot" in sys.argv:
-        out = sys.argv[sys.argv.index("--screenshot") + 1]
-        r.sub.lcd.save(out, scale=2)
-        print("screenshot ->", out)
+    if a.screenshot:
+        r.sub.lcd.save(a.screenshot, scale=2)
+        print("screenshot ->", a.screenshot)

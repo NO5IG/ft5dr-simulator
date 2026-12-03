@@ -414,10 +414,13 @@ class Sim(threading.Thread):
                 hold = max(1.2, min(10.0, float(a.get("hold", 2.0))))
                 for name in keys:
                     self._key(name, True)
-                self.later(0.3, lambda: self._key("POWER", True))
-                self.later(0.3 + hold, lambda: self._key("POWER", False))
+                # The firmware needs 0.71 s from reset to reach standby with the Power-switch
+                # interrupt armed (measured); a press that starts earlier is not seen when the
+                # stored power state is "off" or the EEPROM is blank.
+                self.later(1.0, lambda: self._key("POWER", True))
+                self.later(1.0 + hold, lambda: self._key("POWER", False))
                 for name in keys:
-                    self.later(0.5 + hold, lambda name=name: self._key(name, False))
+                    self.later(1.2 + hold, lambda name=name: self._key(name, False))
                 self.say("power on" + (" holding " + " + ".join(keys) if keys else ""))
             else:
                 self.say("reset")
@@ -654,15 +657,20 @@ def main():
     ap.add_argument("--off", action="store_true", help="do not hold the Power switch at start; leave the radio off")
     ap.add_argument("--signal", action="append", default=[], metavar="HZ:DBM[:MOD[:TONE_HZ]]",
                     help="a signal on the air at start-up, e.g. 145000000:-90:fm:1000 (more from the page)")
+    ap.add_argument("--main-image", metavar="FILE", help="MAIN firmware image to run instead of FT5D_MAIN_v1.21.bin")
+    ap.add_argument("--sub-image", metavar="FILE", help="SUB firmware image to run instead of FT5D_SUB_v1.10.bin")
     args = ap.parse_args()
     if args.fake:
         from fakeradio import FakeRadio as make_radio
     else:
         try:
-            from cosim import Radio as make_radio
+            from cosim import Radio
         except ImportError as e:
             sys.exit(f"the firmware co-simulation (system/cosim.py, class Radio) is not available: {e}\n"
                      "run with --fake for the stand-in radio")
+
+        def make_radio():
+            return Radio(main_image=args.main_image, sub_image=args.sub_image)
     signals = []
     for s in args.signal:
         hz, dbm, *rest = s.split(":")
