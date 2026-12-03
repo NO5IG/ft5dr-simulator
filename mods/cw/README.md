@@ -13,7 +13,7 @@ with a straight key or a paddle:
 * **F2A** (`CW_MCW=1` build, "MCW"): an FM carrier held for the whole over, modulated by a keyed
   700 Hz tone, readable on any FM receiver.
 
-With CW switched off the radio behaves as before. The mod is about 2 KiB of H8SX assembly in
+With CW switched off the radio behaves as before. The mod is about 2.5 KiB of H8SX assembly in
 erased flash at `0x80000` and ten small hooks; it keeps its state in RAM the firmware never
 uses, so CW is off after every power-on.
 
