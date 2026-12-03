@@ -696,6 +696,12 @@ class Machine:
                     self.sleeping = True
                 else:
                     self.stopped = f"halt sig={sig} pc={cpu.pc:06x} op={bytes(cpu.mem[cpu.pc:cpu.pc+4]).hex()}"
+            elif 0x100000 <= cpu.pc < 0xFF2000:
+                # Executing where there is neither flash nor RAM: a crashed program (a broken
+                # image).  A real CPU would go on fetching whatever the empty bus returns; the
+                # model stops here, since nothing meaningful can follow and the core is very
+                # slow outside the flash.
+                self.stopped = f"program counter left the memory: pc={cpu.pc:06x}"
         else:
             flags = cpu.step(0)
         self.insns += n

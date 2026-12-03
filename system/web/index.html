@@ -262,7 +262,7 @@ canvas#cw_trace { display: block; width: 100%; height: 64px; background: #0a0b0d
         <button id="cw_clear" title="Forget the decoded text">Clear</button>
       </div>
       <div id="cw_text_out" aria-label="Decoded Morse" aria-live="off"></div>
-      <small>Needs the CW-patched firmware (start the server with <b>--cw</b>). Hold BACK for at least one second on the VFO screen and release it to step the CW mode: off → straight → iambic → off, with a beep on release. With CW on, hold BACK and turn DIAL to set the paddle speed, 5 to 50 WPM. Straight: the key (or PTT) keys the carrier. Iambic: dit is the dit paddle, PTT or MONI; dah is the dah paddle or SQL. Send keys the text on the straight key, so it wants straight mode. The trace and the decoded text show what the transmitter actually did.</small>
+      <small>Needs the CW-patched firmware (start the server with <b>--cw</b>). Hold BACK for at least one second on the VFO screen and release it to step the CW mode: off → straight → iambic → off, with a beep on release. With CW on, hold BACK and turn DIAL to set the paddle speed, 5 to 50 WPM, or hold BACK and press A/B to switch between a keyed carrier and a keyed FM tone. Straight: the key (or PTT) keys the carrier. Iambic: dit is the dit paddle, PTT or MONI; dah is the dah paddle or SQL. Send keys the text on the straight key, so it wants straight mode. The trace and the decoded text show what the transmitter actually did.</small>
     </div>
 
     <div class="card wide">
@@ -503,7 +503,7 @@ function showCw(s) {
   $("cw_send").classList.toggle("live", !!cw.sending);
   $("cw_note").innerHTML = `carrier <b>${cw.carrier ? "on" : "off"}</b> · ` +
     (cw.wpm_est ? `about <b>${Math.round(cw.wpm_est)} WPM</b>` : "speed not measured yet") + (cw.sending ? " · sending text" : "") +
-    (cw.keyer ? ` · radio: CW <b>${cw.keyer.mode}</b>` + (cw.keyer.wpm ? `, paddle speed <b>${cw.keyer.wpm} WPM</b>` : "") : "");
+    (cw.keyer ? ` · radio: CW <b>${cw.keyer.mode}</b>` + (cw.keyer.wpm ? `, paddle speed <b>${cw.keyer.wpm} WPM</b>, keyed <b>${cw.keyer.emission}</b>` : "") : "");
   const out = $("cw_text_out");
   if (out.textContent !== cw.text) { out.textContent = cw.text; out.scrollTop = out.scrollHeight; }
 }

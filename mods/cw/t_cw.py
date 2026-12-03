@@ -684,7 +684,89 @@ def speed():
     check("neither CPU stopped", g.r.main.stopped is None and g.r.sub.stopped is None)
 
 
-SCENARIOS = {"speed": speed, "ctcss": ctcss, "stock": stock, "straight15": lambda: straight(15), "straight20": lambda: straight(20),
+def emission():
+    """BACK held + A/B: keyed carrier (A1A) <-> keyed tone on FM (F2A), in one image."""
+    g = Rig(); g.boot(); m = g.mem
+    opband = lambda: m[0xFF8EA0] & 0x40
+
+    def combo(first_up="A_B", back_before=0.3, after=0.9):
+        """BACK down, A/B tapped while it is down; returns (mode changes, beeps)."""
+        count0 = g.var("count")
+        g.audio.clear()
+        g.r.key("BACK", True); g.run(back_before, 0.01)
+        g.r.key("A_B", True); g.run(0.15, 0.01)
+        other = "BACK" if first_up == "A_B" else "A_B"
+        g.r.key(first_up, False); g.run(0.15, 0.01)
+        g.r.key(other, False); g.run(after, 0.01)
+        return g.var("count") - count0, beep_pattern(g, after + 0.3)
+
+    def send(text):
+        """Key `text` on the straight key; returns (carrier elements, text from the carrier, text from the tone, probes)."""
+        g.run(0.3); g.env.clear(); g.tone_env.clear()
+        probes = []
+        for down, sec in morse.encode(text, 20):
+            g.ptt(bool(down))
+            half = round(sec / 2 / SLICE) * SLICE
+            g.run(half - 0.010); g.run(0.010, 0.010)
+            probes.append((bool(down), g.rf.tx_state()))
+            g.run(sec - half)
+        g.ptt(False); g.run(1.2)
+        return morse.elements(g.env), morse.decode(g.env), morse.decode(g.tone_env) if g.tone_env else "", probes
+
+    band0 = opband()
+    n, p = combo()
+    check("CW off: BACK + A/B does nothing of the mod's (emission, mode, band unchanged)",
+          g.var("em") == 0 and g.var("mode") == 0 and n == 0 and opband() == band0, (g.var("em"), g.var("mode"), n))
+    check("STRAIGHT mode on; emission starts as keyed carrier", g.cw_mode(1) and g.var("em") == 0, (g.var("mode"), g.var("em")))
+    els, car, tone, pr = send("K")
+    dn = [x for d, x in pr if d]
+    check("keyed carrier: three carrier elements decode to K; no deviation",
+          len(els) == 3 and car == "K" and all(x.get("carrier") and not x.get("dev_hz") for x in dn), (len(els), car, dn[:1]))
+
+    n, p = combo()
+    check("BACK held + A/B: emission is now keyed tone (two beeps); mode, band unchanged; no BACK or A/B function ran",
+          g.var("em") == 1 and g.var("mode") == 1 and n == 0 and opband() == band0 and len(p) == 2, (g.var("em"), g.var("mode"), n, p))
+    sess0 = g.var("sess")
+    els, car, tone, pr = send("CQ")
+    dn = [x for d, x in pr[2:] if d]
+    check("keyed tone: the carrier stays up for the over (one element a session), the tone decodes to CQ",
+          len(els) == g.var("sess") - sess0 and len(els) >= 1 and tone == "CQ", (len(els), g.var("sess") - sess0, repr(tone)))
+    check("keyed tone: FM with about 700 Hz at the modulator while the key is down",
+          dn and all(x.get("carrier") and abs((x.get("tone_hz") or 0) - 700) < 15 and x.get("dev_hz", 0) >= 2500 for x in dn), dn[:1])
+
+    g.ptt(True); g.run(0.4, 0.01)
+    n, p = combo(after=0.2)
+    still = g.var("em")
+    g.ptt(False); g.run(1.5, 0.01)
+    check("while transmitting: BACK + A/B is refused (reject beep), emission unchanged", still == 1 and n == 0, (still, n, p))
+
+    n, p = combo(first_up="BACK")
+    check("BACK + A/B with BACK released first: keyed carrier again (one beep); the band does not switch",
+          g.var("em") == 0 and g.var("mode") == 1 and n == 0 and opband() == band0 and len(p) == 1, (g.var("em"), n, opband(), p))
+    els, car, tone, pr = send("K")
+    check("keyed carrier again: K from the carrier", car == "K" and len(els) == 3, (car, len(els)))
+
+    n, p = combo(back_before=1.4)
+    check("A/B during a long BACK hold (past one second): emission switches, the mode does not step",
+          g.var("em") == 1 and g.var("mode") == 1 and n == 0, (g.var("em"), g.var("mode"), n))
+    g.press("A_B", 0.2, 1.0)
+    b1 = opband()
+    g.press("A_B", 0.2, 1.0)
+    check("A/B alone still switches the operating band, and back", b1 != band0 and opband() == band0, (band0, b1, opband()))
+    check("IAMBIC: the emission is kept across the mode change", g.cw_mode(2) and g.var("em") == 1, (g.var("mode"), g.var("em")))
+    g.run(0.3); g.env.clear(); g.tone_env.clear()
+    g.r.key("MONI", True); g.run(0.4, 0.001); g.r.key("MONI", False); g.run(1.5, 0.001)
+    t = [x for x, _ in g.tone_env]
+    d = [round((b - a) * 1000, 1) for a, b in zip(t, t[1:])]
+    check("IAMBIC with keyed tone: the dit paddle sends 60 ms tone dits", len(d) >= 5 and all(abs(x - 60) <= 2.1 for x in d), d)
+    check("CW off", g.cw_mode(0))
+    check("CW on again: the emission chosen is still there", g.cw_mode(1) and g.var("em") == 1, g.var("em"))
+    check("CW off", g.cw_mode(0))
+    fm_voice(g, "after emission changes")
+    check("neither CPU stopped", g.r.main.stopped is None and g.r.sub.stopped is None)
+
+
+SCENARIOS = {"emission": emission, "speed": speed, "ctcss": ctcss, "stock": stock, "straight15": lambda: straight(15), "straight20": lambda: straight(20),
              "straight25": lambda: straight(25), "iambic": iambic, "refuse": refuse, "mcw": mcw}
 
 if __name__ == "__main__":

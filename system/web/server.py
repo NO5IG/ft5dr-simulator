@@ -464,13 +464,14 @@ class Sim(threading.Thread):
                       (before the first one the carrier was the opposite of it)
             sending   a "cw_send" text is being keyed
             decoder   where encode / decode come from: "mods/cw/morse.py" or "built-in"
-            keyer     with --cw: {"mode": "off" | "straight" | "iambic", "wpm": N or null}, read
+            keyer     with --cw: {"mode": "off" | "straight" | "iambic", "wpm": N or null, "emission": "carrier" | "tone"}, read
                       from the mod's variables in MAIN's RAM (mods/cw/README.md); else null
         """
         keyer = None
         mem = getattr(getattr(getattr(self.radio, "main", None), "cpu", None), "mem", None)
         if CW_KEYER and mem is not None:
-            keyer = {"mode": ("off", "straight", "iambic")[mem[CW_RAM] % 3], "wpm": mem[CW_RAM + 0x22] or None}
+            keyer = {"mode": ("off", "straight", "iambic")[mem[CW_RAM] % 3], "wpm": mem[CW_RAM + 0x22] or None,
+                     "emission": ("carrier", "tone")[mem[CW_RAM + 0x23] & 1]}
         return {"carrier": self.cw_on, "wpm_est": self.cw_wpm, "keyer": keyer,
                 "text": (self.cw_done + " " + self.cw_tail).strip(),
                 "trace": list(self.cw_trace), "sending": bool(self.cw_plan) or self.cw_key,

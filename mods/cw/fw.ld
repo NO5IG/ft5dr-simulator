@@ -7,6 +7,7 @@ fw_dial_isr      = 0x002AAE;   /* IRQ10 handler (vector 74): one DIAL encoder ed
 fw_tick_isr      = 0x002A7E;   /* TPU5 compare match A handler (vector 110): the firmware's 5 ms tick */
 fw_dac_flush     = 0x0035D8;   /* sends every DAC channel whose shadow byte changed; clobbers er1, r2, r6l */
 fw_ptt_scan      = 0x01068E;   /* PTT scanner: reads PORTF bit 7 into r2l */
+fw_key_ab_vfo    = 0x021506;   /* handler of the A/B key on the VFO screen */
 fw_key_back_vfo  = 0x023568;   /* handler of the BACK key on the VFO screen */
 fw_key_reject    = 0x0426E0;   /* "key not accepted": reject beep, event consumed */
 fw_key_ignore    = 0x0426E4;   /* "key does nothing": no beep, event consumed */

@@ -23,7 +23,7 @@ PY = sys.executable
 
 JOBS = [("hooks", [PY, os.path.join(HERE, "t_hooks.py")])]
 JOBS += [(n, [PY, os.path.join(HERE, "t_cw.py"), n])
-         for n in ("stock", "straight15", "straight20", "straight25", "iambic", "speed", "refuse", "mcw", "ctcss")]
+         for n in ("stock", "straight15", "straight20", "straight25", "iambic", "speed", "emission", "refuse", "mcw", "ctcss")]
 JOBS += [("upgrade", [PY, os.path.join(HERE, "t_upgrade.py")]), ("recover", [PY, os.path.join(HERE, "t_recover.py")])]
 JOBS += [("rfmodel-stock", [PY, os.path.join(ROOT, "system", "t_rfmodel.py")]),
          ("main-stock", [PY, os.path.join(ROOT, "main", "t_main.py")])]

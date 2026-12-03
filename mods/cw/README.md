@@ -13,12 +13,12 @@
 The mod patches a copy of Yaesu's `FT5D_MAIN_v1.21.bin` so that the radio can send Morse code
 with a straight key or a paddle:
 
-* **A1A** (default build): an unmodulated carrier keyed on and off, on the VFO frequency;
-* **F2A** (`CW_MCW=1` build, "MCW"): an FM carrier held for the whole over, modulated by a keyed
+* **A1A** (the default): an unmodulated carrier keyed on and off, on the VFO frequency;
+* **F2A** ("MCW"): an FM carrier held for the whole over, modulated by a keyed
   700 Hz tone, readable on any FM receiver.
 
-With CW switched off the radio behaves as before. The mod is about 2.5 KiB of H8SX assembly in
-erased flash at `0x80000` and ten small hooks; it keeps its state in RAM the firmware never
+With CW switched off the radio behaves as before. The mod is about 3 KiB of H8SX assembly in
+erased flash at `0x80000` and eleven small hooks; it keeps its state in RAM the firmware never
 uses, so CW is off after every power-on.
 
 Background: [docs/cw-mod/tx-side.md](../../docs/cw-mod/tx-side.md) (how the firmware transmits
@@ -27,8 +27,8 @@ free space, the build chain).
 
 ## Building
 
-    nix develop -c make -C mods/cw                  # build/FT5D_MAIN_v1.21_cw.bin         (A1A)
-    nix develop -c make -C mods/cw CW_MCW=1         # build/mcw/FT5D_MAIN_v1.21_cw_mcw.bin (F2A)
+    nix develop -c make -C mods/cw                  # build/FT5D_MAIN_v1.21_cw.bin         (starts in A1A)
+    nix develop -c make -C mods/cw CW_MCW=1         # build/mcw/FT5D_MAIN_v1.21_cw_mcw.bin (starts in F2A)
     nix develop -c make -C mods/cw test             # both images and every test, about 5 minutes
     nix develop -c make -C mods/cw dis              # listing of the mod
 
@@ -36,7 +36,7 @@ free space, the build chain).
 |---|---|---|
 | `CW_WPM` | 20 | speed after power-on (change it on the radio with BACK + DIAL). The dit is `1200 / CW_WPM` ms, rounded down to a whole millisecond |
 | `CW_HANG` | 7 | hang time: how long the radio stays in transmit after the last element, in dit lengths (420 ms by default) |
-| `CW_MCW` | 0 | 1 builds the F2A variant into `build/mcw/` |
+| `CW_MCW` | 0 | the emission after power-on: 0 = A1A, 1 = F2A (that image goes to `build/mcw/`). Every image contains both; BACK + A/B switches on the radio |
 
 The stock image is only read. `patch.py` refuses to write unless every hook finds the original
 bytes it expects and the mod's area is erased flash. There is no C compiler for this CPU: the
@@ -103,6 +103,21 @@ alternate dit and dah (the dit first if both close together); an element once st
 always completed, with its one-dit space; a paddle closed at any time during the opposite
 element or the space after it is remembered and sent next, so a squeeze released during an
 element is followed by one more of the other element. A tap shorter than a dit gives one whole dit.
+
+### Emission: keyed carrier or keyed tone
+
+**With CW on, hold BACK and press A/B** to switch between the two emissions:
+
+| emission | beep | what goes out | who can hear it |
+|---|---|---|---|
+| A1A, keyed carrier | one high beep (`0x04`) | an unmodulated carrier, on only while the key is down; no sub-tone | receivers in CW or SSB mode. An FM receiver opens its squelch and stays silent |
+| F2A, keyed tone ("MCW") | two beeps (`0x1A`) | an FM carrier held for the whole over, with a keyed 700 Hz tone; CTCSS / DCS as configured | any FM receiver, tone-squelched ones and repeaters included. A CW receiver hears a continuous carrier |
+
+The choice is kept across mode changes and CW off until the radio is switched off; after
+power-on it is the build's `CW_MCW` (A1A by default). The switch is refused, with the reject
+beep, while the radio is transmitting. That BACK hold does not step the mode, whichever key is
+released first, and A/B does not switch the band; A/B alone works as always. With CW off, BACK +
+A/B does nothing, as in Yaesu's firmware (which ignores a second key while one is down).
 
 ### Speed
 
@@ -290,7 +305,7 @@ the D/A converter); the next FM transmission carries it again.
   **Whether a real radio can be rewritten after a failed write is not something this can
   show**: that rests on the MCU's boot program being in ROM and selected by the program
   switch (Yaesu's manual, pages 17-22), which is not simulated.
-* `t_hooks.py` (CW off): the image differs from stock only in the mod's area and the ten hooks;
+* `t_hooks.py` (CW off): the image differs from stock only in the mod's area and the eleven hooks;
   boots to F1 00; 1000 tick interrupts per second with the firmware's handler run every fifth
   (its 1 s long-press timer still takes 1 s); receive with S-meter and audio; PTT transmits FM
   with the microphone tone; PMG and F MENU screens; power off and on; MAIN alone from a blank
@@ -314,11 +329,12 @@ the D/A converter); the next FM transmission carries it again.
 | `0x01068E` | `2A 4E EA 80` (`mov.b @0x4e:8,r2l` / `and.b #0x80,r2l`) | `jsr cw_ptt` | PTT scanner: the pin with CW off, the virtual PTT with CW on |
 | `0x010786` | `2A 4E EA 10` | `jsr cw_moni` | MONI scanner: "not pressed" in IAMBIC |
 | `0x010A0A` | `7E 4E 73 50` (`btst #5,@0x4e:8`) | `jsr cw_sql` | SQL scanner: "not pressed" in IAMBIC |
+| `0x012002` | `00 02 15 06` | address of `cw_key_ab` | VFO key table, entry 8 (A/B): the firmware's handler, except that the event of an A/B press already used with BACK is dropped |
 | `0x012006` | `00 02 35 68` | address of `cw_key_back` | VFO key table, entry 9 (BACK): a long press is noted, the mode steps on release (`cw_back`, from `cw_loop`) |
 | `0x037102` | `5E 00 35 D8` (`jsr @0x35d8`) | `jsr cw_txflush` | transmit start, the flush that sends the microphone gain and raises the power DAC: microphone muted first |
 
-`hooks.txt` is the authoritative list; `make` prints the bytes written. Size: **2510 bytes**
-(A1A build) or 2332 bytes (MCW build) at `0x80000`; 2299 bytes of the image differ from stock.
+`hooks.txt` is the authoritative list; `make` prints the bytes written. Size: **3006 bytes**
+at `0x80000` (both builds: they differ in one constant); 2750 bytes of the image differ from stock.
 
 ### Who does what
 
@@ -419,9 +435,11 @@ The firmware clears the mod's RAM at every start, so CW is off after power-on.
 | `FF7014`, `FF7015` | `cw_count`, `cw_sess` | counters for the tests: mode changes, sessions |
 | `FF7016`, `FF7018`, `FF701A` | `cw_ktim`, `cw_hang`, `cw_hcnt` | words: keyer timer, hang time, time since the last carrier (ms) |
 | `FF701C` | `cw_ticks` | long: interrupts since start |
-| `FF7020` | `cw_bk` | BACK hold: bit 0 down, bit 1 long press seen, bit 2 DIAL turned during it |
+| `FF7020` | `cw_bk` | BACK hold: bit 0 down, bit 1 long press seen, bit 2 used as a modifier (DIAL or A/B). A/B: bit 3 down, bit 4 acted on, bit 5 drop its next key event |
 | `FF7021` | `cw_dd` | signed: DIAL clicks with BACK down, not yet applied |
 | `FF7022` | `cw_wpm` | speed in WPM (0 until CW is first switched on) |
+| `FF7023` | `cw_em` | emission: 0 A1A, 1 F2A |
+| `FF7026` | `cw_abt` | word: tick count when A/B last changed (debounce, and the 300 ms in which its key event is dropped) |
 | `FF7024` | `cw_bkt` | word: tick count when BACK was last seen down (20 ms release debounce) |
 | `FF7100`-`FF71FF` | `cw_buf` | the key queue |
 
@@ -432,7 +450,7 @@ The firmware clears the mod's RAM at every start, so CW is off after power-on.
   first power-DAC flush rather than one loop pass after it.
 * **The LCD mark** is a blanked mode label. The value hooks.md suggested (`0x0E`) drew a red
   "DN"-style label when the firmware sent it; `0xFF` draws nothing and is used.
-* **MCW build keeps CTCSS / DCS** as configured (the A1A build stops them): the point of F2A is
+* **F2A keeps CTCSS / DCS** as configured (A1A stops them): the point of F2A is
   to be heard on FM receivers, tone-squelched ones included.
 * **Mode announcements** use beep `0x18` for OFF, not the BACK key's own single beep, so that all
   three are distinct by pattern and not only by pitch.

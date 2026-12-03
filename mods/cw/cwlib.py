@@ -38,7 +38,7 @@ class Rig:
 
     VARS = {"mode": 0, "vptt": 1, "state": 2, "out": 3, "onair": 4, "alive": 5, "div": 6, "dit": 7,
             "deb": 8, "kst": 0xB, "saved": 0x11, "tone": 0x12, "scr4": 0x13, "count": 0x14, "sess": 0x15,
-            "bk": 0x20, "dd": 0x21, "wpm": 0x22}
+            "bk": 0x20, "dd": 0x21, "wpm": 0x22, "em": 0x23}
 
     def __init__(self, image=IMAGE, nvram=None, log=True):
         self.r = cosim.Radio(nvram=open(NVRAM, "rb").read() if nvram is None else nvram, log=log, main_image=image)

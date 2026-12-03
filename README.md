@@ -510,8 +510,8 @@ It has been flashed to one real FT5DR, where its owner reports it works; nothing
 * **What it does.** Hold BACK for a second on the VFO screen and let go to cycle off, straight key, iambic paddle; with CW on, hold BACK and turn DIAL to set the keyer speed (5 to 50 WPM).
   The PTT line is the straight key (and the dit paddle); the DATA jack's receive line is the dah paddle; MONI and SQL double as paddles for bench use.
   The first closure starts a normal transmission through the firmware's own PTT handling, so band limits, busy-channel lockout and the time-out timer still apply; the mod then keys the carrier by gating the power-control DAC, with a 700 Hz sidetone, and drops back to receive after a hang time.
-  The default build sends an unmodulated keyed carrier (A1A); `CW_MCW=1` builds a tone-modulated FM variant (F2A) that any FM receiver can hear.
-* **How it is built.** About 2.5 KiB of H8SX assembly in erased flash plus ten hooks, assembled with the dev shell's binutils and applied to a copy of Yaesu's image by a patcher that refuses if the original bytes differ.
+  It sends an unmodulated keyed carrier (A1A) or, switched on the radio with BACK + A/B, a keyed tone on FM (F2A) that any FM receiver can hear.
+* **How it is built.** About 3 KiB of H8SX assembly in erased flash plus eleven hooks, assembled with the dev shell's binutils and applied to a copy of Yaesu's image by a patcher that refuses if the original bytes differ.
 * **How it is tested.** `nix develop -c make -C mods/cw test` builds both variants and runs them in the co-simulation: messages are keyed in, the transmitter's carrier envelope is recorded and decoded back to text, and element timing, sidetone, refusals (out of band, time-out, power-off mid-element) and the stock behaviour with CW off are all checked.
 * **Try it.** `nix develop -c make -C mods/cw && nix develop -c python3 system/web/server.py --cw`, hold BACK for a second and release it, then use the Morse key card (or `/`, `[`, `]` on the keyboard) and watch the decoded text.
 

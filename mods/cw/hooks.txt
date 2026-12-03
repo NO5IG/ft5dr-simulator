@@ -17,6 +17,8 @@
 0x010786  2A4EEA10  jsr:cw_moni
 # SQL scanner: "btst #5,@0x4e:8".
 0x010A0A  7E4E7350  jsr:cw_sql
+# Key table of the VFO screen (0x11FE2), entry 8 = A/B.  Was the handler 0x21506.
+0x012002  00021506  long:cw_key_ab
 # Key table of the VFO screen (0x11FE2), entry 9 = BACK.  Was the handler 0x23568.
 0x012006  00023568  long:cw_key_back
 # Transmit start: "jsr @0x35d8" after the microphone gain is set -> microphone muted first.
