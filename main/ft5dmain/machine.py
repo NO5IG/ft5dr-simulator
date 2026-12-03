@@ -56,9 +56,15 @@ TPU_TCNT = {base + 6: ch for ch, (base, _, _) in TPU.items()}
 
 def _reg_names():
     n = {INTCR: "INTCR", IER: "IER", IER + 1: "IER", ISR: "ISR", ISR + 1: "ISR", ISCRH: "ISCRH", ISCRL: "ISCRL",
-         TSTR: "TSTR", 0xFFFFBD: "TSYR", WDT_TCSR: "WDT.TCSR", WDT_TCNT: "WDT.TCNT", ADCSR: "ADCSR", ADCR: "ADCR",
+         TSTR: "TSTR", 0xFFFFBD: "TSYR", 0xFFFF68: "DADR0", 0xFFFF69: "DADR1", 0xFFFF6A: "DACR01",
+         WDT_TCSR: "WDT.TCSR", WDT_TCNT: "WDT.TCNT", ADCSR: "ADCSR", ADCR: "ADCR",
          0xFFFDC0: "MDCR", 0xFFFDC2: "SYSCR", 0xFFFDC4: "SCKCR", 0xFFFDC6: "SBYCR", MSTPCRA: "MSTPCRA",
          MSTPCRB: "MSTPCRB", MSTPCRC: "MSTPCRC", 0xFFFBCE: "SSIER", 0xFFFE70: "?FFFE70"}
+    for ch, base in ((0, 0xFFFF80), (1, 0xFFFF88), (2, 0xFFFF60), (3, 0xFFFE88), (4, 0xFFFE90),
+                     (5, 0xFFF600), (6, 0xFFF610)):
+        for i, r in enumerate(("SMR", "BRR", "SCR", "TDR", "SSR", "RDR", "SCMR", None, "SEMR")):
+            if r and (i < 7 or ch >= 5):
+                n[base + i] = f"SCI{ch}.{r}"
     for i in range(8):
         n[ADDRA + 2 * i] = "ADDR" + "ABCDEFGH"[i]
     for i in range(12):
@@ -315,6 +321,8 @@ class Machine:
     """
 
     def __init__(self, image=None, trace=False, nvram=None):
+        """image: firmware bytes (default: FT5D_MAIN_v1.21.bin).  nvram: a file to load the
+        EEPROM from and save it to, or its contents as bytes (b"" = blank)."""
         if image is None:
             image = open(FIRMWARE, "rb").read()
         self.read_hooks = {}               # addr -> callable() -> byte
@@ -384,6 +392,9 @@ class Machine:
         self.timers = {}                   # name -> next fire time
         self.tpu_sync = {}                 # channel -> time TCNT in memory was last brought up to date
         self.wdt_kick = False
+        self.wdt_overflows = 0
+        self.wdt_resets = False            # set True to let a watchdog overflow reset the CPU
+        self.irq_counts = collections.Counter()    # vector -> interrupts taken
         self.irq_pins = 0xFFFF             # IRQn pin levels (idle high)
         # Registers _tick_devices reads that the firmware writes without a
         # callback: step() skips the tick while they, and everything else it
@@ -440,10 +451,7 @@ class Machine:
     def _rb(self, a):
         hit = self._sci_at.get(a)
         if hit:
-            s, reg = hit
-            if reg == 5 and s.ssr & s.RDRF:
-                pass
-            return s.read(reg)
+            return hit[0].read(hit[1])
         h = self.read_hooks.get(a)
         if h:
             return h()
@@ -541,7 +549,7 @@ class Machine:
             last = now
         tcnt = (io[base + 6] << 8) | io[base + 7]
         tgra = (io[base + 8] << 8) | io[base + 9]
-        clear_a = (io[base] >> 5) & 3 == 1 or ((io[base] >> 5) & 7 == 1)
+        clear_a = (io[base] >> 5) & 7 == 1             # TCR.CCLR: TCNT cleared by compare match A
         period = (tgra + 1) if clear_a else 0x10000
         to_match = (tgra - tcnt) % period + 1           # counts until the match is signalled
         n = int((now - last) * rate + 1e-9)
@@ -593,9 +601,6 @@ class Machine:
         isr = (self.io[ISR] << 8) | self.io[ISR + 1]
         for n in range(16):
             self.irq.level(64 + n, bool(isr >> n & 1 and ier >> n & 1))
-
-    wdt_overflows = 0
-    wdt_resets = False                     # set True to let a watchdog overflow reset the CPU
 
     def reset(self):
         self.cpu.reset()
@@ -691,8 +696,6 @@ class Machine:
                         self.irq.pending.discard(vec)
                 elif not (144 <= vec < 164 or 220 <= vec < 228):
                     self.irq.pending.discard(vec)      # SCI requests are levels; the rest are one-shot
-
-    irq_counts = collections.Counter()
 
     def save_nvram(self):
         if self.nvram_path:
