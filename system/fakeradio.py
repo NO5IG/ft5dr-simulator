@@ -111,6 +111,9 @@ class FakeRadio:
             self._boot()
         self._say(f"battery {'fitted' if on else 'removed'}")
 
+    def erase_settings(self):
+        self._say("settings erased")
+
     def reset(self):
         self._boot()
         self._say("reset")

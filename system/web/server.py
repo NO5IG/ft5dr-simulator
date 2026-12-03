@@ -102,6 +102,11 @@ class RadioAPI(Protocol):
         """Fit (True) or remove (False) the battery pack.  This is the supply,
         not the Power switch: switching on and off is key("POWER", ...)."""
 
+    def erase_settings(self) -> None:
+        """Optional.  Blank the settings memory (EEPROM), as it is in a radio that has never
+        been switched on; the server follows with reset() and a power-on, and the firmware
+        then writes its defaults and asks for the call sign."""
+
     def reset(self) -> None:
         """Battery out and in again: every CPU restarts, with no key down.  The
         server then presses keys and holds "POWER" for a power-on combination."""
@@ -338,6 +343,7 @@ class Sim(threading.Thread):
         {"type": "battery", "on": bool}                fit or remove the battery pack
         {"type": "reset"}                              battery out and in; the radio is left as the firmware leaves it
         {"type": "boot", "keys": [K, ...], "hold": s}  reset, then hold those keys and POWER for `hold` seconds
+        {"type": "erase"}                              blank the settings memory, then power on: a new radio (call sign prompt)
         {"type": "sd", "path": DIR} / {"type": "sd", "action": "eject"}
         {"type": "serial", "text": "..."}              send a line to the DATA terminal
         """
@@ -387,6 +393,13 @@ class Sim(threading.Thread):
             self.battery = bool(a["on"])
             r.power(self.battery)
             self.say("battery " + ("fitted" if self.battery else "removed"))
+        elif kind == "erase":
+            if not hasattr(r, "erase_settings"):
+                self.say("this radio cannot erase its settings memory")
+                return
+            r.erase_settings()
+            self.say("settings memory erased")
+            self.apply({"type": "boot", "keys": []})
         elif kind in ("reset", "boot"):
             for name in list(self.down):
                 r.key(name, False)

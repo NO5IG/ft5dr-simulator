@@ -206,6 +206,7 @@ meter { width: 110px; height: 10px; }
       <div class="row">
         <button id="battery">Remove battery</button>
         <button id="reset" title="Battery out and in again">Reset</button>
+        <button id="erase" title="Blank the settings memory and switch on: the radio starts as new, at the call sign prompt">Erase memory (new radio)</button>
       </div>
       <div class="row">
         <select id="combo" aria-label="Keys held while switching on">
@@ -455,6 +456,10 @@ document.querySelectorAll(".nudge").forEach((n) => n.addEventListener("click", (
 let battery = true;
 $("battery").onclick = () => send({type: "battery", on: !battery});
 $("reset").onclick = () => send({type: "reset"});
+$("erase").onclick = () => {
+  if (confirm("Erase the radio's settings memory? Call sign, memories and every setting are lost; the radio starts at the call sign prompt."))
+    send({type: "erase"});
+};
 $("boot").onclick = () => send({type: "boot", keys: $("combo").value ? $("combo").value.split(",") : []});
 
 // ---- signal generators and antennas -----------------------------------------
