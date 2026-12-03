@@ -48,3 +48,27 @@ What that settles:
 
 Nothing beyond the programming-unit inquiry was sent: no bit-rate selection, no `40`. The radio
 was not erased.
+
+## 2026-12-03: MAIN, first write (the CW image)
+
+Same radio and set-up, after a power cycle of the boot program. Image:
+`mods/cw/build/FT5D_MAIN_v1.21_cw.bin`, SHA-256 `0bb26c7aa9f6e06c…`.
+`ft5d-flash.mjs write --main … --verbose` through `usb-bridge.py`:
+
+    start: 55  ->  e6
+    supported device inquiry: 20  ->  30 0f 01 0d 34 43 30 31 52 35 46 36 31 36 35 38 52 b2
+    device selection: 10 04 34 43 30 31 14  ->  06
+    clock mode inquiry: 21  ->  31 03 02 00 01 c9
+    clock mode selection: 11 01 01 ed  ->  06
+    programming unit inquiry: 27  ->  37 02 04 00 c3
+    new bit rate selection: 3f 07 04 80 06 40 02 01 01 ec  ->  06
+    bit rate confirmation: 06  ->  06
+    transition to programming state (erase): 40  ->  06
+    user MAT programming selection: 43  ->  06
+    (506 programming commands of 1030 bytes, each answered 06)
+    end of programming: 50 ff ff ff ff b4  ->  06
+    sum check: 4b  ->  5b 04 0a a3 c0 14 20
+
+The boot program's sum over the flash, `0x0AA3C014`, equals the byte sum of the image: every
+step of the write path worked on hardware as read from Yaesu's updater, including the erase,
+1024-byte pages with blank pages skipped, and the sum check.
