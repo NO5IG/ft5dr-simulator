@@ -298,6 +298,25 @@ static struct i2c_bus i2c_ee = { 1, 1, 1, .rx = ee_rx, .next = ee_next, .stop = 
 static struct i2c_bus i2c_dev = { 1, 1, 1, .rx = dev_rx, .next = dev_next };
 
 void h8_ph_set_ext (unsigned v) { h8_ph_ext = v; }
+
+/* Power-on reset of the built-in devices: both I2C buses idle, the device at
+   0x30 back to all-zero registers.  The EEPROM keeps its contents.  */
+void h8_dev_reset (void)
+{
+  struct i2c_bus *b[2] = { &i2c_ee, &i2c_dev };
+  for (int k = 0; k < 2; k++)
+    {
+      b[k]->scl = b[k]->sda = b[k]->out = 1;
+      b[k]->active = b[k]->tx = b[k]->turn = b[k]->bit = b[k]->acked = b[k]->n = 0;
+      b[k]->shift = b[k]->data = 0;
+    }
+  ee.addr = ee.addr0 = 0; ee.nwr = 0;
+  memset (h8_i2cdev_reg, 0, sizeof h8_i2cdev_reg);
+  i2cdev_ptr = 0;
+  h8_ph_old = 0;
+  stop_request = 0;
+  h8_halt_reason = 0;
+}
 void h8_ph_set_pass (unsigned v) { h8_ph_pass = v; }
 
 void h8_dev_write (unsigned addr, unsigned v)

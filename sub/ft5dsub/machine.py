@@ -77,6 +77,14 @@ class SCI:
         self.tend = True
         self._rx_sched = False
 
+    def reset(self):
+        """As after a chip reset; bytes in flight are lost.  on_tx and the log stay."""
+        self.rxq.clear()
+        self.rdr = 0
+        self.rdrf = self.orer = False
+        self.tdre = self.tend = True
+        self._rx_sched = False
+
     def baud(self):
         io = self.m.io
         n = io.get(self.base, 0) & 3
@@ -178,6 +186,7 @@ class Machine:
         self.insns = 0
         self.stopped = None
         self.waiting = False
+        self.held = False                        # reset pin asserted / no supply: time passes, nothing runs
         self.irq_counts = collections.Counter()
         self._pending = set()
         self._vectors = {}                       # (table, source) -> vector
@@ -214,6 +223,38 @@ class Machine:
         self.sdhi._sync()
         self._adc_busy = [False, False]
         self.adc_scans = [0, 0]
+
+    def reset(self):
+        """Power-on reset (the battery was out): the firmware starts from its reset vector with
+        the on-chip registers, the internal RAM, the LCD module and the card interface as after
+        construction.  Kept: an inserted SD card, the hooks (on_tx, on_port, adc_source, the
+        LCD's on_update) and the clock (`insns` goes on counting)."""
+        self.io.clear()
+        self._pending.clear()
+        self._vectors.clear()
+        self._events.clear()
+        self._timer_state.clear()
+        self.waiting = False
+        self.stopped = None
+        for lo in range(0, 0x80000, 0x10000):    # internal RAM
+            self.cpu.poke(lo, bytes(0x10000))
+        for a in self._mirrored:
+            self.cpu.poke(a, b"\0")
+        self.cpu.reset()
+        on_update = self.lcd.on_update
+        self.lcd.__init__()
+        self.lcd.on_update = on_update
+        self._exdmac_busy = False
+        for s in self.sci.values():
+            s.reset()
+        self._touch = None
+        self._adc_busy = [False, False]
+        card, trace = self.sdhi.card, self.sdhi.trace
+        self.sdhi.__init__(self, trace)
+        if card is not None:
+            card.rca, card.app, card.state = 0, False, 0
+            self.sdhi.card = card
+        self.sdhi._sync()
 
     # ---- time and events ----------------------------------------------
     @property
@@ -613,6 +654,9 @@ class Machine:
     # ---- running ------------------------------------------------------
     def step(self, n=20000, chunk=200):
         """Run up to n instructions (less if an event is due sooner)."""
+        if self.held:
+            self.insns += n
+            return
         ev = self._events
         if ev:
             n = max(chunk, min(n, ev[0][0] - self.insns))

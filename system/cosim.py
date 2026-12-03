@@ -16,16 +16,17 @@ from ft5dmain.machine import Machine as Main          # noqa: E402
 from ft5dsub.machine import Machine as Sub            # noqa: E402
 from ft5dmain.board import Board                      # noqa: E402
 
-# Front-panel name -> MAIN input (ft5dmain.board).  Found by pressing each
-# input with both firmwares running and watching the screen; "?" marks the
-# ones not yet confirmed that way.
+# Front-panel name -> MAIN input (ft5dmain.board).  Each was found by pressing the input on the
+# VFO screen with both firmwares running and comparing the LCD with the manual's description
+# (main/README.md, "Keys", has the observations).
 KEYMAP = {
-    "F_MENU": "PD6",
-    "A_B": "PD0", "BAND": "PD1", "GM_X": "PD2", "V_M": "PD3", "PMG": "PD4", "BACK": "PD5",   # ?
-    "PTT": "PF7",
-    "MONI": "PF5", "SQL": "PF4",                                                            # ?
+    "F_MENU": "PD6", "A_B": "PD5", "BAND": "PD4", "GM_X": "PD3", "V_M": "PD2", "PMG": "PD1", "BACK": "PD0",
+    "PTT": "PF7", "MONI": "PF4", "SQL": "PF5",
 }
-KNOBMAP = {"DIAL": ("dial", 1), "VOL": ("knob2", 1)}                                          # ? direction
+# Knob -> (encoder in ft5dmain.board, sign).  Measured on the VFO screen: positive board steps
+# lower the frequency / the volume, so clockwise (positive clicks here = up) is the other way.
+# That clockwise is "up" on the real knobs is the manual's convention, not something measured.
+KNOBMAP = {"DIAL": ("dial", -1), "VOL": ("vol", -1)}
 
 SLICE = 50e-6          # seconds of virtual time each CPU runs before the other catches up
 
@@ -63,6 +64,8 @@ class Radio:
         self.signals = []
         self.antenna = {"A": 0.0, "B": 0.0}
         self.battery = True
+        import peripherals                       # SD card, GPS receiver, Bluetooth module
+        self.peripherals = peripherals.attach_all(self, sd_dir=None, gps=True)
 
     def _m2s(self, b):
         if self.log is not None:
@@ -91,9 +94,6 @@ class Radio:
     def step(self, seconds):
         end = self.now + seconds
         main, sub = self.main, self.sub
-        if not self.battery:
-            self.now = end
-            return None
         while self.now < end:
             self.now += SLICE
             if self._edges:
@@ -132,18 +132,53 @@ class Radio:
         self._edges += [(name, sign if clicks > 0 else -sign)] * abs(clicks)
 
     def power(self, on):
-        self.battery = bool(on)
+        """Fit or remove the battery pack.  Without it both CPUs are held (time still passes);
+        fitting it again starts both from reset.  The EEPROM keeps its contents."""
+        on = bool(on)
+        if on and not self.battery:
+            self.battery = True
+            self.reset()
+        elif not on and self.battery:
+            self.battery = False
+            self.main.save_nvram()
+            self.main.held = self.sub.held = True
+            self._edges.clear()
+            cb = self.sub.lcd.on_update
+            self.sub.lcd.__init__()              # dark panel
+            self.sub.lcd.on_update = cb
+            self.board.reset()
 
     def reset(self):
-        # TODO: restart both CPUs; for now the processors only start once per process.
-        self.battery = True
+        """Battery out and in again: both CPUs restart from their reset vectors with cleared RAM
+        and on-chip registers; the EEPROM, the SD card and the clock are kept.  No key is down."""
+        main, sub = self.main, self.sub
+        main.save_nvram()
+        for name in KEYMAP.values():
+            self.board.key(name, False)
+        main.power_key(False)
+        self._edges.clear()
+        main.reset()
+        self.board.reset()
+        sub.reset()
+        self.peripherals.rebind(sub)
+        main.held = sub.held = not self.battery
 
     # ---- outputs ------------------------------------------------------
     def lcd_rgb(self):
         return self.sub.lcd.rgb().tobytes()
 
+    _LED_RGB = ((255, 40, 30), (40, 230, 90), (40, 110, 255))        # red, green, blue element lit
+
     def leds(self):
-        return {"BUSY_A": (0, 0, 0), "BUSY_B": (0, 0, 0), "STROBE": (0, 0, 0)}
+        """The TX/BUSY indicators and the white LED, from the lines MAIN drives
+        (ft5dmain.board.Board.leds)."""
+        lit = self.board.leds() if self.battery and self.board.power_hold else {}
+        out = {"STROBE": (255, 255, 255) if lit.get("LIGHT") else (0, 0, 0)}
+        for band in "AB":
+            on = lit.get(band, (False, False, False))
+            out["BUSY_" + band] = tuple(min(255, sum(c[i] for c, f in zip(self._LED_RGB, on) if f))
+                                        for i in range(3))
+        return out
 
     def audio_out(self, n):
         k = min(n, int((self.now - self._audio_t) * self.AUDIO_RATE))
@@ -163,8 +198,13 @@ class Radio:
         return {"tx": False}
 
     def status(self):
-        return {"on": bool(self.board.power_hold) and self.battery,
-                "backlight": 1.0 if self.sub.lcd.display_on else 0.0,
+        on = bool(self.board.power_hold) and self.battery
+        return {"on": on,
+                # LCD lamp level MAIN sets on its DAC (full = brightness 6); dark while the
+                # panel is off.  The page dims the picture by it.
+                "backlight": self.board.backlight() if on and self.sub.lcd.display_on else 0.0,
+                "battery": self.battery,
+                "peripherals": self.peripherals.status(),
                 "note": "real MAIN and SUB firmware; RF and audio not connected yet"}
 
     def serial_out(self):
@@ -175,7 +215,7 @@ class Radio:
         self.main.sci[4].feed(bytes(data))
 
     def insert_sd(self, path):
-        pass
+        self.peripherals.insert_sd(path)
 
 
 def frames(log):

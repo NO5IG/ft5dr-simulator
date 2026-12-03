@@ -126,6 +126,14 @@ class SCI:
         self.tx_wire = collections.deque()      # (time the byte is complete on the wire, byte)
         self.overruns = 0
 
+    def reset(self):
+        """Registers as after a chip reset; bytes in flight are lost.  Hooks and logs stay."""
+        self.r = bytearray(16)
+        self.ssr = self.TDRE | self.TEND
+        self.rx.clear()
+        self.tx_wire.clear()
+        self.tx_ready_at = self.rx_ready_at = 0.0
+
     def baud(self):
         if self.r[0] & 0x80:                    # clocked synchronous
             return PCLK / (4 * (4 ** (self.r[0] & 3)) * (self.r[1] + 1))
@@ -361,7 +369,12 @@ class Machine:
             self.cpu.hook(a, a + 2)
         # Ports: pin reads go through _rb so that input pins show `pins`.
         self.pins = {name: 0xFF for name in PORTS}
-        self.pins["F"] = 0xBF              # PF6: POWER switch, high while pressed
+        # PF6: POWER switch, high while pressed.  PF2: version strap, read once at the first start
+        # (0xE924, stored in FF8011 / EEPROM 0x23): low = normal transmit limits (table 0xFB10),
+        # high = 140-174 / 420-470 MHz transmit (table 0x100D4).  Taken to be fitted (low) on a
+        # stock radio.  PF7: PTT, high while pressed (the scanner at 0x1068E waits for low, then
+        # reports key 0x17 when the pin goes high and 0x18 when it returns low).
+        self.pins["F"] = 0x3B
         self._port_at = {port: name for name, (port, dr, ddr) in PORTS.items()}
         self._dr_at = {dr: name for name, (port, dr, ddr) in PORTS.items()}
         for name, (port, dr, ddr) in PORTS.items():
@@ -376,7 +389,7 @@ class Machine:
         self.analog = self.cpu.analog()
         for i in range(8):
             self.analog[i] = 0x8000
-        self.set_battery(7.4)
+        self.set_battery(8.0)
         self.nvram = self.cpu.i2cmem()
         ctypes.memset(self.nvram, 0xFF, NVRAM_SIZE)
         # `nvram` is a file to load (and save to), or the contents themselves as
@@ -603,10 +616,30 @@ class Machine:
             self.irq.level(64 + n, bool(isr >> n & 1 and ier >> n & 1))
 
     def reset(self):
+        """Power-on reset (the battery was out): CPU registers, RAM and the on-chip registers
+        are as after construction, the firmware starts from its reset vector.  Kept: the EEPROM,
+        the levels on the input pins and analog inputs, every hook, and the clock (`insns`
+        goes on counting, so `now` stays in step with whatever else shares the time base)."""
+        io = self.io
+        old = {name: io[PORTS[name][1]] for name in self.port_hooks}
+        ctypes.memset(ctypes.byref(self.cpu.mem, 0xFEE000), 0, 0x1000000 - 0xFEE000)
+        self.cpu.lib.h8_dev_reset()
         self.cpu.reset()
-        self.sleeping = False
+        for s in self.sci.values():
+            s.reset()
+        self.dmac.transfers = [0, 0, 0, 0]
         self.irq.pending.clear()
+        self.timers.clear()
+        self.tpu_sync.clear()
+        self.wdt_kick = False
+        self.sleeping = False
+        self.stopped = None
         self._dirty = True
+        self._due = 0.0
+        self.cpu.watch_sync()
+        for name, v in old.items():                    # the output latches all went to 0
+            if v:
+                self.port_hooks[name](v, 0)
 
     def power_key(self, down):
         """The POWER switch.  Inferred from the firmware: pressing it pulls
@@ -618,10 +651,11 @@ class Machine:
         self.irq_pin(3, not down)
 
     def set_battery(self, volts):
-        """Supply voltage on AN0.  The firmware turns the 8-bit reading into tenths of a volt
-        with x 0x1AE6 / 65536 (0x348E), so one count is 0.105 V; 10.0 V and up is treated
-        differently (0x34AA), presumably as external power."""
-        self.analog[0] = min(255, max(0, round(volts / 0.10507))) << 8
+        """Supply voltage on AN0.  Measured on the mono-band screen, which prints the voltage:
+        counts 48, 96, 108, 128, 160, 200 read "Dry 3.3V", "Lit 6.6V", "Lit 7.4V", "Lit 8.8V",
+        "Ext 11.0V", "Ext 13.7V", so one count is 0.06875 V (the firmware scales the reading
+        with x 0x1AE6 / 65536 at 0x348E before converting it to BCD)."""
+        self.analog[0] = min(255, max(0, round(volts / 0.06875))) << 8
 
     def _irq_sense(self, n):
         """ISCR sense field of IRQn: 0 low level, 1 falling, 2 rising, 3 both edges."""

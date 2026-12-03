@@ -30,6 +30,7 @@ class SDCard:
         self.app = False
         self.state = 0
         self.reads = self.writes = 0
+        self.on_write = None                # callable(): a block was written (system/peripherals.py syncs on it)
 
     def _csd(self):
         c_size = self.blocks // 1024 - 1
@@ -105,6 +106,8 @@ class SDCard:
         self.writes += 1
         if lba < self.blocks and self.writable:
             self.image[lba * 512:lba * 512 + 512] = data
+            if self.on_write:
+                self.on_write()
 
 
 class SDHI:
