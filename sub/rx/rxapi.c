@@ -33,12 +33,14 @@ void rx_init (rx_io_read_fn rd, rx_io_write_fn wr)
 }
 
 void rx_load (unsigned addr, const unsigned char *data, int n) { mem_put_blk (addr, (void *) data, n); reset_decoder (); }
+/* Store bytes without touching the decode cache state (for data, not code).  */
+void rx_poke (unsigned addr, const unsigned char *data, int n) { mem_put_blk (addr, (void *) data, n); }
 void rx_peek (unsigned addr, unsigned char *out, int n) { mem_get_blk (addr, out, n); }
 void rx_set_io_hook (unsigned lo, unsigned hi, int on)
 {
   unsigned a;
   for (a = lo; a < hi; a++)
-    if (a - 0x80000u < 0x80000u) rx_io_hook[a - 0x80000u] = on;
+    if (a - 0x80000u < 0x80000u) rx_io_hook[a - 0x80000u] = on == 1 ? 3 : on;   /* 1 = both, 2 = writes only, 0 = none */
 }
 
 void rx_reset (void)

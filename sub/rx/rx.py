@@ -32,9 +32,20 @@ class RX:
         self.lib.rx_peek(ctypes.c_uint(addr), buf, n)
         return bytes(buf)
 
+    def poke(self, addr, data):
+        """Write data bytes to memory (no callbacks)."""
+        data = bytes(data)
+        self.lib.rx_poke(ctypes.c_uint(addr), data, len(data))
+
     def hook(self, lo, hi=None, on=True):
-        """Route accesses in [lo, hi) of the I/O area 0x80000-0xFFFFF to the callbacks."""
+        """Route accesses in [lo, hi) of the I/O area 0x80000-0xFFFFF to the callbacks.
+        on=2 hooks writes only: reads then come straight from memory (see poke)."""
         self.lib.rx_set_io_hook(ctypes.c_uint(lo), ctypes.c_uint(hi if hi is not None else lo + 1), int(on))
+
+    def hook_ext(self, lo, hi):
+        """Also route accesses in [lo, hi) (anywhere in the address space) to the callbacks."""
+        ctypes.c_uint.in_dll(self.lib, "rx_ext_lo").value = lo
+        ctypes.c_uint.in_dll(self.lib, "rx_ext_hi").value = hi
 
     def watch(self, lo, hi=None):
         """Record writes touching RAM range [lo, hi] (debug aid); see watch_hits()."""

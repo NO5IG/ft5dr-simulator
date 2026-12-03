@@ -21,7 +21,14 @@ unsigned char rx_io_hook[0x80000];           /* per-address flags for 0x80000-0x
 
 unsigned long rx_io_count;                  /* callbacks made so far */
 unsigned long rx_mem_changes;               /* stores that changed a byte of memory */
-#define IS_IO(a) ((unsigned) (a) - 0x80000u < 0x80000u && rx_io_hook[(unsigned) (a) - 0x80000u] && ++rx_io_count)
+/* A second hooked range [rx_ext_lo, rx_ext_hi) for a device on the external bus (FT5DR: the LCD
+   controller in the CS2 area).  Empty by default.  */
+unsigned rx_ext_lo = 1, rx_ext_hi = 0;
+/* rx_io_hook flags: bit 0 = reads call back, bit 1 = writes call back.  A register hooked for
+   writes only is read straight from memory, which the machine model keeps up to date (rx_poke);
+   that keeps status registers the firmware polls in tight loops out of the callback path.  */
+#define IS_IO(a, bit) (((unsigned) (a) - 0x80000u < 0x80000u && (rx_io_hook[(unsigned) (a) - 0x80000u] & (bit)) && ++rx_io_count) \
+                       || ((unsigned) (a) >= rx_ext_lo && (unsigned) (a) < rx_ext_hi && ++rx_io_count))
 
 void init_mem (void)
 {
@@ -64,7 +71,7 @@ static inline unsigned rd (unsigned a, int n)
 {
   unsigned v = 0;
   int i;
-  if (IS_IO (a))
+  if (IS_IO (a, 1))
     return rx_io_read (a, n);
   for (i = 0; i < n; i++)
     v |= (unsigned) *rx_mem_ptr (a + i, MPA_READING) << (8 * i);
@@ -84,7 +91,7 @@ static inline void wr (unsigned a, int n, unsigned v)
       struct rx_watch_hit *h = &rx_watch_log[rx_watch_count++ & 255];
       h->where = regs.r_pc; h->addr = a; h->size = n; h->value = v;
     }
-  if (IS_IO (a))
+  if (IS_IO (a, 2))
     { rx_io_write (a, n, v); return; }
   for (i = 0; i < n; i++)
     {
