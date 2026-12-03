@@ -76,3 +76,8 @@ step of the write path worked on hardware as read from Yaesu's updater, includin
 Afterwards (switch back to the centre, power on), as reported by the radio's owner: the radio
 starts; **it did not perform an All Reset** and kept its settings; it behaves normally with CW
 off; the CW modes work. No measurements were taken.
+
+Tried on the radio by its owner, all reported working: STRAIGHT mode keyed with PTT; IAMBIC
+mode with MONI (dit) and SQL (dah); BACK held + DIAL changing the paddle speed; the sidetone
+is audible from the speaker while keying. Not yet done: listening on a second receiver, any
+measurement, any external key or paddle.

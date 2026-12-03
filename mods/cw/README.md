@@ -2,7 +2,8 @@
 
 > **Flashed to one real FT5DR, not measured.** On 2026-12-03 this image was written to a USA
 > FT5DR with the [flasher](../../flasher/README.md). The owner reports that the radio starts,
-> did not reset its settings, behaves normally with CW off, and that the CW modes work. That is
+> did not reset its settings, behaves normally with CW off, and that straight keying on PTT,
+> iambic keying on MONI / SQL, the BACK + DIAL speed control and the sidetone all work. That is
 > one radio and an operator's impression: no timing, spectrum, key-click, power or temperature
 > measurement has been made on hardware, and no external key or paddle has been wired.
 > Everything else below was built and measured in this project's simulator, which runs the real
