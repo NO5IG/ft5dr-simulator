@@ -190,7 +190,7 @@ class Radio:
         if on and not self.battery:
             self.battery = True
             if getattr(self, "_boot", None) is not None:
-                self._boot.__init__(self._boot.flash)        # the boot program starts; no firmware runs
+                self._boot.connect()                         # the boot program starts; no firmware runs
                 return
             self.reset()
         elif not on and self.battery:
@@ -231,27 +231,33 @@ class Radio:
     def program_switch(self, position):
         """The three-position program switch behind the DATA jack cover: "NORMAL", or "MAIN" /
         "SUB" for a firmware update.  Moving it takes the battery out first, as the update
-        manual has it; power(True) afterwards starts the firmware (NORMAL) or the MCU's boot
-        program (MAIN), which `boot_device()` returns.
+        manual has it; power(True) afterwards starts the firmware (NORMAL) or the chosen MCU's
+        boot program, which `boot_device()` returns.
 
-        In the MAIN position neither firmware runs: MAIN's CPU is in its boot ROM, modelled
-        by bootrom.H8Boot working on a copy of the program flash; moving the switch back to
-        NORMAL leaves the flash as the boot program left it (flash_main).  What the SUB CPU
-        does meanwhile on a real radio is not known; here it is held.  "SUB" is not modelled."""
-        if position not in ("NORMAL", "MAIN"):
-            raise ValueError(f"program switch position {position!r} is not modelled")
+        In the MAIN and SUB positions neither firmware runs here: the chosen CPU is in its boot
+        ROM, modelled by bootrom.H8Boot / bootrom.RXBoot working on a copy of that CPU's program
+        flash, and moving the switch back to NORMAL leaves the flash as the boot program left
+        it.  What the other CPU does meanwhile on a real radio is not known; here it is held."""
+        if position not in ("NORMAL", "MAIN", "SUB"):
+            raise ValueError(f"program switch position {position!r}")
+        import hashlib
+        import bootrom
         self.power(False)
-        boot = getattr(self, "_boot", None)
-        if boot is not None and position != "MAIN":
+        boot, was = getattr(self, "_boot", None), getattr(self, "switch", "NORMAL")
+        if boot is not None and position != was:
             image = bytes(boot.flash)
-            self._boot = None
-            if image != bytes(self.main.cpu.mem[0:0x100000]):
+            self._boot = boot = None
+            label = f"written in boot mode (sha256 {hashlib.sha256(image).hexdigest()[:16]})"
+            if was == "MAIN" and image != bytes(self.main.cpu.mem[0:0x100000]):
                 self.flash_main(image)
-                import hashlib
-                self.firmware["main"] = f"written in boot mode (sha256 {hashlib.sha256(image).hexdigest()[:16]})"
-        elif boot is None and position == "MAIN":
-            import bootrom
+                self.firmware["main"] = label
+            elif was == "SUB" and image != self.sub.cpu.peek(bootrom.RXBoot.BASE, bootrom.RXBoot.SIZE):
+                self.sub.cpu.load(bootrom.RXBoot.BASE, image)
+                self.firmware["sub"] = label
+        if boot is None and position == "MAIN":
             self._boot = bootrom.H8Boot(bytes(self.main.cpu.mem[0:0x100000]))
+        elif boot is None and position == "SUB":
+            self._boot = bootrom.RXBoot(self.sub.cpu.peek(bootrom.RXBoot.BASE, bootrom.RXBoot.SIZE))
         self.switch = position
 
     def boot_device(self):

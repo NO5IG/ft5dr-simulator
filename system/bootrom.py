@@ -7,6 +7,9 @@ behavioural models written from Renesas' description of the protocol, not emulat
   H8Boot   MAIN (H8SX/1668R group): "standard serial communication interface specifications
            for boot mode", H8SX/1668R hardware manual section 25.13, as summarised in
            docs/flasher/protocol-main.md.
+  RXBoot   SUB (RX64M class): no Renesas document was used; the model follows what Yaesu's
+           updater sends and accepts (docs/flasher/protocol-sub.md) and a third-party
+           programmer's description of the same protocol.
 
 A model takes the bytes the host sends (feed) and returns the bytes the device answers; `flash`
 is the program flash it works on.  `serve` puts a model behind a TCP port, a byte pipe in each
@@ -192,12 +195,13 @@ class H8Boot:
             return 1, self._reply(0x5F, bytes(self.status))
         return 1, bytes([0x80, c])
 
-    def connect(self):
-        """A new USB connection: the conversation starts over, the flash stays as it is."""
+    def connect(self, power_on=True):
+        """Power applied (the boot program starts over), or just a new USB connection (it does
+        not: the programming state is only left by a reset).  The flash stays as it is."""
         self.buf.clear()
-        if self.state != "program":              # leaving the programming state needs a reset
+        if power_on or self.state != "program":
             self.state = "sync"
-            self.device = self.clock = False
+            self.device = self.clock = self.selected = False
 
 
 def serve(model, port=0, host="127.0.0.1", drop_after=None):
@@ -216,7 +220,7 @@ def serve(model, port=0, host="127.0.0.1", drop_after=None):
                 conn, _ = srv.accept()
             except OSError:
                 return
-            model.connect()
+            model.connect(power_on=False)
             with conn:
                 while True:
                     try:
@@ -242,3 +246,135 @@ def serve(model, port=0, host="127.0.0.1", drop_after=None):
     t = threading.Thread(target=loop, daemon=True)
     t.start()
     return srv, t
+
+
+class RXBoot:
+    """Boot mode of an RX64M-class MCU as Yaesu's SUB updater uses it (docs/flasher/protocol-sub.md):
+    framed packets, command 01 LN CMD data SUM 03, data 81 LN CMD data SUM 03|17, status
+    81 00 01 RES SUM 03, error 81 00 02 RES|80 ERR SUM 03.
+
+    For the inquiries 38, 32 and 4D the model answers with a status packet, waits for the host to
+    send it back, and then sends the data packet: the order the updater's handlers and an
+    independent programmer both expect.  What "50 00" erases and what "4D 00" sums on a real chip
+    are inferred from the updater; here: the whole code flash."""
+
+    BASE, SIZE = 0xFFC00000, 0x400000
+    TYPE = bytes.fromhex("3a00000000000000")     # PLACEHOLDER device type code
+    OSA, OSI, CPA, CPI = 24_000_000, 8_000_000, 120_000_000, 8_000_000     # PLACEHOLDER limits
+
+    def __init__(self, flash=None):
+        self.flash = bytearray(flash if flash is not None else b"\xff" * self.SIZE)
+        assert len(self.flash) == self.SIZE
+        self.connect()
+        self.erased = False
+        self.pages = 0
+        self.log = []
+
+    def connect(self, power_on=True):
+        self.buf = bytearray()
+        self.started = False
+        self.step = 0                            # 0 nothing, 1 type read, 2 endian, 3 frequency, 4 synchronised
+        self.pending = None                      # (status packet to be echoed, data packet to send then)
+        self.wr = None                           # next write address while a write range is open
+
+    @staticmethod
+    def _pkt(res, data=b"", last=0x03):
+        body = (1 + len(data)).to_bytes(2, "big") + bytes([res]) + bytes(data)
+        return b"\x81" + body + bytes([_sum(body), last])
+
+    def _error(self, cmd, code):
+        return self._pkt(cmd | 0x80, bytes([code]))
+
+    def _data_after_echo(self, cmd, data):
+        status = self._pkt(cmd)
+        self.pending = (status, self._pkt(cmd, data))
+        return status
+
+    def feed(self, data):
+        self.buf += bytes(data)
+        out = bytearray()
+        while self.buf:
+            if not self.started:
+                c = self.buf.pop(0)
+                if c == 0x55:
+                    self.started = True
+                    out += b"\xc1"
+                continue
+            if len(self.buf) < 3:
+                break
+            ln = int.from_bytes(self.buf[1:3], "big")
+            if self.buf[0] not in (0x01, 0x81) or not 1 <= ln <= 0x401:
+                self.buf.clear()
+                out += self._error(0x00, 0xC1)
+                break
+            if len(self.buf) < ln + 5:
+                break
+            pkt = bytes(self.buf[:ln + 5])
+            del self.buf[:ln + 5]
+            reply = self._packet(pkt, ln)
+            self.log.append((pkt[3], reply))
+            out += reply
+        return bytes(out)
+
+    def _packet(self, pkt, ln):
+        first, cmd, data, last = pkt[0], pkt[3], pkt[4:3 + ln], pkt[-1]
+        if self.pending is not None:             # the host returns our status packet; then the data
+            status, then = self.pending
+            self.pending = None
+            return then if pkt == status else self._error(cmd, 0xC3)
+        if sum(pkt[1:4 + ln]) & 0xFF:
+            return self._error(cmd, 0xC2)
+        if last not in (0x03, 0x17):
+            return self._error(cmd, 0xC1)
+        if first == 0x81:                        # a data packet: only inside a write
+            if cmd != 0x13 or self.wr is None:
+                return self._error(cmd, 0xC3)
+            off = self.wr - self.BASE
+            if off + len(data) > self.SIZE:
+                return self._error(cmd, 0xD0)
+            for i, v in enumerate(data):
+                self.flash[off + i] &= v
+            self.wr += len(data)
+            self.pages += 1
+            if last == 0x03:
+                self.wr = None
+            return self._pkt(cmd)
+        if cmd == 0x38:
+            self.step = max(self.step, 1)
+            body = self.TYPE + b"".join(v.to_bytes(4, "big") for v in (self.OSA, self.OSI, self.CPA, self.CPI))
+            return self._data_after_echo(cmd, body)
+        if cmd == 0x36:
+            if self.step < 1 or len(data) != 1 or data[0] not in (0, 1):
+                return self._error(cmd, 0xC3 if self.step < 1 else 0xC1)
+            self.step = max(self.step, 2)
+            return self._pkt(cmd)
+        if cmd == 0x32:
+            if self.step < 2:
+                return self._error(cmd, 0xC3)
+            if len(data) != 8 or int.from_bytes(data[:4], "big") > self.OSA or int.from_bytes(data[4:], "big") > self.CPA \
+                    or int.from_bytes(data[:4], "big") < self.OSI:
+                return self._error(cmd, 0xC1)
+            self.step = max(self.step, 3)
+            return self._data_after_echo(cmd, (115200).to_bytes(4, "big"))
+        if cmd == 0x00:
+            if self.step < 3:
+                return self._error(cmd, 0xC3)
+            self.step = 4
+            return self._pkt(cmd)
+        if self.step < 4:
+            return self._error(cmd, 0xC3)
+        if cmd == 0x50:
+            self.flash[:] = b"\xff" * self.SIZE
+            self.erased = True
+            return self._pkt(cmd)
+        if cmd == 0x13:
+            if len(data) != 8:
+                return self._error(cmd, 0xC1)
+            start, end = int.from_bytes(data[:4], "big"), int.from_bytes(data[4:], "big")
+            if start < self.BASE or end < start or start % 256 or (end + 1) % 256:
+                return self._error(cmd, 0xD0)
+            self.wr = start
+            return self._pkt(cmd)
+        if cmd == 0x4D:
+            return self._data_after_echo(cmd, (sum(self.flash) & 0xFFFFFFFF).to_bytes(4, "big"))
+        return self._error(cmd, 0xC1)

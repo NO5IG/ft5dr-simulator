@@ -255,6 +255,15 @@ class Machine:
             card.rca, card.app, card.state = 0, False, 0
             self.sdhi.card = card
         self.sdhi._sync()
+        # A flash with no program in it (erased, or a write that stopped before the vectors at
+        # the top were reached): the CPU would fetch its reset vector, jump there and fault at
+        # once.  The core is not run on such an image (it does not survive executing off the end
+        # of memory); the machine reports itself stopped instead.
+        vec = int.from_bytes(self.cpu.peek(0xFFFFFFFC, 4), "little")
+        if not FLASH_BASE <= vec < 0xFFFFFFFC:
+            self.stopped = f"no program: reset vector {vec:08x}"
+        elif self.cpu.peek(vec, 2) == b"\xff\xff":
+            self.stopped = f"no program: reset vector {vec:08x} points at erased flash"
 
     # ---- time and events ----------------------------------------------
     @property

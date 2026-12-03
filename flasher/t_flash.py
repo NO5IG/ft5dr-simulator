@@ -109,6 +109,41 @@ def main():
     check("written, sum check ok (0x0aa9e123, the value Yaesu's updater expects for v1.21)", rc == 0 and "0xaa9e123" in out, rc)
     r.program_switch("NORMAL"); r.power(True); run(1.0); power_key(4.0)
     check("the radio runs Yaesu's firmware again", r.status()["on"] and g.screen()[:2] == b"\xf1\x00" and sha(g.mem[0:0x100000]) == sha(stock))
+    power_key(2.0)
+
+    print("== program switch to SUB: the other MCU's boot program, a different protocol", flush=True)
+    sub_fw = open(SUB_FW, "rb").read()
+    sub_now = lambda: r.sub.cpu.peek(bootrom.RXBoot.BASE, bootrom.RXBoot.SIZE)
+    r.program_switch("SUB"); r.power(True); run(1.0)
+    boot = r.boot_device()
+    rc, out = flasher("probe", "--sub", "--verbose")
+    check("probe --sub: answers with a device type; nothing changed", rc == 0 and '"deviceType"' in out and sha(boot.flash) == sha(sub_fw) and not boot.erased, rc)
+    rc, out = flasher("probe", "--main")
+    check("probe --main with the switch at SUB: fails at the first byte, nothing changed", rc != 0 and not boot.erased, rc)
+    rc, out = flasher("write", "--main", STOCK, "--yes")
+    check("write --main with the switch at SUB: fails before anything is erased", rc != 0 and not boot.erased and sha(boot.flash) == sha(sub_fw), rc)
+    rc, out = flasher("write", "--sub", STOCK, "--yes")
+    check("write --sub with MAIN's image: refused, nothing erased", rc != 0 and not boot.erased, rc)
+    rc, out = flasher("write", "--sub", SUB_FW, "--yes", drop_after=1_000_000)
+    check("a SUB write that loses its connection: reported; flash erased and partly written",
+          rc != 0 and boot.erased and 0 < boot.pages < 4096 and sha(boot.flash) != sha(sub_fw), (rc, boot.pages))
+    r.program_switch("NORMAL"); r.power(True); run(1.0)
+    g.env.clear(); power_key(5.0)
+    lit = int((np.frombuffer(r.lcd_rgb(), dtype=np.uint8) > 40).sum())
+    print(f"     SUB: {r.sub.stopped or 'still executing'}; MAIN: {r.main.stopped or 'still executing'}; LCD pixels lit {lit}", flush=True)
+    check("switch back to NORMAL: nothing on the LCD (no SUB firmware)", lit == 0, lit)
+    r.key("PTT", True); run(0.5); tx = g.rf.tx_state(); r.key("PTT", False); run(0.8)
+    print(f"     PTT with a dead SUB: {tx}", flush=True)
+    if r.status()["on"]:
+        power_key(2.0)
+    r.program_switch("SUB"); r.power(True); run(1.0)
+    boot = r.boot_device()
+    rc, out = flasher("write", "--sub", SUB_FW, "--yes")
+    check("the SUB write repeated: success, sum check ok (0x174a9642, the value Yaesu's updater expects for v1.10)",
+          rc == 0 and "0x174a9642" in out and sha(boot.flash) == sha(sub_fw) and boot.pages >= 4096, (rc, boot.pages))
+    r.program_switch("NORMAL"); r.power(True); run(1.0); power_key(4.0)
+    check("switch back to NORMAL: display and radio work again", r.status()["on"] and g.screen()[:2] == b"\xf1\x00"
+          and sha(sub_now()) == sha(sub_fw) and int((np.frombuffer(r.lcd_rgb(), dtype=np.uint8) > 40).sum()) > 50000, g.screen()[:2].hex())
     check("neither CPU stopped", r.main.stopped is None and r.sub.stopped is None)
 
 
