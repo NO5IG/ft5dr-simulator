@@ -10,7 +10,7 @@ everything below was read out of the firmware or measured in the emulator. State
     run_main.py           boot standalone; -t first touch of every I/O register, -p port write
                           counts, -i I2C trace, --fresh blank EEPROM, --off do not press POWER
     t_main.py             smoke test (9 checks, blank EEPROM, writes nothing)
-    nvram.bin             the settings EEPROM (128 KiB), loaded and saved by run_main.py
+    nvram.bin             the settings EEPROM (128 KiB), created, loaded and saved by run_main.py
 
 Run inside the dev shell: `nix develop -c python3 main/run_main.py 10 -t`.
 
@@ -187,6 +187,9 @@ On reset with 0xC9 the firmware turns straight on.
 | PE2 clock, PE3 data, PE7 and PE6 selects | two PLL synthesizers, 24-bit words (bands A and B) | 0x3A6A2 |
 | PE5 = CE, PB1 clock, PE4 data | real-time clock: command 0x65 then 6 bytes LSB first. *Inferred*: Seiko S-35190A; its interrupt is P6.3 / IRQ11 | 0x40DAA read, 0x40E50 write |
 | PB6 | high from power-on to just before standby (*inferred*: power hold) | 0x2410, 0x266E |
+| PI0, PI1, PI2 | band A TX/BUSY LED: red, green, blue | 0x32FC4, 0x33060, 0x33068; see "Indicators" |
+| PI3 | white LED (with expander bit 9) | measured, see "Indicators" |
+| P3.7 | driven by the P3.6 / AN1 state machine (*inferred*: charger control) | 0x41252-0x412A0 |
 | P1.6 | written every main-loop pass | |
 | TMR2/3 (TMO3) | beep and tone output, period table 0x3BD2 | 0x3A978 |
 | TMR0 (TMO0) | 2 MHz square wave (*inferred*: a clock for another chip) | 0x39CFC |
@@ -194,25 +197,138 @@ On reset with 0xC9 the firmware turns straight on.
 
 `Board` decodes the DAC, latch and PLL words and answers the RTC.
 
+## The 16-bit expander (PB2 strobe)
+
+Its shadow is the word at FF817A; 0x39CA8 shifts it out when it differs from the copy at FF817C.
+
+| bit | use | evidence |
+|---|---|---|
+| 3 | copy of pin P2.0 (forced to 1 when FF89C3.4 is set) | 0x3B4D8-0x3B4EC; measured: P2.0 low clears it |
+| 5 | set when the radio starts | 0xE7A2 |
+| 8, 10, 11 | band B TX/BUSY LED: green, blue, red | 0x34982, 0x3498A, 0x348FA |
+| 9 | white LED (with PI3) | measured |
+
+The other bits and the two 12-bit expanders are not decoded. Idle on the VFO screen the three
+hold 0x038 (16-bit), 0x542 (PB3) and 0x902 (PB7); on transmit the PB7 one goes to 0.
+
+## Indicators (measured in the co-simulation unless marked)
+
+* **TX/BUSY LEDs.** 0x32FBC (band A) and 0x348F2 (band B) put a colour byte out: bit 6 on PI0 /
+  expander bit 11, bit 7 on PI1 / expander bit 8, bit 5 on PI2 / expander bit 10. Opening band A's
+  squelch on FM raises PI1 only, band B's raises expander bit 8 only, MONI raises both, and
+  transmitting on band A raises PI0. With the manual's colours that makes bit 6 red, bit 7 green
+  and bit 5 blue; the blue line was not seen active (*inferred* by elimination).
+* **White LED.** Touching [LED LIGHT] (function menu, second page) raises PI3 and expander bit 9
+  together; touching it again lowers both. Which of the two is the LED itself is not known.
+* **LCD lamp.** DAC A channel 2 (address nibble 4 as sent; RAM copy FFA99F). 0x168A4 loads it from
+  the table at 0x3C46 (28 50 78 A0 C8 FF) indexed by setting FF89A4 (EEPROM 0x604, default 5:
+  *inferred* LCD BRIGHTNESS 1-6). With no key touched it dropped to 0x3C (0x168D0, table entry 6) 29 s
+  after POWER was released, and the next key press restored it. Nothing is sent to SUB when it changes. Whether the key
+  lamps have a line of their own is not known: no other output changed with it.
+* `Board.leds()` and `Board.backlight()` return these.
+
 ## Inputs
 
 | pin | what | evidence |
 |---|---|---|
 | P1.3 / IRQ3 low + PF6 high | POWER key | 0x24CE, 0x258A, 0x3314 |
-| PD0-PD6, pulled up, low = pressed | seven keys, codes 0x12, 0x1A, 0x0E, 0x0A, 0x0D, 0x11, 0x0C | 0x109C6 |
-| PF7 | PTT (key codes 0x17 press, 0x18 release) | 0x1068E |
-| PF4, PF5, P2.0, P3.6 | other switches, each debounced separately | 0x10786, 0x10A0A, 0x3B4E8, 0x4125E |
-| IRQ7 + PF3, IRQ10 + PF1 | two rotary encoders (DIAL and the other knob) | 0x2A18, 0x2AAE |
-| PE3, PE2 (when inputs) | one status line per band | 0x31A28, 0x338E0 |
+| PD0-PD6, pulled up, low = pressed | seven keys, see "Keys" | 0x109C6 |
+| PF7, **high** = pressed | PTT (key codes 0x17 press, 0x18 release) | 0x1068E: waits for low, then high gives 0x17, low again 0x18 |
+| PF4, low = pressed | MONI/T-CALL (key code 0x19 on press and on release) | 0x10786 |
+| PF5, low = pressed | SQL | 0x10A0A |
+| P2.0 | copied to expander bit 3. *Inferred*: MIC/SP jack switch | 0x3B4E8 |
+| P3.6 | low starts a timed sequence on P3.7 that ends when AN1 reaches 0xAE. *Inferred*: external DC present, charger | 0x4125E |
+| PF2 | version strap, read once at the first start | 0xE924, see "Version strap" |
+| IRQ7 + PF3 | VOL encoder | 0x2A18 |
+| IRQ10 + PF1 | DIAL encoder | 0x2AAE |
+| PE3, PE2 (when inputs) | band A / band B status, low = good. *Inferred*: PLL unlock | 0x31A28, 0x338E0 |
+
+### Keys
+
+Found by pressing each input on the VFO screen with both firmwares running (`system/cosim.py`)
+and comparing the LCD and the frames with the manual:
+
+| pin | code | key | what was seen |
+|---|---|---|---|
+| PD6 | 0x0C | F MENU | function menu (F1 06); held 1.5 s: Setup Menu (F3 00); held while switching on: CLONE screen (F0 09) |
+| PD5 | 0x11 | A/B | band B becomes the large one (payload byte 3 = 0x10); held: mono band screen F1 01 with the supply voltage |
+| PD4 | 0x0D | BAND | A: 145.000 -> 174.000 -> 222.000 |
+| PD3 | 0x0A | GM/X | GM screen (F7 01) with [APL] and [LOG]; mode becomes DN |
+| PD2 | 0x0E | V/M | memory mode ("ALL", channel 1, [M>V] lit), again: back to VFO; held: memory write screen with [PRI.CH] |
+| PD1 | 0x1A | PMG | short: nothing visible; held: PMG screen F1 12, "ACTIVE MONITOR", P-1 |
+| PD0 | 0x12 | BACK | nothing on the VFO screen; leaves the GM screen, the function menu and the Setup Menu |
+| PF4 | 0x19 | MONI | while low both squelches open (S-meter 1, green LEDs), closed again on release |
+| PF5 | | SQL | "VOL" under the frequency becomes "SQL" (payload byte 27 = 1); again: back |
+| PF7 | 0x17 / 0x18 | PTT | transmits while high (see below); on the callsign screen it saves |
+
+P2.0 and P3.6 changed nothing on the screen, short or long.
+
+Encoders: one edge on IRQ10 with PF1 equal to the new level of the IRQ pin (code 0x80) lowers the
+frequency by one 5 kHz step, the other phase (0x81) raises it; with the function menu showing the
+step is 1 MHz. The same on IRQ7 / PF3 lowers and raises the VOL bar. `Radio.turn` takes clockwise
+as "up" (the manual's wording); the physical sense of the two phases cannot be had from the firmware.
+
+Transmit (band A, 145.000, PTT high): the PB7 expander goes to 0, DAC A addresses 1, 6, E and
+DAC B address C (nibbles as sent) are loaded, DAC B addresses 8 and 2 go to 0, PI0 and PI7 go
+high, PI6 low, PA4 high, and F1 00 carries 0x8A in the S-meter byte (the power meter). The
+screen and the LED go back when PTT goes low.
+
+### Version strap
+
+At the first start (0xE93E, 0xEA76) the firmware sets FF800F = FF8010 = 1 and stores PF2, read
+through the debouncer at 0xE924, in FF8011. The three bytes are kept at EEPROM 0x21-0x23 and are
+not read from the pin again. FF8011 picks the name " A2 " (0) or " A3 " (1) from the table at
+0x69E6 (0x69CC) and the transmit limits (0x41BA6): 0 uses the table at 0xFB10, 1 the one at
+0x100D4 (140-174 and 420-470 MHz).
+
+*Measured* with a blank EEPROM: PF2 low gives "TX INHIBIT" on 143.000 MHz, transmits on 445.000
+and on 147.000 with an automatic +600 kHz shift (147.600); PF2 high transmits on 143.000. The
+low setting agrees with the manual's USA version, so `Machine` holds PF2 low. Both settings start
+with A on 145.000 and B on 433.000 MHz, FM.
+
+### Receiver inputs
 
 A/D converter, single conversions, 8 bits used (0x33E4):
 
-| channel | use |
-|---|---|
-| AN0 | supply voltage, 0.105 V per count; checked at boot (0x35AE) and every 6 ticks |
-| AN1 | unknown, every 8 ticks (FFA99C) |
-| AN2, AN4 | one band's two levels (FFA998, FFA99A) |
-| AN3, AN5 | the other band's (FFA999, FFA99B). *Inferred*: S-meter and squelch noise |
+| channel | RAM | use |
+|---|---|---|
+| AN0 | | supply voltage, 0.06875 V per count (*measured* on the mono band screen: 108 reads "Lit 7.4V", 160 "Ext 11.0V", 48 "Dry 3.3V"); checked at boot (0x35AE) and every 6 ticks |
+| AN1 | FFA99C | every 8 ticks; compared with 0xAE by the P3.6 sequence (0x4127C). *Inferred*: charge or temperature |
+| AN2 | FFA998 | band A noise level for the squelch (0x3275C): high = closed |
+| AN3 | FFA999 | band A S-meter (0x4056C), scaled between two bytes of the alignment data (FF8162 + 3, + 4) into 0-10 |
+| AN4 | FFA99A | band B noise level (0x345B0) |
+| AN5 | FFA99B | band B S-meter (0x407A2) |
+
+*Measured*: with PE3 / PE2 high the band's status byte (record + 0x8F) keeps bit 3 set, the
+squelch is never evaluated and the S-meter stays empty. With them low from power-on, AN2 = 0xFF
+gives S 0 and LED off; AN2 = 0 opens the squelch and the bar follows AN3 (0 -> 1, 0x40 -> 9,
+0xFF -> 10); band B does the same with AN4 / AN5 (0x40 -> 7). `Board` therefore holds PE3 and PE2 low and
+starts with AN2 = AN4 = 0xFF, AN3 = AN5 = 0 (no signal).
+
+## EEPROM
+
+The firmware keeps blocks of RAM in the EEPROM (read 0x3D0FA, write 0x3D29A; a write skips bytes
+that already hold the value). Some of the blocks:
+
+| EEPROM | RAM | what |
+|---|---|---|
+| 0x0010 | | "TAIS": initialised marker |
+| 0x0020, 8 bytes | FF800E | 0x21-0x23 are the version bytes above |
+| 0x0040, 2 x 128 | FF8016 | alignment data, two copies ending 96 69; written from ROM defaults when blank (0xE960) |
+| 0x0580, 0x180 | FF8920 | settings |
+| 0x0780, 0x0880, 0x0980 (each twice, 128 bytes, sum in the last byte) | FF8EE0, FF8FE8, FF90F0 (0x108 apart) | band A, band B and broadcast-receiver state; + 0x12.. is the current VFO, frequency as BCD at + 0x1A |
+| 0x1200, 0x1380, 0x1500 | | three tables of 12 band entries, 32 bytes each (146.520 / 446.000 in the first, 145.000 / 433.000 in the other two) |
+| 0xD006 | FF8D26 | callsign |
+| 0xFFFE | | power state: C9 on, C8 off. With C9 the firmware starts by itself after a reset |
+
+**A blank EEPROM must really read back.** The first start writes the band tables and then builds
+the band records from what it reads back from the EEPROM. An image made while the EEPROM model's
+read path returned zeros has valid check sums but zeros in the VFO fields (0x793-0x7B9, 0x893-...)
+and at 0x20 and 0x24-0x27, and the VFO screen then shows no frequency digits (F1 00 frequency
+bytes 00 00 00 00) on every later start, because the marker says the EEPROM is initialised.
+*Verified*: a core built with EEPROM reads forced to 0 reproduces such an image byte for byte
+(apart from the callsign and the power byte), and the current core, started blank, gives 145.000 /
+433.000. The cure for such an image is to delete it (or All Reset).
 
 ## Machine API
 
@@ -224,6 +340,11 @@ A/D converter, single conversions, 8 bits used (0x33E4):
     m.sci[6].feed(data)        # received bytes, delivered one byte time apart
     m.power_key(down); m.set_pin(port, bit, level); m.pins[port]; m.on_port(port, cb(old, new))
     m.analog[ch]; m.set_battery(volts); m.irq_pin(n, level); m.nvram
+    m.reset()                  # power-on reset: RAM and registers cleared, EEPROM, pins and clock kept
+    m.held = True              # no supply: step() only lets time pass
+
+`Machine.reset()` can be called any number of times (the core library keeps one CPU per process,
+so a second `Machine` cannot be made instead). `Board.reset()` forgets what the external chips held.
 
 ## Core changes
 
@@ -246,13 +367,14 @@ buses on port H and a plain 8-channel A/D converter.
 
 ## Open questions / what blocks further progress
 
-1. Which legend each PORTD key has, and what PF4, PF5, P2.0 and P3.6 are. Needs the SUB side
-   or a photo of the board.
+1. What P2.0 and P3.6 really are (jack switch and external DC are inferences), and what AN1 measures.
 2. What is on SCI1 and SCI2. SCI1 needs a peer that supplies the clock and answers.
-3. The field layout of the F1 00 operating screen and most other screens.
+3. Most of the F1 00 field layout beyond what sub/README.md lists, and most other screens.
 4. The meaning of E2, E5, EA and the FF/FE bulk transfer.
-5. Which of AN2-AN5 is S-meter and which is squelch, and what AN1 measures.
-6. The DAC channel assignments, latch bit meanings and the PLL chip type.
-7. The chip part numbers above are inferences from register use; none is confirmed.
-8. Which direction of each encoder is "up".
-9. USB: what the firmware offers the PC, and whether cloning goes through it.
+5. The DAC channel assignments other than the LCD lamp, the bits of the two 12-bit expanders, the
+   rest of the 16-bit one, and the PLL chip type.
+6. The polarity of PE3 / PE2 is taken from behaviour (low lets the receiver run), not from a data sheet.
+7. The blue LED line and the key lamps were not seen switching.
+8. Which way round each encoder's phases are on the real knob.
+9. The chip part numbers above are inferences from register use; none is confirmed.
+10. USB: what the firmware offers the PC, and whether cloning goes through it.

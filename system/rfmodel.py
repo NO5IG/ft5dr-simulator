@@ -142,7 +142,8 @@ class Receiver:
         self.name = name
         self.regs = {}              # LMX2571 registers as last written
         self.pll = None             # lmx2571(regs)
-        self.hz = None              # tuned frequency while receiving
+        self.hz = None              # tuned frequency (kept while the synthesizer is powered down)
+        self.lo_hz = None
         self.image_hz = None
         self.on = False
         self.dbm = -200.0           # power in the passband
@@ -167,7 +168,8 @@ class RfModel:
     RSSI_ADC = (0x1C, 0x43)     # thresholds (alignment bytes [3], [4] of receiver A's default record)
     RSSI_IDLE = 0x08
     FM_FULL_DEV = 5000.0        # deviation that gives full-scale audio / that a full-scale mic gives
-    POWER_POINTS = ((0x0B, 0.3), (0x3C, 5.0))   # power DAC value -> watts (two values seen, law assumed)
+    POWER_POINTS = ((0x0B, 0.3), (0x98, 5.0))   # power DAC value -> watts (lowest and highest value seen
+                                                # at 145 MHz taken as LOW1 and HIGH; power law between)
     SPEAKER_GAIN = 0.8
     NOISE_GAIN = 0.35
     TONE_DEV_HZ = 3000.0        # deviation credited to a firmware-generated tone (DTMF, 1750 Hz)
@@ -302,6 +304,7 @@ class RfModel:
             r.tx = bool(p and p["powered"] and p["tx"] and not p["rx"])
             r.on = bool(p and p["powered"] and p["rx"])
             if r.on:
+                r.lo_hz = p["hz"]
                 r.hz, r.image_hz = rx_frequency(p["hz"], IF_HZ[r.name])
             if r.tx:
                 any_tx = r
@@ -440,8 +443,8 @@ class RfModel:
         for r in self.rx.values():
             p = r.pll
             out[r.name] = {
-                "on": r.on, "tx": r.tx, "hz": round(r.hz) if r.on and r.hz else None,
-                "lo_hz": round(p["hz"]) if p else None, "pll_set": p["set"] if p else None,
+                "on": r.on, "tx": r.tx, "hz": round(r.hz) if r.hz else None,
+                "lo_hz": round(r.lo_hz) if r.lo_hz else None,
                 "ref_hz": round(p["fosc"]) if p else None,
                 "mode": None,                         # the demodulator selection is not decoded
                 "squelch_open": r.gate, "volume": r.volume,

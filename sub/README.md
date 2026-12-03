@@ -270,7 +270,9 @@ and nothing listens to the D/A.
     m.adc_source = fn(unit, channel) -> 12-bit sample
 
 Transmit callbacks fire when the byte has finished shifting, and receive is paced at the baud
-rate. One `Machine` per process: the CPU core keeps global state.
+rate. One `Machine` per process: the CPU core keeps global state. `m.reset()` is a power-on reset of that
+one machine (registers, internal RAM, LCD module and card interface as new; an inserted card, the
+hooks and the clock are kept) and `m.held = True` stops it while time passes.
 
 ## CPU core
 
@@ -294,7 +296,8 @@ rate. One `Machine` per process: the CPU core keeps global state.
 * The stand-in's message rate and content are invented. Bytes 180-289 of F1/00 are not understood.
 * FE/00 from SUB after a card mount, and the F3, F6 and FC messages, are not decoded.
 * Bluetooth module: no model; the handshake strings are known but the power sequence was not run.
-* Backlight control and the functions of P17 and P50-P53 are unknown.
+* The LCD lamp is not driven from here: MAIN sets it on one of its DAC channels (main/README.md,
+  "Indicators"). The functions of P17 and P50-P53 are unknown.
 * RX64M versus RX71M, and the exact part number, cannot be settled from the firmware.
 * Size and type of the external RAM on CS1.
 * `IPS` and the EXDMAC transfer time are assumptions; real frame rate may differ.
