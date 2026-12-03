@@ -33,13 +33,18 @@ Integration: what cosim.Radio has to call
 
     Radio.reset() (battery out and in: after the new/reset SUB machine is in self.sub):
         self.peripherals.rebind(self.sub)
-            # re-installs the serial and port hooks, re-inserts the card (after syncing it),
-            # keeps the GPS position and clock and the Bluetooth pairing list.  Safe to call
-            # with the same machine object or a new one.  If reset() builds a new Radio-like
-            # state without calling this, the devices are simply absent (no card, silent GPS).
+            # re-installs the serial and port hooks, keeps the card in the slot (syncing what
+            # was written), the GPS position and clock and the Bluetooth pairing list.  Works
+            # with the same machine object after sub.reset(), or with a new one.  It must be
+            # called: sub.reset() drops the devices' scheduled events (the GPS would stay
+            # silent), and the firmware only mounts a card on the insertion event that
+            # rebind() raises again.
 
     process exit / Radio teardown (optional):
-        self.peripherals.close()              # copies outstanding SD writes back
+        self.peripherals.close()              # copies outstanding SD writes back, detaches all
+
+    attach_all() may be called again on the same radio (e.g. to change the GPS arguments): the
+    previous set is closed first, so devices never double up.
 
     Radio.status() may merge self.peripherals.status() (plain dict: card, files synced, GPS fix,
     Bluetooth state).
@@ -141,6 +146,7 @@ class SdCardDir:
         self.last_error = None
         self._gen = 0
         self._dirty = False
+        self._armed = False                   # an idle check is scheduled on the machine
         self._last_write = 0.0
         self._on_card = set()                 # relative paths seen on the card at the last sync
         for tool in ("mkfs.fat", "mcopy"):
@@ -178,12 +184,31 @@ class SdCardDir:
             self.eject()
         self.m = m
         self._gen += 1
+        self._armed = False                   # a machine reset drops scheduled events
         m.sdhi.insert(self.build())
+
+    def rebind(self, m):
+        """After a reset of the machine.  A card that the reset left in the slot stays (same
+        image, nothing rebuilt); what was written before the reset is copied back now, and the
+        SDHI's card-insertion flag is raised again, as it is when the interface starts with a
+        card present: the firmware mounts a card only on that event (measured: with the card
+        merely present after Machine.reset() it is never mounted, and a removal + insertion
+        event pair at that moment is not recognised either).  Otherwise this is attach()."""
+        if self.card is not None and m.sdhi.card is self.card:
+            self.m = m
+            self._gen += 1
+            self._armed = False
+            if self._dirty:
+                self.sync()
+            m.sdhi.insert(self.card)
+        else:
+            self.attach(m)
 
     def eject(self):
         """Take the card out; what the radio wrote is copied to the directory first."""
         m, self.m = self.m, None
         self._gen += 1
+        self._armed = False
         if m is not None and m.sdhi.card is self.card:
             m.sdhi.eject()
         if self._dirty:
@@ -202,7 +227,7 @@ class SdCardDir:
         if m is None:
             return
         self._last_write = m.now
-        if not getattr(self, "_armed", False):
+        if not self._armed:
             self._armed = True
             m.after(self.sync_delay, self._idle_check, self._gen)
 
@@ -751,12 +776,18 @@ class Peripherals:
             self.bt.detach()
             self.bt = BluetoothModule(sub, devices=self.bt.devices, paired=self.bt.paired)
         if self.sd:
-            self.sd.eject()
-            self.sd.attach(sub)
+            self.sd.rebind(sub)
 
     def close(self):
+        """Take the card out (copying outstanding writes to the directory) and silence the GPS
+        receiver and the Bluetooth module."""
         if self.sd:
             self.sd.eject()
+            self.sd = None
+        if self.gps:
+            self.gps.detach()
+        if self.bt:
+            self.bt.detach()
 
     def status(self):
         out = {}
@@ -780,5 +811,8 @@ def attach_all(radio, sd_dir=None, gps=True):
     """Wire a card (if `sd_dir`), the GPS receiver (unless gps is False; a dict gives GpsReceiver
     arguments) and the Bluetooth module to cosim.Radio `radio`.  Returns the Peripherals object,
     which is also left in radio.peripherals."""
+    old = getattr(radio, "peripherals", None)
+    if old is not None:                      # called again on the same radio: replace, do not add
+        old.close()
     radio.peripherals = Peripherals(radio.sub, sd_dir=sd_dir, gps=gps)
     return radio.peripherals

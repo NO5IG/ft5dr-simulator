@@ -46,34 +46,50 @@ All three run from events on SUB's virtual clock. Nothing needs to be called per
 
 ### The link while a file is saved (MAIN orchestrates, SUB owns the file system)
 
-MAIN -> SUB **FC/00**, SUB -> MAIN **FE/00** (handler `fff930d1`; one FE answers each FC). The
-payload starts with a 22-byte header of big-endian 16-bit fields; decoding is from watching a
-backup, not from reading `fff930d1`, so field meanings are *inferred*:
+MAIN -> SUB **FC/00**, SUB -> MAIN **FE/00** (FC handler `fff930d1`; one FE answers each FC,
+and SUB also sends FE frames on its own for card events). Both payloads carry the same header of
+big-endian 16-bit fields. The decoding below is from watching the frames of a backup, a format
+and a card change, not from reading `fff930d1`, so the meanings are *inferred*:
 
-    FC payload:  seq  len  0001 0003 0000  26 01 01 00 12 00  0000  op  arg1  arg2  data...
-    FE payload:  rT rS(2 bytes: the screen message type MAIN last sent) 00  len  0001 0003 0000
-                 2A 01 01 00 1C 00  0000  op  arg1  arg2  data...
+    FC payload:           seq  len  0001 0003 0000  26 01 01 00 12 00  0000  op  arg1  arg2  ...
+    FE payload:  rT rS 00      len  0001 0003 res   2A 01 01 00 1C 00  0000  op  arg1  arg2  ...
 
-* `seq` counts FC frames (it was 000E at the first frame of the backup). `len` is the number of
-  bytes after it: 0090h (144) for control frames, 0390h (912) for data frames, 00B0h/0110h for
-  directory answers. The SUB reply does not carry `seq`.
-* A backup (Setup Menu -> SD CARD -> 1 BACKUP -> 1 Write to SD, F MENU, OK, OK), as measured:
+* `seq` counts FC frames; the reply has the type and sub-type of MAIN's last screen message in
+  its place. `len` is the number of bytes after it: 0090h (144) for most frames, 0390h (912)
+  for file data, 00B0h / 0110h for directory traffic. `res` is 0000, or FFFF when the request
+  failed (seen for a folder that did not exist yet).
+* In a 914-byte file-data frame the file name is at payload offset 88 (`BACKUP.dat`) and 768
+  bytes of file contents start at offset 146.
+* Operations seen:
 
-  | op | frames | what happens (*inferred* from the order and the result) |
-  |---|---|---|
-  | 0005 | 1 | open/create; SUB answers with the directory name `FT5D\BACKUP` in the data area |
-  | 0006 | 143 | 912-byte FC frames, each acknowledged by a 146-byte FE; the file grows by 912 bytes per frame |
-  | 0008 | 1 | close |
-  | 0014 | 1 | after the file is complete (status / free-space query?) |
-  | 000A | 4+ | directory listing requests; answers carry names such as `QSOLOG` |
+  | op | direction | when | meaning (*inferred*) |
+  |---|---|---|---|
+  | 0005 | FC, FE | first frame of a save | create the file in the folder selected by `arg` (0001 0001 -> `FT5D\BACKUP`, which the FE repeats as text) and write the first 768 bytes |
+  | 0006 | FC, FE | 168 times in a backup | append 768 bytes |
+  | 0008 | FC, FE | last frame of a save | write the rest and close |
+  | 0014 | FC, FE | before and after file work | select / check a folder: arg2 1 = `FT5D\BACKUP`, 3 = `FT5D_MEMORY-CH`, 4 = `QSOLOG`; the FE names it |
+  | 000A | FC, FE | after 0014 | read the folder (178-byte answer) |
+  | 0001 | FC, FE | after a format | write small files in `QSOLOG` (the 32-byte `*MNG.dat` files) |
+  | 0050 | FC, FE | FORMAT | format the card; the FE comes 1.35 s later (format and the files re-created after it: 4982 block writes) |
+  | 0064 | FC | answer to 00CD | acknowledged by FE 00C9 |
+  | 00C8 | FE, unsolicited | card inserted and mounted | MAIN then walks the folders (0014, 000A) and shows the SD icon |
+  | 00CD | FE, unsolicited | card removed | MAIN removes the SD icon |
 
-  130 496 bytes arrive in about 24 s of virtual time (one FC/FE exchange per 120 ms; the pace is
-  MAIN's). The file is a straight copy of MAIN's settings EEPROM from offset 140h (compared
-  against the EEPROM image; see the test notes below). The screen shows "Waiting" during the
-  transfer.
-* At power-on, and after a card is inserted, MAIN and SUB exchange 146-, 178- and 274-byte FC/FE
-  frames (ops 000A and others) while SUB reports the card and MAIN reads the directory.
+* A backup (Setup Menu -> SD CARD -> 1 BACKUP -> 1 Write to SD, F MENU key, OK, OK): 170 data
+  frames, 130 496 bytes, about 24 s of virtual time (7 to 8 frames a second; the pace is
+  MAIN's), "Waiting" on the screen and then "COMPLETED". The file equals MAIN's settings EEPROM
+  from offset 140h on except for 1041 bytes (compared with the EEPROM image at the end of the
+  run; which bytes MAIN changes was not looked into).
+* FORMAT (SD CARD -> 4 FORMAT, OK, OK) shows "COMPLETED" within 3 s; afterwards the card holds
+  only the folders and `QSOLOG` files the firmware re-creates (not `LMREPAIR`, which is made at
+  mount time). `fsck.fat` on the result reports "FATs differ but appear to be intact": the
+  firmware's FAT code leaves the second FAT copy behind (not investigated further).
 * Nothing on MAIN's side blocks SD operations in co-simulation.
+* **Reset**: the firmware mounts a card only when the SDHI raises its card-insertion flag.
+  `Machine.reset()` keeps the card in the slot but does not raise the flag, so
+  `Peripherals.rebind()` raises it (`SdCardDir.rebind`); without that the card is not seen
+  after a reset. A real SDHI sets the flag when it comes out of reset with a card present
+  (*inferred*; the model's behaviour at construction, where it works, is the same).
 
 ### The model: `SdCardDir(path, size_mb=256, sync_delay=1.0, mirror_deletes=False)`
 
@@ -99,7 +115,7 @@ backup, not from reading `fff930d1`, so field meanings are *inferred*:
 
 * **Port**: SCI2, 9600 baud 8N1. **Power**: P15 high (`fff34a25` on, `fff34a52` off). MAIN
   switches the receiver on with bit 1 of payload byte 1 of every screen message (`fff32090`);
-  in co-simulation that happens 2.8 s after power-on with the default settings.
+  in co-simulation that is 0.3 s after the Power key has been held for 1.5 s.
 * **Receive**: `fff34eab` collects `$...*hh\r`, checks the XOR checksum and classifies the
   sentence in `fff353df` by characters 3..5 of a six-character first field, so any talker
   (`GP`, `GN`, ...) is accepted:
@@ -135,9 +151,10 @@ backup, not from reading `fff930d1`, so field meanings are *inferred*:
       $PMTK301,2     (or 0, 1)                           DGPS source: 2 = SBAS
 
   The whole sequence completed in 0.6 s against the model. The firmware can also send
-  `$PMTK103` (cold start) when a setting changed and `$PMTK102` (warm start) on a timer when
-  there has been no fix (180 s at first, 60 s after a fix was lost; `fff360d7`..`fff3615d`);
-  neither is acknowledged by a real receiver and the firmware does not wait for one.
+  `$PMTK103` (cold start; flag 08A92, set when the datum setting changes) and `$PMTK102` (warm
+  start; flag 08A93, set by a countdown that is reloaded with 180 at power-up and 60 by a GGA
+  with a fix) (`fff360d7`..`fff3615d`). When exactly these fire is *inferred* from the code and
+  was not provoked in a run. The firmware does not wait for an acknowledge to them.
 * That these are MediaTek commands is certain; the exact receiver (MT3333/MT3339 module) is
   *inferred*.
 
@@ -175,7 +192,7 @@ backup, not from reading `fff930d1`, so field meanings are *inferred*:
   `fff8f0b0`). MAIN sets both when the Setup Menu's OPTION -> 2 Bluetooth is turned to ON.
   The Bluetooth screens are F3 messages: **F3/D2** the Bluetooth item (state, device name and
   address), **F3/D3** the device list, **F3/D8** a command to the module code
-  (payload byte 26: 08 = search, 20 = stop, 01 = connect to the name/address that follows;
+  (payload byte 27: 08 = search, 20 = stop, 01 = connect to the name/address that follows;
   `fff9ea76`). SUB reports to MAIN with **E7/00** (sender `fff9e88d`): one status byte, a
   16-byte name and a 12-character address:
 
@@ -234,8 +251,8 @@ backup, not from reading `fff930d1`, so field meanings are *inferred*:
   A `+SCAN` line shorter than 10 characters (Feasycom's documented `+SCAN=E` end marker) would
   make `fff9d436` read past the end of the line, so the model never sends one; the end of a
   search is `+DEVSTAT=1`.
-* If nothing answers (no module), the firmware just stays in "ON" without sending anything;
-  nothing hangs.
+* If nothing answers (no module on SCI3), the firmware raises P22 and P87 and then sends
+  nothing; the menu stays usable (measured in the first experiments, before the model existed).
 
 ### The model: `BluetoothModule(sub, devices=(), paired=())`
 
@@ -256,10 +273,23 @@ backup, not from reading `fff930d1`, so field meanings are *inferred*:
 
 ## Test notes
 
-Run in co-simulation with both real firmwares, `nix develop -c python3 ...`, EEPROM image passed
-as bytes; LCD pictures were saved with `r.sub.lcd.save()` and looked at.
+Everything in the "measured" column was run in co-simulation with both real firmwares
+(`cosim.Radio` with an EEPROM image passed as bytes), and the LCD pictures were saved with
+`r.sub.lcd.save()` and looked at.
 
-Menu navigation that worked: hold `F_MENU` 1.5 s for the Setup Menu; touch a group, touch an
-item. In SD CARD -> 1 BACKUP, touch "1 Write to SD"... the F MENU key (0.15 s) opens the
-"WRITE?" pop-up about a second later; touch OK twice. In OPTION -> 2 Bluetooth, one click of
-`DIAL` switches ON. `PTT` leaves the Setup Menu.
+Navigation that worked (touch coordinates are LCD pixels):
+
+* Setup Menu: hold `F_MENU` 1.5 s. Groups: SD CARD at (50, 210), OPTION at (145, 210). Items in
+  a list are 36 pixels apart: first at y = 40, second 78, third 112, fourth 148. `PTT` leaves
+  the Setup Menu. (`BACK` jumped all the way out to the VFO screen when tried.)
+* Backup: touch "1 BACKUP", press `F_MENU` briefly (the "WRITE?" pop-up takes about a second to
+  appear), touch OK at (60, 140) twice.
+* Format: touch "4 FORMAT", touch OK twice.
+* Bluetooth: OPTION -> "2 Bluetooth", one click of `DIAL` switches it ON; SEARCH at (270, 210),
+  CONNECT at (50, 210).
+* GPS information: `F_MENU` briefly, FWD at (280, 210), DISP at (40, 210), then touch the
+  compass (120, 150) to change from the backtrack screen to the GPS information screen.
+
+Numbers seen on the GPS information screen: model at 51.4779 N 0.0015 W, 46 m, 10:21 UTC ->
+"N 51 28.674' W 0 00.090'", "ALTI 150ft", "10:21AM Dec 03"; at -33.8568, 151.2153, 10 kn ->
+"S 33 51.408' E 151 12.918'", "11mph". Satellites not used for the fix are drawn grey.
