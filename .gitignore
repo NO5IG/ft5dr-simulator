@@ -1,0 +1,15 @@
+__pycache__/
+*.so
+*.o
+result
+result-*
+work/dis/
+main/h8sx/core_gen.c
+sub/rx/gen/
+*.sdcard
+# Yaesu's updater package as downloaded (installers, drivers) and the raw PE
+# resources: reproducible from the public zip, and too big to keep here.
+ft5dr-firmware/extracted/
+ft5dr-firmware/res/
+ft5dr-firmware/firmware/*.enc
+ft5dr-firmware/tools/*.exe
