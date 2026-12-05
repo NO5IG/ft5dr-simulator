@@ -62,7 +62,7 @@ def main_alone():
     loops = m.read_counts[0xFFFF45]
     m.run(2)
     n1, t1 = ticks(), m.irq_counts[110]
-    check("MAIN alone: the mod's counter follows the tick interrupt, 1000 a second", n1 - n0 == t1 - t0 and 1995 <= n1 - n0 <= 2005, (n1 - n0, t1 - t0))
+    check("MAIN alone: the mod's counter follows the tick interrupt, 1000 a second", abs((n1 - n0) - (t1 - t0)) <= 1 and 1995 <= n1 - n0 <= 2005, (n1 - n0, t1 - t0))    # (+-1: an interrupt taken but not yet counted by the mod at either end)
     check("MAIN alone: main loop still polling", m.read_counts[0xFFFF45] - loops > 5000 and not m.stopped, m.stopped)
     return 1 if fails else 0
 

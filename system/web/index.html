@@ -255,14 +255,14 @@ canvas#cw_trace { display: block; width: 100%; height: 64px; background: #0a0b0d
         <label>speed <input id="cw_wpm" class="short" type="number" min="5" max="60" step="1" value="20"> WPM</label>
         <button id="cw_send">Send</button><button id="cw_stop">Stop</button>
       </div>
-      <canvas id="cw_trace" aria-label="Carrier on and off over the last ten seconds"></canvas>
+      <canvas id="cw_trace" aria-label="Keying on and off over the last ten seconds"></canvas>
       <div class="row">
         <span class="txlamp" id="cw_lamp"></span>
         <span class="readout grow" id="cw_note">carrier off</span>
         <button id="cw_clear" title="Forget the decoded text">Clear</button>
       </div>
       <div id="cw_text_out" aria-label="Decoded Morse" aria-live="off"></div>
-      <small>Needs the CW-patched firmware (start the server with <b>--cw</b>). Hold BACK for at least one second on the VFO screen and release it to step the CW mode: off → straight → iambic → off, with a beep on release. With CW on, hold BACK and turn DIAL to set the paddle speed, 5 to 50 WPM, or hold BACK and press A/B to switch between a keyed carrier and a keyed FM tone. Straight: the key (or PTT) keys the carrier. Iambic: dit is the dit paddle, PTT or MONI; dah is the dah paddle or SQL. Send keys the text on the straight key, so it wants straight mode. The trace and the decoded text show what the transmitter actually did.</small>
+      <small>Needs the CW-patched firmware (start the server with <b>--cw</b>). Hold BACK for at least one second on the VFO screen and release it to step the CW mode: off → straight → iambic → off, with a beep on release. With CW on, hold BACK and turn DIAL to set the paddle speed, 5 to 50 WPM. The radio sends a 700 Hz tone on an FM carrier that stays up for the over. Straight: the key (or PTT) keys the tone. Iambic: dit is the dit paddle, PTT or MONI; dah is the dah paddle or SQL. Send keys the text on the straight key, so it wants straight mode. The trace and the decoded text show what the transmitter actually did.</small>
     </div>
 
     <div class="card wide">
@@ -501,9 +501,9 @@ function showCw(s) {
     : `firmware: <b>patched</b> (${file})`;
   $("cw_lamp").classList.toggle("on", !!cw.carrier);
   $("cw_send").classList.toggle("live", !!cw.sending);
-  $("cw_note").innerHTML = `carrier <b>${cw.carrier ? "on" : "off"}</b> · ` +
+  $("cw_note").innerHTML = `${cw.keyer ? "tone" : "carrier"} <b>${cw.carrier ? "on" : "off"}</b> · ` +
     (cw.wpm_est ? `about <b>${Math.round(cw.wpm_est)} WPM</b>` : "speed not measured yet") + (cw.sending ? " · sending text" : "") +
-    (cw.keyer ? ` · radio: CW <b>${cw.keyer.mode}</b>` + (cw.keyer.wpm ? `, paddle speed <b>${cw.keyer.wpm} WPM</b>, keyed <b>${cw.keyer.emission}</b>` : "") : "");
+    (cw.keyer ? ` · radio: CW <b>${cw.keyer.mode}</b>` + (cw.keyer.wpm ? `, paddle speed <b>${cw.keyer.wpm} WPM</b>` : "") : "");
   const out = $("cw_text_out");
   if (out.textContent !== cw.text) { out.textContent = cw.text; out.scrollTop = out.scrollHeight; }
 }

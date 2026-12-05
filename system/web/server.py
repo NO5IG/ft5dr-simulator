@@ -429,9 +429,13 @@ class Sim(threading.Thread):
             return ""
 
     def _cw_watch(self):
-        """Collect the carrier's transitions; keep the trace and the decoded text up to date."""
+        """Collect the keying's transitions; keep the trace and the decoded text up to date.
+        The keying is the carrier, except with the CW mod's image (--cw), which holds an FM
+        carrier up for the over and keys a tone on it: there it is the tone."""
         r = self.radio
         new = [(float(t), bool(on)) for t, on in r.tx_envelope()] if hasattr(r, "tx_envelope") else []
+        if CW_KEYER and hasattr(r, "tone_envelope"):
+            new = [(float(t), bool(on)) for t, on in r.tone_envelope()]
         now = r.now
         if new:
             self.cw_on = new[-1][1]
@@ -457,21 +461,20 @@ class Sim(threading.Thread):
 
     def _cw_public(self):
         """state["cw"]:
-            carrier   the carrier is on now (by its last transition)
+            carrier   the keying is on now (by its last transition): the carrier, or with --cw the mod's keyed tone
             wpm_est   keying speed measured from the elements, or null
             text      what the decoder made of the keying since the last "cw_clear"
-            trace     [[virtual seconds, on], ...]: the carrier's transitions in the last 30 s
-                      (before the first one the carrier was the opposite of it)
+            trace     [[virtual seconds, on], ...]: the keying's transitions in the last 30 s
+                      (before the first one it was the opposite of it)
             sending   a "cw_send" text is being keyed
             decoder   where encode / decode come from: "mods/cw/morse.py" or "built-in"
-            keyer     with --cw: {"mode": "off" | "straight" | "iambic", "wpm": N or null, "emission": "carrier" | "tone"}, read
+            keyer     with --cw: {"mode": "off" | "straight" | "iambic", "wpm": N or null}, read
                       from the mod's variables in MAIN's RAM (mods/cw/README.md); else null
         """
         keyer = None
         mem = getattr(getattr(getattr(self.radio, "main", None), "cpu", None), "mem", None)
         if CW_KEYER and mem is not None:
-            keyer = {"mode": ("off", "straight", "iambic")[mem[CW_RAM] % 3], "wpm": mem[CW_RAM + 0x22] or None,
-                     "emission": ("carrier", "tone")[mem[CW_RAM + 0x23] & 1]}
+            keyer = {"mode": ("off", "straight", "iambic")[mem[CW_RAM] % 3], "wpm": mem[CW_RAM + 0x22] or None}
         return {"carrier": self.cw_on, "wpm_est": self.cw_wpm, "keyer": keyer,
                 "text": (self.cw_done + " " + self.cw_tail).strip(),
                 "trace": list(self.cw_trace), "sending": bool(self.cw_plan) or self.cw_key,

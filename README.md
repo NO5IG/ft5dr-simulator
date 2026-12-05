@@ -502,7 +502,7 @@ Two things this example teaches about the radio:
 ## A worked mod: CW (Morse) transmit
 
 [`mods/cw/`](mods/cw/README.md) is a complete firmware modification developed and tested entirely in this simulator: it adds Morse transmit to the MAIN firmware, in the spirit of the CW mods for the Quansheng UV-K5.
-It has been flashed to one real FT5DR, where its owner reports it works; nothing about its RF output has been measured on hardware.
+It has been flashed to a real FT5DR and works well there keyed from the radio's side buttons; the external key wiring is untested and nothing about its RF output has been measured ([status and flashing steps](#putting-the-cw-firmware-on-a-radio)).
 
 <p align="center">
   <a href="docs/images/web-morse-key.png"><img src="docs/images/web-morse-key.png" alt="The Morse key card on the web front panel: key buttons, keying trace and decoded text" width="700"></a>
@@ -510,58 +510,82 @@ It has been flashed to one real FT5DR, where its owner reports it works; nothing
 
 * **What it does.** Hold BACK for a second on the VFO screen and let go to cycle off, straight key, iambic paddle; with CW on, hold BACK and turn DIAL to set the keyer speed (5 to 50 WPM).
   The PTT line is the straight key (and the dit paddle); the DATA jack's receive line is the dah paddle; MONI and SQL double as paddles for bench use.
-  The first closure starts a normal transmission through the firmware's own PTT handling, so band limits, busy-channel lockout and the time-out timer still apply; the mod then keys the carrier by gating the power-control DAC, with a 700 Hz sidetone, and drops back to receive after a hang time.
-  It sends an unmodulated keyed carrier (A1A) or, switched on the radio with BACK + A/B, a keyed tone on FM (F2A) that any FM receiver can hear.
-* **How it is built.** About 3 KiB of H8SX assembly in erased flash plus eleven hooks, assembled with the dev shell's binutils and applied to a copy of Yaesu's image by a patcher that refuses if the original bytes differ.
-* **How it is tested.** `nix develop -c make -C mods/cw test` builds both variants and runs them in the co-simulation: messages are keyed in, the transmitter's carrier envelope is recorded and decoded back to text, and element timing, sidetone, refusals (out of band, time-out, power-off mid-element) and the stock behaviour with CW off are all checked.
+  The first closure starts a normal FM transmission through the firmware's own PTT handling, so band limits, busy-channel lockout and the time-out timer still apply; the mod then keys a 700 Hz tone on that carrier with the firmware's own tone generator, microphone muted, and drops back to receive after a hang time.
+  What goes out is a keyed tone on FM (F2A, "MCW"): any FM receiver hears it, and the same tone at the speaker is the sidetone.
+* **How it is built.** About 2.3 KiB of H8SX assembly in erased flash plus ten hooks, assembled with the dev shell's binutils and applied to a copy of Yaesu's image by a patcher that refuses if the original bytes differ.
+* **How it is tested.** `nix develop -c make -C mods/cw test` builds the image and runs it in the co-simulation: messages are keyed in, the tone's on and off times at the modulator are recorded and decoded back to text, and element timing, sidetone, refusals (out of band, time-out, power-off mid-element) and the stock behaviour with CW off are all checked.
 * **Try it.** `nix develop -c make -C mods/cw && nix develop -c python3 system/web/server.py --cw`, hold BACK for a second and release it, then use the Morse key card (or `/`, `[`, `]` on the keyboard) and watch the decoded text.
 
 The two investigation notes behind it, [docs/cw-mod/tx-side.md](docs/cw-mod/tx-side.md) and [docs/cw-mod/hooks.md](docs/cw-mod/hooks.md), are a worked example of finding hook points, free space and a keying method in this firmware.
 
 ## Putting the CW firmware on a radio
 
-The built image is in the repository: [`mods/cw/prebuilt/FT5D_MAIN_v1.21_cw.bin`](mods/cw/prebuilt/FT5D_MAIN_v1.21_cw.bin), Yaesu's MAIN V1.21 with the CW mod applied (starts in A1A, 20 WPM; both emissions are in it).
-It is the image that is on the one real radio this has been tried on, a USA FT5DR, written there from Linux with the steps below ([hardware log](docs/flasher/hardware-log.md)).
+**Status on hardware.** The CW mod has been flashed to a real radio, a USA FT5DR, and works well keyed from the radio's own side buttons: PTT as a straight key, MONI and SQL as the two paddles of the iambic keyer, BACK + DIAL for the speed, the tone from the speaker as sidetone, and the transmission copied as Morse on a second FM receiver. The radio kept its settings and behaves normally with CW off.
+**The external key interface is untested**: no key or paddle has been wired to the microphone or DATA jack, and the wiring in [mods/cw/README.md](mods/cw/README.md#wiring-a-key) is read from the firmware, not tried.
+Nothing has been measured with instruments.
+[docs/flasher/hardware-log.md](docs/flasher/hardware-log.md) has the record, including one known fault (no beep when the CW mode changes).
 
-    sha256  16c15e6dd49507be31281d167a21a175e7d8d0fced0001ce0170916c4b10cc1e
+The built image is in the repository: [`mods/cw/prebuilt/FT5D_MAIN_v1.21_cw.bin`](mods/cw/prebuilt/FT5D_MAIN_v1.21_cw.bin), Yaesu's MAIN V1.21 with the CW mod applied (20 WPM at power-on).
+
+    sha256  d9a1d6bad09265c762f52998c73997852795355238a0cbe89b6541f1472db37c
+
+This build sends a keyed tone on FM only. The build that was on the radio could also send a keyed carrier; that mode and its BACK + A/B switch have since been removed, and this exact image has been run in the simulator but not yet written to a radio.
 
 Read [Before you flash anything](#before-you-flash-anything) and the mod's [limits and risks](mods/cw/README.md#limits-and-risks-on-real-hardware) first.
 Writing erases MAIN before it programs it; if the write fails, the radio does not start until a complete write succeeds.
 Only MAIN is written. SUB keeps Yaesu's firmware, and should be V1.10, the version this was developed against.
 
-You need Linux with Nix (the dev shell has Node and pyusb), a plain USB A to mini-B **data** cable, and external DC power for the radio.
-A USB-serial programming cable does not work.
+### What you need
 
-1. **Back up.** Save the radio's memories and settings to a microSD card. The radio that was flashed kept its settings, but Yaesu's manual says to expect an All Reset after an update.
-2. **Let your user open the boot device** (once), then reload the rules with `sudo udevadm control --reload`:
+* Linux with [Nix](#quick-start) and a checkout of this repository. The dev shell brings Node and pyusb.
+* A plain USB A to mini-B **data** cable. A USB-serial programming cable (one that shows up as a serial port on its own) does not work.
+* External DC power for the radio: the battery comes off for this.
+* A pin or a small screwdriver for the program switch.
+* A microSD card in the radio, for the backup.
 
-       # /etc/udev/rules.d/70-ft5dr-boot.rules
-       SUBSYSTEM=="usb", ATTR{idVendor}=="045b", ATTR{idProduct}=="0025", MODE="0660", TAG+="uaccess"
+### Steps
 
-3. **Put the radio in update mode.** Switch it off and remove the battery pack. Lift the microSD / DATA jack cover and, with a pin, move the three-position program switch behind the DATA jack **up** (MAIN). Connect the DATA jack to the computer, then connect external power. `lsusb` now shows `045b:0025`.
-4. **Start the USB bridge** in one terminal, from the checkout, and leave it running:
+1. **Back up.** Save the radio's memories and settings to the microSD card (Setup Menu, SD CARD, 1 BACKUP, Write to SD). The radio that was flashed kept its settings, but Yaesu's manual says to expect an All Reset after an update.
+2. **Switch the radio off and remove the battery pack** and any external power.
+3. **Set the program switch to MAIN.** Lift the microSD / DATA jack cover. Behind the DATA jack is a three-position switch: with the pin, move it **up**.
+4. **Connect.** Plug the USB cable into the DATA jack and the computer, then connect external power. Check that the boot device is there:
 
-       nix develop -c python3 flasher/usb-bridge.py
+       lsusb -d 045b:0025
 
-5. **Probe** in a second terminal. This asks the boot program to identify itself and erases nothing; it should name the chip `R5F61658R`:
+   If nothing is listed, check the cable (it must be a data cable) and the switch position.
+5. **Start the USB bridge** in one terminal, from the checkout, and leave it running. It needs root to open the USB device; it opens `045b:0025` and nothing else:
+
+       sudo "$(nix develop -c which python3)" flasher/usb-bridge.py
+
+6. **Probe**, in a second terminal. This asks the chip's boot program to identify itself and erases nothing. It should name the chip `R5F61658R`:
 
        nix develop -c node flasher/ft5d-flash.mjs probe --main --sim 127.0.0.1:8025
 
-6. **Write.** The flasher checks the image, asks before erasing, writes, and compares the radio's own sum over the flash with the image's. Do not unplug anything until it reports the sum check:
+   (`--sim HOST:PORT` is how the flasher reaches the bridge.) Stop here if the probe fails: nothing has been changed.
+7. **Write.** The flasher checks the image, asks before erasing, erases, writes and compares the radio's own sum over the flash with the image's:
 
        nix develop -c node flasher/ft5d-flash.mjs write --main mods/cw/prebuilt/FT5D_MAIN_v1.21_cw.bin --sim 127.0.0.1:8025
 
-7. **Back to normal.** Remove power and USB, move the switch back to the middle, refit the battery, switch on. If the radio does not start normally, hold F MENU, A/B and BAND while switching on and confirm ALL RESET, then enter the call sign and press PTT.
+   Do not unplug anything until it reports that the sum check passed. If it stops with an error after the erase, leave everything connected, re-enter update mode (power off and on) and run the same command again.
+8. **Back to normal.** Stop the bridge (Ctrl-C). Remove power and USB, move the switch back to the **middle**, close the cover, refit the battery, switch on. The radio should start as usual with its settings. If it does not start normally, hold F MENU, A/B and BAND while switching on and confirm ALL RESET, then enter the call sign and press PTT.
 
-Then, on the VFO screen, hold BACK for a second and let go: one beep is the straight key (PTT is the key), another hold gives the iambic keyer (MONI is the dit, SQL the dah), a third switches CW off.
-With CW on, BACK + DIAL sets the speed and BACK + A/B switches between a keyed carrier and a keyed tone on FM.
-[mods/cw/README.md](mods/cw/README.md#using-it) has the rest, including how to wire a key.
-Transmit into a dummy load until you know what your radio emits.
+### Trying it
 
-**Going back to Yaesu's firmware** is the same procedure with `ft5dr-firmware/firmware/FT5D_MAIN_v1.21.bin`, or Yaesu's own updater on Windows.
+On the VFO screen, into a dummy load or on a simplex frequency you may use:
+
+1. Hold **BACK** for a second and let go. The "FM" label of the operating band disappears from the screen: CW is on, in straight-key mode. **PTT is now the key**: each press sends a 700 Hz tone on FM, which you hear from the speaker and any FM receiver on the frequency hears too. The radio stays in transmit between elements and drops back to receive 0.4 s after the last one.
+2. Hold BACK again: iambic keyer. **MONI is the dit paddle, SQL the dah paddle**; squeeze both for alternating elements.
+3. Hold BACK and turn **DIAL** to change the keyer speed, 5 to 50 WPM.
+4. Hold BACK a third time to switch CW off. PTT is PTT again. CW is always off after power-on.
+
+[mods/cw/README.md](mods/cw/README.md#using-it) has the rest, including the (untested) wiring for an external key.
+
+### Going back to Yaesu's firmware
+
+The same steps with `ft5dr-firmware/firmware/FT5D_MAIN_v1.21.bin` as the image, or Yaesu's own updater on Windows.
 That direction has been run in the simulator only.
 
-[flasher/README.md](flasher/README.md) has the flasher's other forms (a browser page over WebUSB, macOS, the Node `usb` package); none of those has been tried on a radio.
+[flasher/README.md](flasher/README.md) has the flasher's other forms (a browser page over WebUSB, macOS, the Node `usb` package, a udev rule instead of `sudo`); none of those has been tried on a radio.
 To build the image yourself instead: `nix develop -c make -C mods/cw`, which reproduces the prebuilt file byte for byte in `mods/cw/build/`.
 
 ## Before you flash anything
@@ -634,7 +658,8 @@ Enter it once, or prefix single commands with `nix develop -c`; every `python3 .
 | `system/testdata/defaults.nv` | an EEPROM image of the firmware's defaults with a call sign, for tests |
 | [`main/`](main/README.md) | MAIN: the H8SX core (`h8sx/`), on-chip peripherals (`ft5dmain/machine.py`), the board's buses (`ft5dmain/board.py`), `run_main.py`, `t_main.py` |
 | [`sub/`](sub/README.md) | SUB: the RX core (`rx/`), on-chip peripherals, LCD, SD host and link framing (`ft5dsub/`), `run_sub.py` |
-| [`flasher/`](flasher/README.md) | firmware flasher for Linux, macOS and the browser (untested on hardware); [`docs/flasher/`](docs/flasher/protocol-main.md) has the two boot-mode protocols; `system/bootrom.py` the simulator's stand-in boot programs |
+| [`mods/cw/`](mods/cw/README.md) | the CW (Morse) mod for MAIN: source, tests, and the built image in `prebuilt/` |
+| [`flasher/`](flasher/README.md) | firmware flasher for Linux, macOS and the browser (MAIN written on one radio from Linux; the rest untested on hardware); [`docs/flasher/`](docs/flasher/protocol-main.md) has the two boot-mode protocols; `system/bootrom.py` the simulator's stand-in boot programs |
 | [`ft5dr-firmware/`](ft5dr-firmware/README.md) | the two firmware images, and how they were extracted from Yaesu's updater |
 | [`docs/`](docs/) | `rf-audio.md`, `peripherals.md`, `front-panel.md`; `manuals/` (Yaesu's operating, advance and APRS manuals); `images/` (the pictures on this page) |
 | [`nix/`](nix/cross-binutils.nix), `flake.nix`, `Makefile` | the build |

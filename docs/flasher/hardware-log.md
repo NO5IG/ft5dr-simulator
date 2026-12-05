@@ -95,3 +95,15 @@ first write up to the data; 506 programming commands, then
 Afterwards, as reported by the owner: both emissions work on the air, heard on an FM receiver
 (Icom IC-2730): keyed carrier opens the squelch with no audio, keyed tone is heard as Morse.
 One fault: holding BACK and releasing it changes the CW mode but gives no beep.
+
+## 2026-12-05: summary so far, and the tone-only build
+
+The owner's summary of the CW mod on this radio: it works well keyed from the side buttons
+(PTT as the straight key, MONI and SQL as paddles). **No external key or paddle has been
+connected**: the microphone-jack and DATA-jack key inputs are untested. No instrument has been
+on the radio's output.
+
+The keyed-carrier emission and the BACK + A/B switch were then removed from the mod, leaving
+the keyed tone on FM. That build (`mods/cw/prebuilt/FT5D_MAIN_v1.21_cw.bin`, SHA-256
+`d9a1d6bad09265c7…`) passes the simulator's tests and **has not been written to the radio
+yet**; the two writes above were of the earlier builds.

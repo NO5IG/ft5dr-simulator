@@ -418,10 +418,9 @@ power-on); revisit if users want the speed remembered.
     mods/cw/t_cw.py     the keyer's tests; cwlib.py is their helper, run_tests.py runs everything
     mods/cw/measure/    the scripts behind the "measured" statements above (stock image)
     mods/cw/build/      output (git-ignored): cw.elf, cw.map, cw.sym, FT5D_MAIN_v1.21_cw.bin,
-                        mcw/FT5D_MAIN_v1.21_cw_mcw.bin, test logs
+                        test logs
 
     nix develop -c make -C mods/cw          # build/FT5D_MAIN_v1.21_cw.bin
-    nix develop -c make -C mods/cw CW_MCW=1 # build/mcw/FT5D_MAIN_v1.21_cw_mcw.bin
     nix develop -c make -C mods/cw dis      # disassembly of the mod
     nix develop -c make -C mods/cw test     # everything, about 5 minutes on 8 cores
     nix develop -c python3 system/cosim.py 6 --nvram system/testdata/defaults.nv \

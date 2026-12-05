@@ -4,9 +4,9 @@ Writes a firmware image to a Yaesu FT5DR over USB from Linux, macOS or a browser
 Yaesu's Windows updater does: talking to the boot program built into each of the radio's two
 microcontrollers, which the program switch behind the DATA jack cover selects.
 
-> **Hardware status: MAIN has been written once on one real radio; SUB never.** On 2026-12-03
+> **Hardware status: MAIN has been written twice on one real radio; SUB never.** On 2026-12-03
 > the command-line flasher probed and then wrote MAIN on a USA FT5DR through `usb-bridge.py` on
-> Linux; the radio's own sum check passed and the radio runs the image
+> Linux; the radio's own sum check passed both times and the radio runs the image
 > ([hardware log](../docs/flasher/hardware-log.md)). Not yet tried on any radio: the SUB half,
 > the browser page, the Node `usb` transport, macOS, and recovery after a failed write. For those,
 > the only evidence is a static reading of Yaesu's updater
@@ -47,7 +47,9 @@ The flasher refuses a file of the wrong size or without a plausible reset vector
    up as a serial port on its own) does not work: the boot device never appears.
 
 The computer now sees a USB device `045b:0025` (Renesas "USB Direct" boot device); both CPUs
-use the same identifiers. On Linux a normal user needs access to it, for example:
+use the same identifiers. On Linux either run `usb-bridge.py` with `sudo` (the
+[step-by-step instructions](../README.md#putting-the-cw-firmware-on-a-radio) do) or give a
+normal user access to the device, for example:
 
     # /etc/udev/rules.d/70-ft5dr-boot.rules
     SUBSYSTEM=="usb", ATTR{idVendor}=="045b", ATTR{idProduct}=="0025", MODE="0660", TAG+="uaccess"

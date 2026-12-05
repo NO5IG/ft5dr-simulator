@@ -9,16 +9,18 @@ Scenarios (each boots its own radio from system/testdata/defaults.nv; nothing is
     stock       CW off: PTT is FM voice, MONI and SQL work, BACK short rejects, mode beeps,
                 digital mode refuses CW
     straight15, straight20, straight25
-                "CQ CQ DE N0CALL K" hand-keyed on the PTT line, decoded from the carrier;
-                element timing; unmodulated; back to receive.  straight20 also: sidetone,
-                key beep afterwards, FSK_EN / R8 restored for the next FM transmission
+                "CQ CQ DE N0CALL K" hand-keyed on the PTT line, decoded from the keyed tone;
+                element timing; one FM carrier per over; microphone muted; back to receive.
+                straight20 also: sidetone, key beep afterwards, short elements, bounce
     iambic      dit / dah strings, squeeze, letters, speeds, MONI / SQL / RxD4, SCI4
     refuse      out of band (TX inhibit), time-out timer, power off in the middle of an element
-    mcw         the CW_MCW=1 image: carrier up for the over, keyed 700 Hz tone
-    ctcss       with sub-tone encode configured: FM carries it, CW does not
+    speed       BACK held + DIAL: the keyer speed
+    ctcss       with sub-tone encode configured: FM carries it, and so does CW
 
-The transmitter is observed through system/rfmodel.py: tx_envelope() gives every carrier
-transition with the firmware's clock (0.25 ms steps), tx_state() the deviation and tone.
+The emission is a keyed 700 Hz tone on an FM carrier that stays up for the over (F2A).  The
+transmitter is observed through system/rfmodel.py: tone_envelope() gives every on / off
+transition of the firmware's tone generator, tx_envelope() those of the carrier, tx_state()
+the deviation and tone.
 Keys are driven in exact 1 ms steps of virtual time.
 """
 import sys
@@ -75,9 +77,9 @@ def peak_hz(x):
 
 
 def compare(sent, env, tol_ms, what):
-    """Keyed elements against carrier elements.  Returns statistics (ms) or None."""
+    """Keyed elements against tone elements.  Returns statistics (ms) or None."""
     els = morse.elements(env)
-    if not check(f"{what}: one carrier element per keyed element", len(els) == len(sent), (len(sent), len(els))):
+    if not check(f"{what}: one tone element per keyed element", len(els) == len(sent), (len(sent), len(els))):
         return None
     err = [ms(e[1] - s[1]) for s, e in zip(sent, els)]
     lat = [ms(e[0] - s[0]) for s, e in zip(sent, els)]
@@ -86,7 +88,7 @@ def compare(sent, env, tol_ms, what):
     st = {"n": len(els), "first_err": err[0], "max_err": max(err, key=abs), "mean_err": round(float(np.mean(err)), 3),
           "lat_min": min(lat), "lat_max": max(lat), "gap_err_max": max(gap_err, key=abs) if gap_err else 0}
     check(f"{what}: every on-time within {tol_ms} ms of the keyed time", max(abs(e) for e in err) <= tol_ms, st)
-    check(f"{what}: no carrier outside the elements (each starts 0-20 ms after its key-down, none extra)",
+    check(f"{what}: no tone outside the elements (each starts 0-20 ms after its key-down, none extra)",
           0 <= st["lat_min"] and st["lat_max"] <= 20, (st["lat_min"], st["lat_max"]))
     return st
 
@@ -211,11 +213,11 @@ def stock():
 def straight(wpm):
     g = Rig(); g.boot(); m = g.mem
     check("STRAIGHT mode on", g.cw_mode(1) and g.var("dit") == 60 and g.word(0x18) == 420, (g.var("mode"), g.var("dit"), g.word(0x18)))
-    tol = 2.0                                    # the spread of the key-to-carrier delay, see README
+    tol = 2.5                                    # the spread of the key-to-tone delay, see README
 
     if wpm == 20:
         # ---- sidetone, with no signal on the air so that the speaker is otherwise silent
-        g.audio.clear(); g.env.clear()
+        g.audio.clear(); g.env.clear(); g.tone_env.clear()
         g.audio.append(np.zeros(int(round(g.now * AUDIO_RATE)), dtype=np.int16))    # keep time alignment simple
         amp_log = []
         hook = g.r.main.port_hooks.get("A")
@@ -227,22 +229,23 @@ def straight(wpm):
         g.r.main.on_port("A", amp_watch)
         sent = g.key_seq(morse.encode("ET", 20) + [(False, 0.18), (True, 0.18)], g.ptt, tail=1.2)
         g.r.main.on_port("A", hook)
-        els = morse.elements(g.env)
-        check("sidetone run: 3 elements", len(els) == 3, len(els))
-        on = [audio_slice(g, t + 0.004, t + d - 0.004) for t, d, _ in els]
+        els = morse.elements(g.tone_env)
+        check("sidetone run: 3 tone elements on one carrier", len(els) == 3 and len(morse.elements(g.env)) == 1,
+              (len(els), len(morse.elements(g.env))))
+        on = [audio_slice(g, t + 0.006, t + d - 0.004) for t, d, _ in els]
         off = [audio_slice(g, t + d + 0.006, t + d + gap - 0.006) for t, d, gap in els if gap]
         after = audio_slice(g, els[-1][0] + els[-1][1] + 0.006, g.now)
         f = [peak_hz(x) for x in on]
-        check("sidetone: speaker carries about 700 Hz while the carrier is keyed",
-              all(rms(x) > 500 for x in on) and all(abs(v - 698) < 12 for v in f), ([round(rms(x)) for x in on], f))
+        check("sidetone: the keyed tone is heard at the speaker, about 700 Hz, while the key is down",
+              all(rms(x) > 300 for x in on) and all(abs(v - 700) < 15 for v in f), ([round(rms(x)) for x in on], f))
         check("sidetone: silent between elements and after the last one",
               all(rms(x) < 20 for x in off) and rms(after) < 20, ([round(rms(x), 1) for x in off], round(rms(after), 1)))
         amp = [(ms(t - els[0][0]), o) for t, o in amp_log]
         check("speaker amplifier: on for the session, off after the hang time", [o for _, o in amp] == [True, False], amp)
-        check("beep timer stopped, amplifier request released (TCSR_3 output off, FFA9E9 bit 2 clear)",
-              m[0xFFFEC3] & 3 == 0 and m[0xFFA9E9] & 0x0C == 0, (hex(m[0xFFFEC3]), hex(m[0xFFA9E9])))
+        check("tone generator and its amplifier request released (FFAADA bit 2, FFA9E9 bit 3 clear; TPU1 stopped)",
+              m[0xFFAADA] & 0x04 == 0 and m[0xFFA9E9] & 0x08 == 0 and m[0xFFFFBC] & 2 == 0, (hex(m[0xFFAADA]), hex(m[0xFFA9E9]), hex(m[0xFFFFBC])))
         result("sidetone", hz=round(float(np.mean(f)), 1), rms_on=round(float(np.mean([rms(x) for x in on]))),
-               rms_gap=round(max(rms(x) for x in off), 1), amp_on_ms=amp[0][0], amp_off_ms=amp[-1][0])
+               rms_gap=round(max(rms(x) for x in off), 1), amp_on_ms=amp[0][0] if amp else None, amp_off_ms=amp[-1][0] if amp else None)
         back_to_receive(g, "after the sidetone run", signal=False)
         g.press("BACK", 0.2, 0.8)
         p = beep_pattern(g, 1.0)
@@ -253,7 +256,8 @@ def straight(wpm):
     g.r.set_signals(SIGNAL); g.run(1.0, 0.01)
     r0, f0 = g.heard(0.3)
     check("before keying: receiving the 1 kHz signal", r0 > 500 and abs(f0 - 1000) < 20, (round(r0), round(f0)))
-    g.env.clear()
+    g.env.clear(); g.tone_env.clear()
+    sess0 = g.var("sess")
     g.mic_tone = 1200                              # a loud microphone the whole time
     keying = morse.encode(TEXT, wpm)
     probes = []
@@ -262,7 +266,8 @@ def straight(wpm):
         g.ptt(bool(down))
         t = g.now
         half = round(sec / 2 / SLICE) * SLICE
-        g.run(half)
+        g.run(half - 0.010)
+        g.run(0.010, 0.010)                        # one 10 ms step: the model needs 32 D/A samples to name a tone
         if i >= 2:
             probes.append((bool(down), g.rf.tx_state(), m[0xFFA9A3], g.r.leds()["BUSY_A"]))
         g.run(sec - half)
@@ -271,45 +276,47 @@ def straight(wpm):
     g.ptt(False)
     g.run(1.2)
     g.mic_tone = None
-    got = morse.decode(g.env)
-    check(f"{wpm} WPM: carrier envelope decodes to {TEXT!r} (speed estimated by the decoder)", got == TEXT, repr(got))
-    st = compare(sent, g.env, tol, f"{wpm} WPM")
+    sess = g.var("sess") - sess0
+    cels = morse.elements(g.env)
+    check("the carrier stays up for the whole over: one carrier element per session",
+          len(cels) == sess and sess >= 1, (len(cels), sess, [ms(e[1]) for e in cels]))
+    got = morse.decode(g.tone_env)
+    check(f"{wpm} WPM: the tone's on / off times decode to {TEXT!r} (speed estimated by the decoder)", got == TEXT, repr(got))
+    st = compare(sent, g.tone_env, tol, f"{wpm} WPM")
     dn = [p for p in probes if p[0]]
     up = [p for p in probes if not p[0]]
-    check("key down: carrier on 145.000 MHz, unmodulated (dev_hz 0, no tone) despite the microphone, mic gain 0",
-          all(p[1].get("carrier") and p[1].get("hz") == 145_000_000 and p[1].get("dev_hz") == 0 and p[1].get("tone_hz") is None
-              and p[2] == 0 for p in dn), dn[:1])
+    check("key down: carrier on 145.000 MHz, FM, about 700 Hz at the modulator (deviation 3 kHz), not the microphone's 1200 Hz; mic gain 0",
+          all(p[1].get("carrier") and p[1].get("hz") == 145_000_000 and p[1].get("mode") == "FM"
+              and abs((p[1].get("tone_hz") or 0) - 700) < 15 and p[1].get("dev_hz", 0) >= 2500 and p[2] == 0 for p in dn), dn[:1])
     in_tx = [p for p in up if p[1].get("tx")]
-    check("key up inside the over: the firmware is still in transmit (LED red) with the carrier off",
-          in_tx and all(p[1].get("carrier") is False and p[3] == RED for p in in_tx), (len(in_tx), len(up), in_tx[:1]))
+    check("key up inside the over: still transmitting (LED red), carrier on, no deviation (no tone, microphone muted)",
+          in_tx and all(p[1].get("carrier") and p[1].get("dev_hz") == 0 and p[3] == RED for p in in_tx), (len(in_tx), len(up), in_tx[:1]))
     back_to_receive(g, f"{wpm} WPM, after the hang time")
-    last = morse.elements(g.env)[-1]
     if st:
-        result("straight", wpm=wpm, elements=st["n"], sessions=g.var("sess") - (1 if wpm == 20 else 0), first_err_ms=st["first_err"],
-               max_err_ms=st["max_err"], mean_err_ms=st["mean_err"], latency_ms=f"{st['lat_min']}..{st['lat_max']}",
-               gap_err_max_ms=st["gap_err_max"], decoded=got.replace(" ", "_"))
-    check("R8 of register set F1 was left at 001F (FSK_EN clear); receive runs on set F2",
-          g.rf.rx["A"].regs.get(8) == 0x001F and g.rf.rx["A"].regs.get(0, 0) & 0x40, {k: hex(v) for k, v in g.rf.rx["A"].regs.items() if k in (0, 8, 24)})
+        result("straight", wpm=wpm, elements=st["n"], sessions=sess, carrier_s=str([round(e[1], 2) for e in cels]).replace(" ", ""),
+               first_err_ms=st["first_err"], max_err_ms=st["max_err"], mean_err_ms=st["mean_err"], latency_ms=f"{st['lat_min']}..{st['lat_max']}",
+               gap_err_max_ms=st["gap_err_max"], tone_hz=dn[0][1].get("tone_hz"), decoded=got.replace(" ", "_"))
+    check("the synthesizer was left as the firmware set it up: R8 of register set F1 is 041F (FSK_EN)",
+          g.rf.rx["A"].regs.get(8) == 0x041F, {k: hex(v) for k, v in g.rf.rx["A"].regs.items() if k in (0, 8, 24)})
 
     if wpm == 20:
         # a single short element after idle, and the very first transmission is not special
-        g.env.clear()
+        g.tone_env.clear()
         sent = g.key_seq([(True, 0.030)], g.ptt, tail=1.0)
-        st = compare(sent, g.env, tol, "single 30 ms element after idle")
+        st = compare(sent, g.tone_env, tol, "single 30 ms element after idle")
         # shorter than the transmitter's start-up: still sent whole
-        g.env.clear()
+        g.tone_env.clear()
         sent = g.key_seq([(True, 0.006)], g.ptt, tail=1.0)
-        st2 = compare(sent, g.env, tol, "single 6 ms element (shorter than the start-up time)")
+        st2 = compare(sent, g.tone_env, tol, "single 6 ms element (shorter than the start-up time)")
         if st and st2:
             result("short", err30_ms=st["first_err"], lat30_ms=st["lat_min"], err6_ms=st2["first_err"], lat6_ms=st2["lat_min"])
         # contact bounce: 1 ms chatter at both edges
-        g.env.clear()
+        g.tone_env.clear()
         bounce = [(True, .001), (False, .001), (True, .001), (False, .001), (True, .060), (False, .001), (True, .001), (False, .001)]
         g.key_seq(bounce, g.ptt, tail=1.0)
-        els = morse.elements(g.env)
+        els = morse.elements(g.tone_env)
         check("bouncing contact (1 ms chatter on both edges of a 60 ms dit): one clean element",
               len(els) == 1 and abs(els[0][1] - 0.062) < 0.004, [ms(e[1]) for e in els])
-        # CW off again: FM as before, R8 rewritten by the firmware
         check("CW off again", g.cw_mode(0))
         g.r.set_signals([])
         fm_voice(g, "CW off after CW transmissions")
@@ -338,8 +345,8 @@ def iambic():
         side["aa38"] |= m[0xFFAA38] & 1
 
     def hold(keys, seconds, tail=1.0):
-        """Close the named inputs for `seconds`, then release; returns the carrier elements."""
-        g.env.clear()
+        """Close the named inputs for `seconds`, then release; returns the tone elements."""
+        g.env.clear(); g.tone_env.clear()
         for k in keys:
             k(True)
         for _ in range(int(round(seconds / 0.01))):
@@ -347,7 +354,7 @@ def iambic():
         for k in keys:
             k(False)
         g.run(tail); watch()
-        return morse.elements(g.env)
+        return morse.elements(g.tone_env)
 
     moni = lambda d: g.r.key("MONI", d)
     sql = lambda d: g.r.key("SQL", d)
@@ -357,7 +364,8 @@ def iambic():
         on = [ms(e[1]) for e in els]
         gaps = [ms(e[2]) for e in els if e[2] is not None]
         want = [dit * (3 if k == "-" else 1) for k in kinds]
-        ok = len(on) == len(want) and all(abs(a - b) <= 1.5 for a, b in zip(on, want)) and all(abs(x - dit) <= 1.5 for x in gaps)
+        # 2 ms, as for the straight key: the tone starts and stops on the generator's 6552 Hz sample clock
+        ok = len(on) == len(want) and all(abs(a - b) <= 2.0 for a, b in zip(on, want)) and all(abs(x - dit) <= 2.0 for x in gaps)
         check(what, ok, f"on {on} gaps {gaps}")
         if ok:
             err = [a - b for a, b in zip(on, want)] + [x - dit for x in gaps]
@@ -380,15 +388,15 @@ def iambic():
     check("dit on the PTT line alone: dits", [round(e[1] / 0.06) for e in hold([pf7], 0.3)] == [1, 1, 1], "")
 
     def letter(events, name):
-        """events: [(ms, input, closed)], sorted; plays them and decodes the carrier at 20 WPM."""
-        g.env.clear()
+        """events: [(ms, input, closed)], sorted; plays them and decodes the tone at 20 WPM."""
+        g.env.clear(); g.tone_env.clear()
         t = 0
         for at, k, d in events:
             g.run((at - t) / 1000); t = at
             k(d)
         g.run(1.3); watch()
-        got = morse.decode(g.env, wpm=20)
-        check(f"paddle sequence for {name}: decoded {got!r}", got == name, [ms(e[1]) for e in morse.elements(g.env)])
+        got = morse.decode(g.tone_env, wpm=20)
+        check(f"paddle sequence for {name}: decoded {got!r}", got == name, [ms(e[1]) for e in morse.elements(g.tone_env)])
 
     # dit 60 ms.  C: dah first, squeeze, let go during the second dah (mode B supplies the last dit)
     letter([(0, rxd, True), (40, pf7, True), (450, rxd, False), (450, pf7, False)], "C")
@@ -418,9 +426,9 @@ def iambic():
     v = m[0xFFBC28]
     g.r.key("SQL", False); g.run(1.0, 0.01)
     check("CW off: MONI opens the squelch and SQL is seen again", a and v & 0x40, (a, hex(v)))
-    g.env.clear()
+    g.env.clear(); g.tone_env.clear()
     rxd(True); g.run(0.3); rxd(False)
-    check("CW off: RxD4 low transmits nothing", not g.env and m[0xFF94C0] == 0)
+    check("CW off: RxD4 low transmits nothing", not g.env and not g.tone_env and m[0xFF94C0] == 0)
     fm_voice(g, "CW off after IAMBIC")
     check("neither CPU stopped", g.r.main.stopped is None and g.r.sub.stopped is None)
 
@@ -433,7 +441,7 @@ def refuse():
     # ---- out of band: BAND goes to 174 MHz, receive only
     g.press("BAND", 0.2, 1.0)
     hz = g.rf.receivers()["A"]["hz"]
-    g.env.clear()
+    g.env.clear(); g.tone_env.clear()
     seen, beeps = [], []
     for i in range(3):
         g.ptt(True); g.run(0.5)
@@ -446,20 +454,20 @@ def refuse():
           hz != 145_000_000 and all(s == (2, 1, 3, False) for s in seen[0::2]), seen[0::2])
     check("out of band: key up releases everything (FF94C0 = 0, virtual PTT up, keyer idle, scanner idle)",
           all(s == (0, 0, 0, 1) for s in seen[1::2]), seen[1::2])
-    check("out of band: no carrier at any time, the firmware's TX-inhibit beep on each attempt",
-          not g.env and all(r > 500 and abs(f - 782) < 30 for r, f in beeps), (g.env, [(round(r), round(f)) for r, f in beeps]))
+    check("out of band: no carrier and no tone at any time, the firmware's TX-inhibit beep on each attempt",
+          not g.env and not g.tone_env and all(r > 500 and abs(f - 782) < 30 for r, f in beeps), (g.env, [(round(r), round(f)) for r, f in beeps]))
     for _ in range(12):
         if g.rf.receivers()["A"]["hz"] == 145_000_000:
             break
         g.press("BAND", 0.2, 1.0)
-    g.env.clear()
+    g.env.clear(); g.tone_env.clear()
     g.key_seq(morse.encode("K", 20), g.ptt, tail=1.0)
-    got = morse.decode(g.env)
+    got = morse.decode(g.tone_env)
     check("back on 145.000 MHz: keying works again", got == "K" and g.rf.receivers()["A"]["hz"] == 145_000_000, repr(got))
     back_to_receive(g, "after the out-of-band attempts", signal=False)
 
     # ---- time-out timer: key held, the firmware's TOT ends the transmission
-    g.env.clear()
+    g.env.clear(); g.tone_env.clear()
     g.ptt(True); g.run(0.5)
     tot0 = m[0xFF95F0] << 8 | m[0xFF95F1]
     tot_state = m[0xFFAAE2]
@@ -469,6 +477,8 @@ def refuse():
     g.run(4.0, 0.002)
     held = (m[0xFF94C0], g.var("vptt"), g.var("state"), g.var("out"), g.rf.tx_state().get("tx"))
     els = morse.elements(g.env)
+    tone_end = (g.var("tone"), m[0xFFAADA] & 0x04, len(g.tone_env), g.tone_env[-1][1] if g.tone_env else None)
+    check("TOT: the tone ended with the transmission (one tone element, generator flag clear)", tone_end == (0, 0, 2, False), tone_end)
     check(f"TOT (countdown {tot0} s in state {tot_state}, set to 2 s in state 2): the firmware ends the transmission: one carrier element, 1.5 to 3.6 s",
           len(els) == 1 and 1.5 < els[0][1] < 3.6, [ms(e[1]) for e in els])
     check("TOT: with the key still down nothing is keyed again (no carrier for the rest of 4 s; state 'wait for key up')",
@@ -479,9 +489,9 @@ def refuse():
           (m[0xFF94C0], g.var("vptt"), g.var("state"), m[0xFFA9F0]) == (0, 0, 0, 1) and len(g.env) == 2,
           (m[0xFF94C0], g.var("vptt"), g.var("state"), m[0xFFA9F0]))
     result("tot", carrier_s=round(els[0][1], 2) if els else None)
-    g.env.clear()
+    g.env.clear(); g.tone_env.clear()
     g.key_seq(morse.encode("R", 20), g.ptt, tail=1.0)
-    check("after the time-out: keying works again", morse.decode(g.env) == "R", morse.decode(g.env))
+    check("after the time-out: keying works again", morse.decode(g.tone_env) == "R", morse.decode(g.tone_env))
     back_to_receive(g, "after the time-out", signal=False)
 
     # ---- power off in the middle of an element
@@ -494,87 +504,30 @@ def refuse():
     g.ptt(False); g.run(1.0, 0.01)
     check("power off with the key down and the carrier on: radio off, no carrier, virtual PTT dropped",
           on_air and off == (False, {"tx": False}, False, 0, 0) and g.env and g.env[-1][1] is False, (on_air, off, g.env[-3:]))
-    check("power off: beep timer output off, amplifier request released",
-          m[0xFFFEC3] & 3 == 0 and m[0xFFA9E9] & 4 == 0, (hex(m[0xFFFEC3]), hex(m[0xFFA9E9])))
+    check("power off: tone generator flag clear, amplifier request released",
+          m[0xFFAADA] & 0x04 == 0 and m[0xFFA9E9] & 0x08 == 0 and g.var("tone") == 0, (hex(m[0xFFAADA]), hex(m[0xFFA9E9]), g.var("tone")))
     print(f"     (PA2, the speaker amplifier line, after power-off: {'high' if g.rf._amp[-1][1] else 'low'}; the firmware's power-off"
           " path runs its amplifier state machine once, before the keyer's watchdog releases the request)")
-    g.env.clear()
+    g.env.clear(); g.tone_env.clear()
     g.ptt(True); g.run(0.3); g.ptt(False); g.run(0.3)
-    check("while the radio is off the key does nothing", not g.env and g.var("vptt") == 0, g.env)
+    check("while the radio is off the key does nothing", not g.env and not g.tone_env and g.var("vptt") == 0, (g.env, g.tone_env))
     g.r.key("POWER", True); g.run(1.5, 0.02); g.r.key("POWER", False); g.run(4.0, 0.02)
     check("power on again: VFO screen, CW off (the firmware cleared the mod's RAM), 145.000 MHz",
           g.screen()[:2] == b"\xf1\x00" and g.var("mode") == 0 and g.var("state") == 0 and g.rf.receivers()["A"]["hz"] == 145_000_000,
           (g.screen()[:2].hex(), g.var("mode")))
     fm_voice(g, "after power off / on")
     check("CW can be switched on again and keys", g.cw_mode(1))
-    g.env.clear()
-    g.key_seq(morse.encode("OK", 20), g.ptt, tail=1.0)
-    check("... 'OK' decodes", morse.decode(g.env) == "OK", morse.decode(g.env))
-    check("neither CPU stopped", g.r.main.stopped is None and g.r.sub.stopped is None)
-
-
-# =============================================================================================
-def mcw():
-    import os
-    if not os.path.exists(IMAGE_MCW):
-        sys.exit("build the MCW image first: nix develop -c make -C mods/cw CW_MCW=1")
-    g = Rig(image=IMAGE_MCW); g.boot(); m = g.mem
-    check("MCW image: STRAIGHT mode on", g.cw_mode(1))
-    g.audio.clear()
-    g.audio.append(np.zeros(int(round(g.now * AUDIO_RATE)), dtype=np.int16))
     g.env.clear(); g.tone_env.clear()
-    g.mic_tone = 1200
-    text = "CQ DE N0CALL"
-    probes, sent = [], []
-    for down, sec in morse.encode(text, 20):
-        g.ptt(bool(down))
-        t = g.now
-        half = round(sec / 2 / SLICE) * SLICE
-        g.run(half - 0.010)
-        g.run(0.010, 0.010)                        # one 10 ms step: the model needs 32 D/A samples to name a tone
-        probes.append((bool(down), g.rf.tx_state(), m[0xFFA9A3]))
-        g.run(sec - half)
-        if down:
-            sent.append((t, g.now - t))
-    g.ptt(False); g.run(1.2)
-    g.mic_tone = None
-    els = morse.elements(g.env)
-    sess = g.var("sess")
-    check("MCW: the carrier stays up for the whole over (one carrier element per session, 145.000 MHz)",
-          len(els) == sess and sess >= 1, (len(els), sess, [ms(e[1]) for e in els]))
-    got = morse.decode(g.tone_env)
-    check(f"MCW: the tone's on / off times decode to {text!r}", got == text, repr(got))
-    st = compare(sent, g.tone_env, 2.0, "MCW tone")
-    dn = [p for p in probes[2:] if p[0]]
-    up = [p for p in probes[2:] if not p[0] and p[1].get("tx")]
-    check("MCW key down: carrier on, FM, tone about 700 Hz at the modulator (deviation 3 kHz), microphone muted",
-          all(p[1].get("carrier") and p[1].get("hz") == 145_000_000 and abs((p[1].get("tone_hz") or 0) - 700) < 15
-              and p[1].get("dev_hz", 0) >= 2500 and p[2] == 0 for p in dn), dn[:1])
-    check("MCW key up inside the over: carrier still on, no deviation (no tone, microphone muted)",
-          up and all(p[1].get("carrier") and p[1].get("dev_hz") == 0 for p in up), up[:1])
-    tel = morse.elements(g.tone_env)
-    on = [audio_slice(g, t + 0.006, t + d - 0.004) for t, d, _ in tel if d > 0.1]
-    f = [peak_hz(x) for x in on]
-    check("MCW: the tone is heard as sidetone (about 700 Hz at the speaker during dahs)",
-          on and all(rms(x) > 300 for x in on) and all(abs(v - 700) < 15 for v in f), ([round(rms(x)) for x in on[:4]], f[:4]))
-    if st:
-        result("mcw", elements=st["n"], sessions=sess, carrier_elements=len(els), first_err_ms=st["first_err"], max_err_ms=st["max_err"],
-               latency_ms=f"{st['lat_min']}..{st['lat_max']}", tone_hz=dn[0][1].get("tone_hz"), decoded=got.replace(" ", "_"))
-    back_to_receive(g, "MCW, after the hang time", signal=False)
-    check("MCW: tone generator and its amplifier request released (FFAADA bit 2, FFA9E9 bit 3 clear; TPU1 stopped)",
-          m[0xFFAADA] & 0x04 == 0 and m[0xFFA9E9] & 0x08 == 0 and m[0xFFFFBC] & 2 == 0, (hex(m[0xFFAADA]), hex(m[0xFFA9E9]), hex(m[0xFFFFBC])))
-    g.press("BACK", 0.2, 0.8)
-    p = beep_pattern(g, 1.0)
-    check("MCW: a normal key beep still works afterwards", len(p) == 3 and all(abs(v - 800) < 100 for _, v in p), p)
-    check("CW off", g.cw_mode(0))
-    fm_voice(g, "MCW image, CW off")
+    g.key_seq(morse.encode("OK", 20), g.ptt, tail=1.0)
+    check("... 'OK' decodes", morse.decode(g.tone_env) == "OK", morse.decode(g.tone_env))
     check("neither CPU stopped", g.r.main.stopped is None and g.r.sub.stopped is None)
 
 
 # =============================================================================================
 def ctcss():
     """Sub-tone encode on (band record + 0x16, the squelch-type byte the firmware's 0x415C2
-    looks up): FM transmissions carry the tone, CW ones do not, FM afterwards does again."""
+    looks up): FM transmissions carry the tone, and so do CW ones (the keyer leaves the
+    transmitter as the firmware set it up), with the keyed 700 Hz tone on top."""
     g = Rig(); g.boot(); m = g.mem
     rec = 0xFF8EE0 + 0x16
     old = m[rec]
@@ -582,26 +535,33 @@ def ctcss():
     g.run(0.2, 0.01)
     tx = fm_voice(g, "CTCSS on, CW off")
     hz = tx.get("ctcss_hz")
-    check("CTCSS on, CW off: the FM transmission carries the sub-tone", hz is not None and 60 < hz < 260, tx)
+    check("CTCSS on, CW off: the FM transmission carries the sub-tone", hz is not None and 30 < hz < 300, tx)
     check("STRAIGHT mode on", g.cw_mode(1))
-    g.env.clear()
+    g.env.clear(); g.tone_env.clear()
     g.mic_tone = 1200
     g.ptt(True); g.run(0.2); g.run(0.3, 0.01)
     tx = g.rf.tx_state()
-    st = (m[0xFFAADA] & 0x80, m[0xFFFFBC] & 2, m[0xFFA99E], m[0xFFA9A2], g.rf._da_tone[1])
-    g.ptt(False); g.run(1.0)
+    st = (m[0xFFAADA] & 0x80, m[0xFFFFBC] & 2)
+    g.ptt(False); g.run(0.1); g.run(0.2, 0.01)
+    tx_up = g.rf.tx_state()
+    g.run(1.0)
     g.mic_tone = None
-    check("CW key down with CTCSS configured: carrier, no sub-tone, no deviation",
-          tx.get("carrier") and tx.get("ctcss_hz") is None and tx.get("dev_hz") == 0 and tx.get("tone_hz") is None, tx)
-    check("... the firmware's tone generator is stopped (FFAADA bit 7 clear, TPU1 stopped, tone-level DACs 0, no samples to DADR1)",
-          st == (0, 0, 0, 0, None), st)
+    check("CW key down with CTCSS configured: FM carrier with the sub-tone and the 700 Hz tone",
+          tx.get("carrier") and tx.get("ctcss_hz") is not None and 30 < tx["ctcss_hz"] < 300
+          and abs((tx.get("tone_hz") or 0) - 700) < 15, tx)
+    check("... the firmware's sub-tone generator is running (FFAADA bit 7 set, TPU1 running)", st == (0x80, 2), st)
+    check("CW key up inside the hang time: carrier still on with the sub-tone, no deviation (no tone, microphone muted)",
+          tx_up.get("carrier") and tx_up.get("ctcss_hz") is not None and tx_up.get("dev_hz") == 0, tx_up)
+    check("one tone element on one carrier", len(morse.elements(g.tone_env)) == 1 and len(morse.elements(g.env)) == 1,
+          (len(morse.elements(g.tone_env)), len(morse.elements(g.env))))
     back_to_receive(g, "CTCSS, after the CW transmission", signal=False)
     check("CW off", g.cw_mode(0))
-    tx = fm_voice(g, "CTCSS on, CW off again")
-    check("CW off again: the FM transmission carries the sub-tone again (the firmware set it up itself)",
-          tx.get("ctcss_hz") is not None and 60 < tx["ctcss_hz"] < 260, (hz, tx.get("ctcss_hz")))
-    # (the model names the sub-tone from the 65 D/A samples of one 10 ms step: a rough figure)
-    result("ctcss", fm_has_subtone=True, cw_has_subtone=False, fm_again_has_subtone=tx.get("ctcss_hz") is not None)
+    tx2 = fm_voice(g, "CTCSS on, CW off again")
+    check("CW off again: the FM transmission carries the sub-tone as before",
+          tx2.get("ctcss_hz") is not None and 30 < tx2["ctcss_hz"] < 300, (hz, tx2.get("ctcss_hz")))
+    # (the model names the sub-tone from the 65 D/A samples of one 10 ms step, less than one
+    # cycle of it: a very rough figure, so only its presence and a wide range are asserted)
+    result("ctcss", fm_subtone_hz=hz, cw_subtone_hz=tx.get("ctcss_hz"), cw_tone_hz=tx.get("tone_hz"), fm_again_subtone_hz=tx2.get("ctcss_hz"))
     m[rec] = old
     check("neither CPU stopped", g.r.main.stopped is None and g.r.sub.stopped is None)
 
@@ -623,10 +583,10 @@ def speed():
     f0 = hz()
 
     def dits(seconds=0.6):
-        """Hold the dit paddle (MONI); returns the lengths of the carrier elements and spaces, ms."""
-        g.run(0.3, 0.001); g.env.clear()
+        """Hold the dit paddle (MONI); returns the lengths of the tone elements and spaces, ms."""
+        g.run(0.3, 0.001); g.tone_env.clear()
         g.r.key("MONI", True); g.run(seconds, 0.001); g.r.key("MONI", False); g.run(2.2, 0.001)
-        t = [x for x, _ in g.env]
+        t = [x for x, _ in g.tone_env]
         return [round((b - a) * 1000, 1) for a, b in zip(t, t[1:])]
 
     def adjust(clicks, hold_before=0.3, hold_after=0.3):
@@ -640,7 +600,7 @@ def speed():
 
     d = dits()
     check(f"{CW_WPM} WPM: dit paddle held sends dits of {1200 // CW_WPM} ms with {1200 // CW_WPM} ms spaces",
-          len(d) >= 5 and all(abs(x - 1200 // CW_WPM) <= 1.1 for x in d), d)
+          len(d) >= 5 and all(abs(x - 1200 // CW_WPM) <= 2.0 for x in d), d)
     n = adjust(+5, 0.3, 0.3)
     p = beep_pattern(g, 2.0)
     check("BACK held (short, 0.85 s) + DIAL 5 clicks clockwise: 25 WPM (dit 48 ms, hang 336 ms); frequency, mode unchanged; no reject beep on release",
@@ -648,13 +608,13 @@ def speed():
           and all(abs(f - 1302) < 60 for _, f in p) and p, (g.var("wpm"), g.var("dit"), g.word(0x18), hz() - f0, g.var("mode"), n, p))
     result("speed", wpm=25, beeps=str(p).replace(" ", ""))
     d = dits()
-    check("25 WPM: dits of 48 ms with 48 ms spaces", len(d) >= 7 and all(abs(x - 48) <= 1.1 for x in d), d)
+    check("25 WPM: dits of 48 ms with 48 ms spaces", len(d) >= 7 and all(abs(x - 48) <= 2.0 for x in d), d)
     result("speed", wpm=25, elements_ms=str(d).replace(" ", ""))
     n = adjust(-10, 0.3, 1.5)
     check("BACK held long (2.3 s) + DIAL 10 clicks back: 15 WPM (dit 80 ms); the long press does not step the mode",
           (g.var("wpm"), g.var("dit")) == (15, 80) and g.var("mode") == 2 and n == 0 and hz() == f0, (g.var("wpm"), g.var("dit"), g.var("mode"), n))
     d = dits(0.8)
-    check("15 WPM: dits of 80 ms with 80 ms spaces", len(d) >= 5 and all(abs(x - 80) <= 1.1 for x in d), d)
+    check("15 WPM: dits of 80 ms with 80 ms spaces", len(d) >= 5 and all(abs(x - 80) <= 2.0 for x in d), d)
     n = adjust(-2, 1.4, 0.3)
     check("DIAL turned after the one-second mark of a hold: still a speed change (13 WPM), no mode step",
           g.var("wpm") == 13 and g.var("mode") == 2 and n == 0, (g.var("wpm"), g.var("mode"), n))
@@ -663,7 +623,7 @@ def speed():
     p_hi = beep_pattern(g, 1.0)
     d = dits(0.4)
     check("upper limit 50 WPM (dit 24 ms): further clicks give the reject beep; dits of 24 ms",
-          hi == (50, 24) and p_hi and all(abs(f - 780) < 80 for _, f in p_hi) and len(d) >= 7 and all(abs(x - 24) <= 1.1 for x in d), (hi, p_hi, d))
+          hi == (50, 24) and p_hi and all(abs(f - 780) < 80 for _, f in p_hi) and len(d) >= 7 and all(abs(x - 24) <= 2.0 for x in d), (hi, p_hi, d))
     adjust(-60)
     check("lower limit 5 WPM (dit 240 ms, hang 1680 ms)", (g.var("wpm"), g.var("dit"), g.word(0x18)) == (5, 240, 1680),
           (g.var("wpm"), g.var("dit"), g.word(0x18)))
@@ -684,90 +644,8 @@ def speed():
     check("neither CPU stopped", g.r.main.stopped is None and g.r.sub.stopped is None)
 
 
-def emission():
-    """BACK held + A/B: keyed carrier (A1A) <-> keyed tone on FM (F2A), in one image."""
-    g = Rig(); g.boot(); m = g.mem
-    opband = lambda: m[0xFF8EA0] & 0x40
-
-    def combo(first_up="A_B", back_before=0.3, after=0.9):
-        """BACK down, A/B tapped while it is down; returns (mode changes, beeps)."""
-        count0 = g.var("count")
-        g.audio.clear()
-        g.r.key("BACK", True); g.run(back_before, 0.01)
-        g.r.key("A_B", True); g.run(0.15, 0.01)
-        other = "BACK" if first_up == "A_B" else "A_B"
-        g.r.key(first_up, False); g.run(0.15, 0.01)
-        g.r.key(other, False); g.run(after, 0.01)
-        return g.var("count") - count0, beep_pattern(g, after + 0.3)
-
-    def send(text):
-        """Key `text` on the straight key; returns (carrier elements, text from the carrier, text from the tone, probes)."""
-        g.run(0.3); g.env.clear(); g.tone_env.clear()
-        probes = []
-        for down, sec in morse.encode(text, 20):
-            g.ptt(bool(down))
-            half = round(sec / 2 / SLICE) * SLICE
-            g.run(half - 0.010); g.run(0.010, 0.010)
-            probes.append((bool(down), g.rf.tx_state()))
-            g.run(sec - half)
-        g.ptt(False); g.run(1.2)
-        return morse.elements(g.env), morse.decode(g.env), morse.decode(g.tone_env) if g.tone_env else "", probes
-
-    band0 = opband()
-    n, p = combo()
-    check("CW off: BACK + A/B does nothing of the mod's (emission, mode, band unchanged)",
-          g.var("em") == 0 and g.var("mode") == 0 and n == 0 and opband() == band0, (g.var("em"), g.var("mode"), n))
-    check("STRAIGHT mode on; emission starts as keyed carrier", g.cw_mode(1) and g.var("em") == 0, (g.var("mode"), g.var("em")))
-    els, car, tone, pr = send("K")
-    dn = [x for d, x in pr if d]
-    check("keyed carrier: three carrier elements decode to K; no deviation",
-          len(els) == 3 and car == "K" and all(x.get("carrier") and not x.get("dev_hz") for x in dn), (len(els), car, dn[:1]))
-
-    n, p = combo()
-    check("BACK held + A/B: emission is now keyed tone (two beeps); mode, band unchanged; no BACK or A/B function ran",
-          g.var("em") == 1 and g.var("mode") == 1 and n == 0 and opband() == band0 and len(p) == 2, (g.var("em"), g.var("mode"), n, p))
-    sess0 = g.var("sess")
-    els, car, tone, pr = send("CQ")
-    dn = [x for d, x in pr[2:] if d]
-    check("keyed tone: the carrier stays up for the over (one element a session), the tone decodes to CQ",
-          len(els) == g.var("sess") - sess0 and len(els) >= 1 and tone == "CQ", (len(els), g.var("sess") - sess0, repr(tone)))
-    check("keyed tone: FM with about 700 Hz at the modulator while the key is down",
-          dn and all(x.get("carrier") and abs((x.get("tone_hz") or 0) - 700) < 15 and x.get("dev_hz", 0) >= 2500 for x in dn), dn[:1])
-
-    g.ptt(True); g.run(0.4, 0.01)
-    n, p = combo(after=0.2)
-    still = g.var("em")
-    g.ptt(False); g.run(1.5, 0.01)
-    check("while transmitting: BACK + A/B is refused (reject beep), emission unchanged", still == 1 and n == 0, (still, n, p))
-
-    n, p = combo(first_up="BACK")
-    check("BACK + A/B with BACK released first: keyed carrier again (one beep); the band does not switch",
-          g.var("em") == 0 and g.var("mode") == 1 and n == 0 and opband() == band0 and len(p) == 1, (g.var("em"), n, opband(), p))
-    els, car, tone, pr = send("K")
-    check("keyed carrier again: K from the carrier", car == "K" and len(els) == 3, (car, len(els)))
-
-    n, p = combo(back_before=1.4)
-    check("A/B during a long BACK hold (past one second): emission switches, the mode does not step",
-          g.var("em") == 1 and g.var("mode") == 1 and n == 0, (g.var("em"), g.var("mode"), n))
-    g.press("A_B", 0.2, 1.0)
-    b1 = opband()
-    g.press("A_B", 0.2, 1.0)
-    check("A/B alone still switches the operating band, and back", b1 != band0 and opband() == band0, (band0, b1, opband()))
-    check("IAMBIC: the emission is kept across the mode change", g.cw_mode(2) and g.var("em") == 1, (g.var("mode"), g.var("em")))
-    g.run(0.3); g.env.clear(); g.tone_env.clear()
-    g.r.key("MONI", True); g.run(0.4, 0.001); g.r.key("MONI", False); g.run(1.5, 0.001)
-    t = [x for x, _ in g.tone_env]
-    d = [round((b - a) * 1000, 1) for a, b in zip(t, t[1:])]
-    check("IAMBIC with keyed tone: the dit paddle sends 60 ms tone dits", len(d) >= 5 and all(abs(x - 60) <= 2.1 for x in d), d)
-    check("CW off", g.cw_mode(0))
-    check("CW on again: the emission chosen is still there", g.cw_mode(1) and g.var("em") == 1, g.var("em"))
-    check("CW off", g.cw_mode(0))
-    fm_voice(g, "after emission changes")
-    check("neither CPU stopped", g.r.main.stopped is None and g.r.sub.stopped is None)
-
-
-SCENARIOS = {"emission": emission, "speed": speed, "ctcss": ctcss, "stock": stock, "straight15": lambda: straight(15), "straight20": lambda: straight(20),
-             "straight25": lambda: straight(25), "iambic": iambic, "refuse": refuse, "mcw": mcw}
+SCENARIOS = {"speed": speed, "ctcss": ctcss, "stock": stock, "straight15": lambda: straight(15), "straight20": lambda: straight(20),
+             "straight25": lambda: straight(25), "iambic": iambic, "refuse": refuse}
 
 if __name__ == "__main__":
     names = sys.argv[1:] or list(SCENARIOS)

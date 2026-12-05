@@ -4,12 +4,12 @@
 ; Description, state machines, RAM map, limits: mods/cw/README.md.  Symbols starting fw_ and
 ; the register names come from fw.ld.
 ;
-; Build-time constants (make CW_WPM=.. CW_HANG=.. CW_MCW=..):
+; The emission is F2A ("MCW"): an FM carrier that stays up for the whole over, modulated by a
+; keyed 700 Hz tone from the firmware's own two-tone (DTMF) generator.  Any FM receiver hears it.
+;
+; Build-time constants (make CW_WPM=.. CW_HANG=..):
 ;   CW_WPM   default speed; the dit is 1200 / CW_WPM milliseconds (integer)
 ;   CW_HANG  transmit hang time after the last element, in dit lengths
-;   CW_MCW   emission after power-on.  0: keyed unmodulated carrier (A1A).  1: carrier up for
-;            the over, keyed 700 Hz tone on FM (F2A).  Both are in every image; BACK held +
-;            A/B switches between them on the radio.
 ;
 ; Entry points (hooks.txt):
 ;   cw_tick      vector 110, TPU5 compare match A, now every 1 ms    interrupt
@@ -18,13 +18,12 @@
 ;   cw_sql       SQL scanner, in place of the PF5 test at 0x10A0A     main loop
 ;   cw_key_back  VFO key table entry 9 (BACK)                         main loop
 ;   cw_dial      vector 74, IRQ10 (DIAL encoder)                      interrupt
-;   cw_key_ab    VFO key table entry 8 (A/B)                          main loop
 ;   cw_frame     top of the frame sender 0xBBAC                       main loop
 ;   cw_loop      main loop, in place of the DAC flush call at 0x2D36  main loop
 ;   cw_txflush   transmit start, in place of the flush call at 0x37102 main loop
 ;
 ; Division of work: the interrupt reads pins and RAM and writes only the mod's own bytes.
-; Everything that touches hardware or firmware state (DAC shadows, synthesizer, timers,
+; Everything that touches hardware or firmware state (DAC shadows, tone generator,
 ; amplifier request) is done by cw_loop in the main loop.  Shared variables are single bytes.
 
         .h8300sx
@@ -36,23 +35,16 @@
         .ifndef CW_HANG
         .equ    CW_HANG, 7
         .endif
-        .ifndef CW_MCW
-        .equ    CW_MCW, 0
-        .endif
         .equ    DIT_MS, 1200 / CW_WPM
         .equ    HANG_MS, CW_HANG * DIT_MS
         .equ    DEBOUNCE, 3                     ; ms a key input must hold a new level
         .equ    ALIVE, 250                      ; ms without a main-loop pass before the keyer stops
         .equ    TICK_DIV, 5                     ; firmware tick = every fifth interrupt
-        .equ    SIDETONE, 178                   ; TCORA word: 250000 / (2 * 179) = 698.3 Hz
         .equ    MCW_INC, 0x1B5A                 ; two-tone generator increment: 700 Hz * 65536 / 6552
 
         .equ    BEEP_OFF, 0x18                  ; mode announcements, see README ("Mode key")
         .equ    BEEP_STRAIGHT, 0x04
         .equ    BEEP_IAMBIC, 0x1A
-        .equ    BEEP_A1A, 0x04                  ; emission: keyed carrier
-        .equ    BEEP_F2A, 0x1A                  ; emission: keyed tone on FM
-        .equ    AB_SWALLOW, 300                 ; ms after A/B is released in which its key event is dropped
         .equ    BEEP_SPEED, 0x04                ; speed changed by one or more WPM
         .equ    BEEP_REJECT, 0x1D               ; the firmware's "not accepted"
         .equ    WPM_MIN, 5                      ; 1200 / 5 = 240 ms still fits the dit byte
@@ -77,8 +69,7 @@
         .equ    cw_quiet,  cw_ram + 0x0E        ; ms the undelayed key has been up, stops at 255
         .equ    cw_wr,     cw_ram + 0x0F        ; ring buffer write index
         .equ    cw_rd,     cw_ram + 0x10        ; ring buffer read index
-        .equ    cw_saved,  cw_ram + 0x11        ; the firmware's own power-DAC value
-        .equ    cw_tone,   cw_ram + 0x12        ; 1: sidetone (or MCW tone) running
+        .equ    cw_tone,   cw_ram + 0x12        ; 1: the keyed tone is running
         .equ    cw_scr4,   cw_ram + 0x13        ; SCR4 bits RIE | RE taken away for iambic mode
         .equ    cw_count,  cw_ram + 0x14        ; mode changes (for the tests)
         .equ    cw_sess,   cw_ram + 0x15        ; sessions that reached the air (for the tests)
@@ -88,11 +79,8 @@
         .equ    cw_ticks,  cw_ram + 0x1C        ; long: 1 ms interrupts since reset / wake-up
         .equ    cw_tickl,  cw_ram + 0x1E        ; its low word
         .equ    cw_bk,     cw_ram + 0x20        ; BACK hold: bit 0 down, bit 1 long press seen, bit 2 used as a modifier
-                                                ; A/B: bit 3 down, bit 4 acted on, bit 5 drop its next key event
         .equ    cw_dd,     cw_ram + 0x21        ; signed: DIAL clicks with BACK down, not yet applied (dial irq writes)
         .equ    cw_wpm,    cw_ram + 0x22        ; speed in WPM, 0 until first mode change
-        .equ    cw_em,     cw_ram + 0x23        ; emission: 0 keyed carrier (A1A), 1 keyed tone on FM (F2A)
-        .equ    cw_abt,    cw_ram + 0x26        ; word: cw_ticks (low word) when A/B last changed
         .equ    cw_bkt,    cw_ram + 0x24        ; word: cw_ticks (low word) when BACK was last seen down
         .equ    cw_buf,    cw_ram + 0x100       ; 256 bytes: key samples, 1 ms each
 
@@ -146,22 +134,12 @@ keyer:
         mov.b   @cw_onair:32, r4l
         beq     9f:16
         bset    #7, @fw_amp_req:32
-        mov.b   @cw_em:32, r4l
-        bne     8f:16
-        bclr    #2, @fw_amp_req:32
-        bra     9f:16
-8:      bclr    #3, @fw_amp_req:32
+        bclr    #3, @fw_amp_req:32
 9:      mov.b   @cw_tone:32, r4l
         beq     0f:16
         sub.b   r4l, r4l
         mov.b   r4l, @cw_tone:32
-        mov.b   @cw_em:32, r4l
-        bne     7f:16
-        mov.b   @TCSR_3:32, r4l
-        and.b   #0xF0, r4l
-        mov.b   r4l, @TCSR_3:32
-        bra     0f:16
-7:      bclr    #2, @fw_tone_flags:32
+        bclr    #2, @fw_tone_flags:32
 0:      jmp     @to_lock
 1:      dec.b   r4l
         mov.b   r4l, @cw_alive:32
@@ -475,7 +453,7 @@ cw_sql: btst    #1, @cw_mode:32
 ; Screen frame hook (jsr + nop in place of "mov.w @0xff3d72:32,r2" at the top of 0xBBAC, which
 ; checksums and sends the frame MAIN built at fw_frame).  While CW is on, the operating band's
 ; mode label on the dual-band VFO screen (frame F1 00) is blanked: SUB has no "CW" icon, and
-; "FM" would be wrong.  r2 and r4 are loaded by the firmware right after; the beq that follows
+; the missing label is the only sign on the LCD that PTT is a key.  r2 and r4 are loaded by the firmware right after; the beq that follows
 ; needs the flags of the mov.w.
         .global cw_frame
 cw_frame:
@@ -580,8 +558,6 @@ cw_step:
         mov.b   r4l, @cw_dit:32
         mov.b   #CW_WPM, r4l
         mov.b   r4l, @cw_wpm:32
-        mov.b   #CW_MCW, r4l
-        mov.b   r4l, @cw_em:32
         mov.w   #HANG_MS, r4
         mov.w   r4, @cw_hang:32
 8:      mov.b   @fw_ptt_state:32, r4l           ; a PTT / key held across the change does nothing
@@ -642,67 +618,8 @@ cw_back:
         bsr     cw_step:16
         mov.l   @er7+, er5
         mov.l   @er7+, er4
-        ; ---- A/B: with BACK down and CW on, a press switches the emission.  The firmware's key
-        ; scanner sees nothing while two keys are down; if BACK goes up first it may report the
-        ; A/B press after all, and cw_key_ab drops that event (bit 5).
 b_speed:
-        mov.b   @cw_bk:32, r1l
-        btst    #5, @PORTD:32                   ; A/B, low = pressed
-        bne     ab_up:16
-        btst    #3, r1l
-        bne     1f:16
-        bset    #3, @cw_bk:32                   ; just pressed: time it
-        mov.w   @cw_tickl:32, r2
-        mov.w   r2, @cw_abt:32
-        bra     b_spd:16
-1:      btst    #4, r1l
-        bne     b_spd:16                           ; this press has been acted on
-        mov.w   @cw_tickl:32, r2
-        mov.w   @cw_abt:32, r3
-        sub.w   r3, r2
-        cmp.w   #BACK_UP, r2                    ; (the same 20 ms as BACK's release)
-        bcs     b_spd:16
-        bset    #4, @cw_bk:32
-        btst    #0, r1l
-        beq     b_spd:16                           ; BACK is not down: the firmware's business
-        mov.b   @cw_mode:32, r1h
-        beq     b_spd:16                           ; CW off: nothing
-        bset    #2, @cw_bk:32                   ; this BACK hold is a modifier, not a mode step
-        bset    #5, @cw_bk:32
-        mov.b   #BEEP_REJECT, r1h
-        mov.b   @fw_tx:32, r2l                  ; not while anything is on the air or starting
-        bne     2f:16
-        mov.b   @cw_vptt:32, r2l
-        bne     2f:16
-        mov.b   @cw_onair:32, r2l
-        bne     2f:16
-        mov.b   @cw_em:32, r2l
-        xor.b   #1, r2l
-        mov.b   r2l, @cw_em:32
-        mov.b   #BEEP_A1A, r1h
-        mov.b   r2l, r2l
-        beq     2f:16
-        mov.b   #BEEP_F2A, r1h
-2:      mov.b   r1h, @fw_beep_req:32
-        bra     b_spd:16
-ab_up:  btst    #3, r1l
-        beq     3f:16
-        bclr    #3, @cw_bk:32                   ; just released: time it
-        bclr    #4, @cw_bk:32
-        mov.w   @cw_tickl:32, r2
-        mov.w   r2, @cw_abt:32
-        bra     b_spd:16
-3:      btst    #5, r1l
-        beq     b_spd:16
-        btst    #0, r1l
-        bne     b_spd:16                           ; BACK still down: the event may yet come
-        mov.w   @cw_tickl:32, r2
-        mov.w   @cw_abt:32, r3
-        sub.w   r3, r2
-        cmp.w   #AB_SWALLOW, r2
-        bcs     b_spd:16
-        bclr    #5, @cw_bk:32                   ; both keys up and no event came: forget it
-b_spd:  mov.b   @cw_dd:32, r1l
+        mov.b   @cw_dd:32, r1l
         beq     b_ret:16
         stc     ccr, r6l
         orc     #0x80, ccr
@@ -737,17 +654,6 @@ b_spd:  mov.b   @cw_dd:32, r1l
         mov.b   #BEEP_SPEED, r1l
 5:      mov.b   r1l, @fw_beep_req:32
 b_ret:  rts
-
-; =============================================================================================
-; A/B key on the VFO screen (key table entry 8).  The firmware's own handler, except for the one
-; event that belongs to a press cw_back has already used with BACK to switch the emission.
-        .global cw_key_ab
-cw_key_ab:
-        btst    #5, @cw_bk:32
-        bne     1f:16
-        jmp     @fw_key_ab_vfo:24
-1:      bclr    #5, @cw_bk:32
-        jmp     @fw_key_ignore:24
 
 ; =============================================================================================
 ; Interrupt: IRQ10, one edge of the DIAL encoder (vector 74, was the firmware's handler).  With
@@ -824,32 +730,9 @@ cw_loop:
         cmp.b   #S_START, r1l
         bne     l_out:16
 
-        ; first pass on the air in a session the keyer started
+        ; first pass on the air in a session the keyer started.  The transmitter stays as the
+        ; firmware set it up: FM, with the sub-tone or DCS code that is configured.
         mov.l   er4, @-er7
-        mov.b   @cw_em:32, r4l                  ; F2A: the transmitter stays as the firmware set it up (FM, sub-tone)
-        bne     l_first:16
-        mov.b   #0xFF, r4l                      ; one synthesizer word: R8 with FSK_EN clear
-        mov.b   r4l, @PEDDR:32
-        bclr    #2, @PEDR:32
-        bclr    #3, @PEDR:32
-        mov.b   #7, r1l                         ; PLL A
-        mov.b   #8, r2l                         ; R8
-        mov.w   @fw_r8_base:32, r3
-        bclr    #2, r3h                         ; FSK_EN, bit 10
-        jsr     @fw_pll_word:24
-        mov.b   #0xF3, r4l
-        mov.b   r4l, @PEDDR:32
-        bclr    #7, @fw_tone_flags:32           ; CTCSS off, as the release handler does
-        jsr     @fw_tone_stop:24
-        mov.b   #0x7F, r4l
-        mov.b   r4l, @DADR1:32
-        sub.b   r4l, r4l
-        mov.b   r4l, @fw_dac_tone0:32
-        mov.b   r4l, @fw_dac_tone4:32
-        jsr     @fw_dcs_stop:24                 ; DCS off
-l_first:
-        mov.b   @fw_dac_power:32, r4l
-        mov.b   r4l, @cw_saved:32
         mov.b   @cw_sess:32, r4l
         inc.b   r4l
         mov.b   r4l, @cw_sess:32
@@ -870,40 +753,7 @@ l_held: mov.l   er4, @-er7
 l_gate: sub.b   r4l, r4l
         mov.b   r4l, @fw_dac_mic:32             ; microphone muted
         mov.b   @cw_out:32, r4h                 ; r4h = key
-        mov.b   @cw_em:32, r4l
-        bne     g_f2a:16
-        mov.b   @fw_dac_power:32, r4l           ; follow the firmware's own power value
-        beq     1f:16
-        mov.b   r4l, @cw_saved:32
-1:      mov.b   @cw_saved:32, r4l
-        mov.b   r4h, r4h
-        bne     2f:16
-        sub.b   r4l, r4l                        ; key up: no carrier
-2:      mov.b   r4l, @fw_dac_power:32
         mov.b   @cw_tone:32, r4l
-        cmp.b   r4h, r4l
-        beq     l_done:16
-        mov.b   @fw_beep_req:32, r4l            ; a firmware beep has the timer: leave it alone
-        bne     l_done:16
-        mov.b   @fw_beep_state:32, r4l
-        bne     l_done:16
-        mov.b   r4h, @cw_tone:32
-        beq     3f:16
-        bset    #7, @fw_amp_req:32              ; speaker amplifier on for the session
-        bset    #2, @fw_amp_req:32
-        mov.w   #SIDETONE, r4
-        mov.w   r4, @TCORA_2:32
-        mov.w   #0, r4
-        mov.w   r4, @TCNT_2:32
-        mov.b   @TCSR_3:32, r4l
-        or.b    #3, r4l                         ; TMO3 toggles on compare match A
-        mov.b   r4l, @TCSR_3:32
-        bra     l_done:16
-3:      mov.b   @TCSR_3:32, r4l
-        and.b   #0xF0, r4l
-        mov.b   r4l, @TCSR_3:32
-        bra     l_done:16
-g_f2a:  mov.b   @cw_tone:32, r4l
         cmp.b   r4h, r4l
         beq     l_done:16
         mov.b   r4h, @cw_tone:32
@@ -929,23 +779,9 @@ l_leave:
         mov.b   r4l, @cw_onair:32
         mov.b   @cw_tone:32, r4h
         mov.b   r4l, @cw_tone:32
-        mov.b   @cw_em:32, r4l
-        bne     lv_f2a:16
-        mov.b   @fw_beep_req:32, r4l
-        bne     l_done:16
-        mov.b   @fw_beep_state:32, r4l
-        bne     l_done:16
         mov.b   r4h, r4h
         beq     1f:16
-        mov.b   @TCSR_3:32, r4l
-        and.b   #0xF0, r4l
-        mov.b   r4l, @TCSR_3:32
-1:      bset    #7, @fw_amp_req:32              ; amplifier request released
-        bclr    #2, @fw_amp_req:32
-        bra     l_done:16
-lv_f2a: mov.b   r4h, r4h
-        beq     1f:16
         jsr     @fw_dtmf_stop:24
-1:      bset    #7, @fw_amp_req:32
+1:      bset    #7, @fw_amp_req:32              ; amplifier request released
         bclr    #3, @fw_amp_req:32
         bra     l_done:16

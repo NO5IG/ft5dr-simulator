@@ -320,6 +320,11 @@ class Radio:
         [(virtual seconds, carrier on), ...] in order (RfModel.tx_envelope)."""
         return self.rf.tx_envelope()
 
+    def tone_envelope(self):
+        """Remove and return the on/off transitions of the firmware's two-tone generator since
+        the last call, like tx_envelope() (RfModel.tone_envelope): the CW mod's keyed tone."""
+        return self.rf.tone_envelope()
+
     def status(self):
         on = bool(self.board.power_hold) and self.battery
         return {"on": on,

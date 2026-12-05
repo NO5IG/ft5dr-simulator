@@ -688,6 +688,12 @@ class Machine:
             k = int((self._due - self.insns / IPS) * IPS) + 1
             if k < n:
                 n = max(k, 16)
+        # One request is offered per step.  A request left over from the last offer (another one
+        # went first, or interrupts were masked) must not wait for the next device deadline: with
+        # two timers running, the one with the lower vector would be served at each of its own
+        # deadlines and the other's request would sit until it was overwritten by its next one.
+        if self.irq.pending and n > 32:
+            n = 32
         if not self.sleeping:
             flags = cpu.step(n)
             if flags & 1:

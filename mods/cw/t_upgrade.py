@@ -87,9 +87,9 @@ def main():
     check("CW image: tick interrupt 1000 a second", abs(tick_rate() - 1000) < 5)
     p = back_hold()
     check("CW image: BACK held and released switches CW on (STRAIGHT, one high beep)", g.var("mode") == 1 and len(p) == 1, (g.var("mode"), p))
-    g.run(0.5); g.env.clear()
+    g.run(0.5); g.env.clear(); g.tone_env.clear()
     g.key_seq(morse.encode("CQ K", 20), g.ptt, tail=1.5)
-    text = morse.decode(g.env)
+    text = morse.decode(g.tone_env)                 # the keyed tone; the carrier stays up for the over
     tx_hz = f1
     check("CW image: 'CQ K' keyed on the straight key comes out of the transmitter as CQ K", text == "CQ K", text)
     r.key("BACK", True); g.run(0.3, 0.01); r.turn("DIAL", 3); g.run(0.5, 0.01); r.key("BACK", False); g.run(0.9, 0.01)
