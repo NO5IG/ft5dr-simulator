@@ -38,6 +38,11 @@ free space, the build chain).
 | `CW_HANG` | 7 | hang time: how long the radio stays in transmit after the last element, in dit lengths (420 ms by default) |
 | `CW_MCW` | 0 | the emission after power-on: 0 = A1A, 1 = F2A (that image goes to `build/mcw/`). Every image contains both; BACK + A/B switches on the radio |
 
+A copy of the default build is kept in the repository as `prebuilt/FT5D_MAIN_v1.21_cw.bin`, for
+flashing without building ([how](../../README.md#putting-the-cw-firmware-on-a-radio)); the build
+reproduces it byte for byte. After changing the mod, copy the new `build/FT5D_MAIN_v1.21_cw.bin`
+over it and update the SHA-256 in the root README.
+
 The stock image is only read. `patch.py` refuses to write unless every hook finds the original
 bytes it expects and the mod's area is erased flash. There is no C compiler for this CPU: the
 chain is `h8300-elf-as`, `ld`, `objcopy` from the dev shell.
@@ -533,4 +538,5 @@ Nothing here has been confirmed on a radio. From the two investigations and from
     t_upgrade.py  stock -> CW image -> stock on one radio, settings kept
     t_recover.py  failed writes of the image and recovery; All Reset
     run_tests.py  runs all of them and the simulator's own tests in parallel
+    prebuilt/     the default build's image, as flashed to a real radio
     measure/      scripts behind the measurements in docs/cw-mod/hooks.md (stock image)
